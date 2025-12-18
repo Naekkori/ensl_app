@@ -221,6 +221,34 @@ function vec4_const(block, generator) {
 
     return [JSON.stringify(code), 0];
 }
+
+function math_common1(block,generator) {
+    let func = block.getFieldValue('FUNC');
+    let arg = generator.valueToCode(block, 'ARG', 0) || DEFAULT_FLOAT_JSON;
+    const code = {
+        type: "FunctionCall",
+        function_name: func,
+        arguments: [
+            JSON.parse(arg)
+        ]
+    };
+    return [JSON.stringify(code), 0];
+}
+function math_common2(block,generator) {
+    let func = block.getFieldValue('FUNC');
+    let arg1 = generator.valueToCode(block, 'ARG1', 0) || DEFAULT_FLOAT_JSON;
+    let arg2 = generator.valueToCode(block, 'ARG2', 0) || DEFAULT_FLOAT_JSON;
+
+    const code ={
+        type: "FunctionCall",
+        function_name: func,
+        arguments: [
+            JSON.parse(arg1),
+            JSON.parse(arg2)
+        ]
+    }
+    return [JSON.stringify(code), 0];
+}
 // --- EnslGenerator Class ---
 class EnslGenerator extends Blockly.Generator {
     constructor() {
@@ -286,6 +314,8 @@ Object.assign(enslGenerator.forBlock, {
     'vec2_constructor': vec2_const,
     'vec3_constructor': vec3_const,
     'vec4_constructor': vec4_const,
+    'math_common1': math_common1,
+    'math_common2': math_common2,
     'function_definition': function_definition,
     'struct_assignment': ensl_structs,
 });

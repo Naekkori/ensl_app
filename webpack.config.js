@@ -35,7 +35,7 @@ const config = {
         patterns: [
           { from: 'src/images', to: 'images' },
         ],
-      }),
+    })
   ],
 };
 

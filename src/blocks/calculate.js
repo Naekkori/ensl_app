@@ -196,7 +196,86 @@ const vec4Constructor = {
   "tooltip": "백터를 생성합니다.",
   "helpUrl": ""
 };
+/**
+ * 셰이더 수학함수
+ */
+const math_common1 = {
+  "type": "math_common1",
+  "message0": "%1 %2 (%3)",
+  "args0": [
+    {
+      "type": "field_image",
+      "src": "images/calc_icon.svg",
+      "width": 24,
+      "height": 24,
+      "alt": "*",
+    },
+    {
+      "type": "field_dropdown",
+      "name": "FUNC",
+      "options": [
+        ["sin (사인)", "Sin"],
+        ["cos (코사인)", "Cos"],
+        ["abs (절댓값)", "Abs"],
+        ["sqrt (제곱근)", "Sqrt"],
+        ["length (길이)", "Length"],
+        ["normalize (정규화)", "Normalize"],
+        ["floor (내림)", "Floor"],
+        ["ceil (올림)", "Ceil"]
+      ]
+    },
+    {
+      "type": "input_value",
+      "name": "ARG",
+      "check": "Expression"
+    }
+  ],
+  "output": "Expression",
+  "colour": ENTRY_COLORS.CALC,
+  "tooltip": "두 값에 대해 연산을 수행합니다 (산술 및 비트 연산).",
+  "helpUrl": ""
+};
 
+const math_common2 = {
+  "type": "math_common2",
+  "message0": "%1 %2 (%3, %4)",
+  "args0": [
+    {
+      "type": "field_image",
+      "src": "images/calc_icon.svg",
+      "width": 24,
+      "height": 24,
+      "alt": "*",
+    },
+    {
+      "type": "field_dropdown",
+      "name": "FUNC",
+      "options": [
+        ["pow (거듭제곱)", "Pow"],
+        ["min (최소)", "Min"],
+        ["max (최대)", "Max"],
+        ["step (스텝)", "Step"],
+        ["distance (거리)", "Distance"],
+        ["dot (내적)", "Dot"],
+        ["cross (외적)", "Cross"]
+      ]
+    },
+    {
+      "type": "input_value",
+      "name": "ARG1",
+      "check": "Expression"
+    },
+    {
+      "type": "input_value",
+      "name": "ARG2",
+      "check": "Expression"
+    }
+  ],
+  "output": "Expression",
+  "colour": ENTRY_COLORS.CALC,
+  "tooltip": "두 값에 대해 연산을 수행합니다 (산술 및 비트 연산).",
+  "helpUrl": ""
+};
 
 export const blocks = Blockly.common.createBlockDefinitionsFromJsonArray([
   literalFloat,
@@ -207,4 +286,6 @@ export const blocks = Blockly.common.createBlockDefinitionsFromJsonArray([
   vec2Constrcutor,
   vec3Constructor,
   vec4Constructor,
+  math_common1,
+  math_common2
 ]);
