@@ -1,0 +1,15 @@
+export const ENTRY_COLORS = {
+    START: '#10D35E',
+    FLOW: '#31C1EC',
+    MOVING: '#BF63FF',
+    LOOKS: '#FF5174',
+    BRUSH: '#FC7E01',
+    SOUND: '#82D214',
+    HARDWARE: '#00CFCA',
+    CALC: '#FEB71A',
+    VARIABLE: '#F57DF1',
+    FUNC: '#DE6E22',
+    JUDGE: '#7E8EFE',
+    TEXT: '#FC5D01',
+    EXPANSION: '#FF8888',
+};

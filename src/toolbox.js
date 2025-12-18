@@ -1,0 +1,75 @@
+/**
+ * @license
+ * Copyright 2023 Google LLC
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
+This toolbox contains nearly every single built-in block that Blockly offers,
+in addition to the custom block 'add_text' this sample app adds.
+You probably don't need every single block, and should consider either rewriting
+your toolbox from scratch, or carefully choosing whether you need each block
+listed here.
+*/
+
+export const toolbox = {
+    kind: 'categoryToolbox',
+    contents: [
+        {
+            kind: 'category',
+            name: '함수',
+            categorystyle: 'func_category',
+            contents:[
+                {
+                    kind:'block',
+                    type: 'main_function',
+                }
+            ]
+        },
+        {
+            kind: 'category',
+            name: '변수',
+            categorystyle: 'variable_category',
+            contents: [
+                {
+                    kind: 'block',
+                    type: 'variable_declaration',
+                },
+                {
+                    kind: 'block',
+                    type: 'global_variable',
+                },
+                {
+                    kind: 'block',
+                    type: 'assignment',
+                },
+                //이것은 여기에 넣음
+                {
+                    kind: 'block',
+                    type: 'global_variable_getter',
+                    fields: { VAR_NAME: 'NONE' },
+                },
+                {
+                    kind: 'block',
+                    type: 'variable_getter',
+                    fields: { VAR_NAME: 'NONE' },
+                },
+            ],
+        },
+        {
+            kind: 'category',
+            name: '계산',
+            categorystyle: 'calc_category',
+            contents: [
+                {
+                    kind: 'block',
+                    type: 'literal_float',
+                },
+                {
+                    kind: 'block',
+                    type: 'binary_operation',
+                },
+            ],
+        },
+    ],
+};
