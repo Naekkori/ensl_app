@@ -1,6 +1,22 @@
 import * as Blockly from 'blockly/core';
 import {ENTRY_COLORS} from '../theme/entry_colors';
-import { colour } from 'blockly/blocks';
+
+// 공통으로 사용할 데이터 타입 목록 (ES 3.0 대응)
+const DATA_TYPE_OPTIONS = [
+    ["실수 (Float)", "Float"],
+    ["정수 (Int)", "Int"],
+    ["양의 정수 (Uint)", "Uint"], // 추가
+    ["참/거짓 (Bool)", "Bool"],   // 추가
+    ["벡터2 (Vec2)", "Vec2"],
+    ["벡터3 (Vec3)", "Vec3"],
+    ["벡터4 (Vec4)", "Vec4"],
+    // 필요하다면 IVec, UVec, BVec도 추가 가능
+    ["행렬2 (Mat2)", "Mat2"],     // 추가
+    ["행렬3 (Mat3)", "Mat3"],     // 추가
+    ["행렬4 (Mat4)", "Mat4"],
+    ["텍스쳐2D (Sampler2D)", "Sampler2D"],
+    ["큐브맵 (SamplerCube)", "SamplerCube"] // 추가
+];
 
 const variableDeclaration = {
   "type": "variable_declaration",
@@ -16,13 +32,7 @@ const variableDeclaration = {
     {
       "type": "field_dropdown",
       "name": "DATA_TYPE",
-      "options": [
-        ["정수", "Int"],
-        ["실수", "Float"],
-        ["벡터2","Vec2"],
-        ["벡터3","Vec3"],
-        ["벡터4","Vec4"],
-      ]
+      "options": DATA_TYPE_OPTIONS
     },
     {
       "type": "field_input",
@@ -38,7 +48,7 @@ const variableDeclaration = {
   "previousStatement": null,
   "nextStatement": null,
   "colour": ENTRY_COLORS.VARIABLE,
-  "tooltip": "새로운 변수를 할당합니다.",
+  "tooltip": "새로운 지역 변수를 선언하고 초기화합니다.",
   "helpUrl": ""
 };
 
@@ -67,13 +77,13 @@ const assignment = {
   "previousStatement": null,
   "nextStatement": null,
   "colour": ENTRY_COLORS.VARIABLE,
-  "tooltip": "변수에 값을 할당합니다.",
+  "tooltip": "변수에 값을 대입합니다.",
   "helpUrl": ""
 };
 
 const globalVariable = {
     "type": "global_variable",
-    "message0": "%1 전역 변수 %2 정밀도 %3 타입 %4 이름 %5 선언하기",
+    "message0": "%1 전역 변수 %2 위치(Layout) %3 정밀도 %4 타입 %5 이름 %6 선언하기",
     "args0": [
         {
             "type": "field_image",
@@ -86,62 +96,70 @@ const globalVariable = {
             "type": "field_dropdown",
             "name": "QUALIFIER",
             "options":[
-                ["모두같은값","Uniform"],
-                ["입력 변수","In"],
-                ["출력 변수", "Out"],
-                ["상수","Const"]
+                ["일반 (Uniform)", "Uniform"],
+                ["입력 (In)", "In"],     // Attribute -> In
+                ["출력 (Out)", "Out"],   // Varying -> Out
+                ["상수 (Const)", "Const"]
             ]
+        },
+        {
+            "type": "field_number", // Layout Location 추가
+            "name": "LAYOUT_LOC",
+            "value": -1, // -1이면 layout 생성 안 함
+            "min": -1,
+            "max": 15,
+            "precision": 1
         },
         {
             "type": "field_dropdown",
             "name": "PRECISION",
             "options": [
-                ["기본","Default"],
-                ["높음","High"],
-                ["중간","Medium"],
-                ["낮음","Low"],
+                ["기본 (Default)", "Default"],
+                ["높음 (High)", "High"],
+                ["중간 (Medium)", "Medium"],
+                ["낮음 (Low)", "Low"],
             ]
         },
          {
             "type": "field_dropdown",
             "name": "DATA_TYPE",
-            "options": [
-                ["정수","Int"],
-                ["실수","Float"],
-                ["벡터2","Vec2"],
-                ["벡터3","Vec3"],
-                ["벡터4","Vec4"],
-                ["행렬4","Mat4"],
-                ["텍스쳐","Sampler2D"],
-            ]
+            "options": DATA_TYPE_OPTIONS
         },
         {
             "type": "field_input",
             "name": "NAME",
-            "text": "전역변수1"
+            "text": "u_global"
         },
     ],
     "colour": ENTRY_COLORS.VARIABLE,
-    "tooltip":"셰이더프로그램 의 전역 변수를 정의합니다.",
+    "tooltip":"셰이더 프로그램의 전역 변수를 정의합니다. 위치가 -1이면 layout을 사용하지 않습니다.",
     "helpUrl": ""
 };
+
 const struct_assingment = {
     "type": "struct_assignment",
-    "message0": "%1 구조체 정의하기\n인자들 %2",
+    "message0": "%1 구조체 정의하기\n이름: %2\n멤버: %3",
     "args0": [
+      {
+        "type": "field_image",
+        "src": "images/variable_icon.svg", // 아이콘 추가 추천
+        "width": 24,
+        "height": 24,
+        "alt": "*",
+      },
       {
         "type": "field_input",
         "name": "STRU_NAME",
-        "text": "구조체이름"
+        "text": "MyStruct"
       },
       {
         "type": "input_statement",
         "name": "STATEMENTS",
-        "check": "Statement"
+        "check": "StructField" // 일반 Statement와 구분하는 것이 좋습니다
       }
     ],
     "colour": ENTRY_COLORS.VARIABLE,
-    "tooltip":"셰이더프로그램 의 구조체를 정의합니다.",
+    "tooltip":"사용자 정의 구조체를 만듭니다.",
     "helpUrl": ""
 }
 

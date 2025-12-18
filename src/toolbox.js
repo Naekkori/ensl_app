@@ -72,6 +72,31 @@ export const toolbox = {
                 },
                 {
                     kind: 'block',
+                    type: 'literal_int',
+                },
+                {
+                    kind: 'block',
+                    type: 'literal_bool',
+                },
+                {
+                    kind: 'block',
+                    type: 'literal_uint',
+                
+                },
+                {
+                    kind: 'block',
+                    type: 'vec2_constructor',
+                },
+                {
+                    kind: 'block',
+                    type: 'vec3_constructor',
+                },
+                {
+                    kind: 'block',
+                    type: 'vec4_constructor',
+                },
+                {
+                    kind: 'block',
                     type: 'binary_operation',
                 },
             ],

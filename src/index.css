@@ -7,7 +7,6 @@ pre,
 code {
   overflow: auto;
 }
-
 #pageContainer {
   display: flex;
   width: 100%;

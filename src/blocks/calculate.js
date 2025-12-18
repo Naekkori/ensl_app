@@ -1,32 +1,66 @@
 import * as Blockly from 'blockly/core';
-import {ENTRY_COLORS} from '../theme/entry_colors';
+import { ENTRY_COLORS } from '../theme/entry_colors';
 
 const literalFloat = {
   "type": "literal_float",
-  "message0": "%1",
+  "message0": "%1 (실수)",
   "args0": [
     {
       "type": "field_number",
       "name": "NUM",
-      "value": 0
+      "value": 0.0,
     }
   ],
   "output": "Expression",
   "colour": ENTRY_COLORS.CALC,
-  "tooltip": "A float literal value.",
+  "tooltip": "실수(Float) 값입니다.",
   "helpUrl": ""
 };
 
+// Int, Bool, Uint 리터럴 블록도 필요할 수 있습니다.
+const literalInt = {
+  "type": "literal_int",
+  "message0": "%1 (정수)",
+  "args0": [
+    { "type": "field_number", "name": "NUM", "value": 0, "precision": 1 }
+  ],
+  "output": "Expression",
+  "colour": ENTRY_COLORS.CALC,
+  "tooltip": "정수(Int) 값입니다.",
+  "helpUrl": ""
+};
+const literalUint = {
+  "type": "literal_uint",
+  "message0": "%1 (부호없는 정수)",
+  "args0": [
+    { "type": "field_number", "name": "NUM", "value": 0, "precision": 1 }
+  ],
+  "output": "Expression",
+  "colour": ENTRY_COLORS.CALC,
+  "tooltip": "부호없는 정수(Uint) 값입니다.",
+  "helpUrl": ""
+};
+const literalBool = {
+  "type": "literal_bool",
+  "message0": "%1 (불리언)",
+  "args0": [
+    { "type": "field_dropdown", "name": "VALUE", "options": [["참", "True"], ["거짓", "False"]] }
+  ],
+  "output": "Expression",
+  "colour": ENTRY_COLORS.CALC,
+  "tooltip": "불리언(Bool) 값입니다.",
+  "helpUrl": ""
+};
 const binaryOperation = {
   "type": "binary_operation",
   "message0": "%1 %2 %3 %4",
   "args0": [
     {
-        "type": "field_image",
-        "src": "images/calc_icon.svg",
-        "width": 24,
-        "height": 24,
-        "alt": "*",
+      "type": "field_image",
+      "src": "images/calc_icon.svg",
+      "width": 24,
+      "height": 24,
+      "alt": "*",
     },
     {
       "type": "input_value",
@@ -37,20 +71,19 @@ const binaryOperation = {
       "type": "field_dropdown",
       "name": "OP",
       "options": [
-        ["+", "Add"],
-        ["-", "Subtract"],
-        ["*", "Multiply"],
-        ["/", "Divide"],
-        //여기 주석친곳은 논리(판단)블럭 으로 갑니다.
-        /*
-        ["==", "Equals"],
-        ["!=", "NotEquals"],
-        [">", "GreaterThan"],
-        ["<", "LessThan"],
-        [">=", "GreaterThanEquals"],
-        ["<=", "LessThanEquals"],
-        ["&&", "And"],
-        ["||", "Or"],*/
+        // 산술
+        ["+ (더하기)", "Add"],
+        ["- (빼기)", "Subtract"],
+        ["* (곱하기)", "Multiply"],
+        ["/ (나누기)", "Divide"],
+        ["% (나머지)", "Modulus"], // 추가됨
+
+        // 비트 연산 (ES 3.0)
+        ["& (비트 AND)", "BitwiseAnd"],
+        ["| (비트 OR)", "BitwiseOr"],
+        ["^ (비트 XOR)", "BitwiseXor"],
+        ["<< (왼쪽 시프트)", "LeftShift"],
+        [">> (오른쪽 시프트)", "RightShift"],
       ]
     },
     {
@@ -62,11 +95,116 @@ const binaryOperation = {
   "output": "Expression",
   "inputsInline": true,
   "colour": ENTRY_COLORS.CALC,
-  "tooltip": "이항 연산 (덧셈, 뺄셈, 곱셈, 나눗셈 등).",
+  "tooltip": "두 값에 대해 연산을 수행합니다 (산술 및 비트 연산).",
+  "helpUrl": ""
+};
+const vec2Constrcutor = {
+  "type": "vec2_constructor",
+  "message0": "%1 백터2 생성 (%2, %3)",
+  "args0": [
+    {
+      "type": "field_image",
+      "src": "images/calc_icon.svg",
+      "width": 24,
+      "height": 24,
+      "alt": "*",
+    },
+    {
+      "type": "input_value",
+      "name": "X",
+      "check": "Expression"
+    },
+    {
+      "type": "input_value",
+      "name": "Y",
+      "check": "Expression"
+    }
+  ],
+  "output": "Expression",
+  "colour": ENTRY_COLORS.CALC,
+  "tooltip": "백터를 생성합니다.",
+  "helpUrl": ""
+}
+
+const vec3Constructor = {
+  "type": "vec3_constructor",
+  "message0": "%1 백터3 생성 (%2, %3, %4)",
+  "args0": [
+    {
+      "type": "field_image",
+      "src": "images/calc_icon.svg",
+      "width": 24,
+      "height": 24,
+      "alt": "*",
+    },
+    {
+      "type": "input_value",
+      "name": "X",
+      "check": "Expression"
+    },
+    {
+      "type": "input_value",
+      "name": "Y",
+      "check": "Expression"
+    },
+    {
+      "type": "input_value",
+      "name": "Z",
+      "check": "Expression"
+    }
+  ],
+  "output": "Expression",
+  "colour": ENTRY_COLORS.CALC,
+  "tooltip": "백터를 생성합니다.",
+  "helpUrl": ""
+}
+
+const vec4Constructor = {
+  "type": "vec4_constructor",
+  "message0": "%1 백터4 생성 (%2, %3, %4, %5)",
+  "args0": [
+    {
+      "type": "field_image",
+      "src": "images/calc_icon.svg",
+      "width": 24,
+      "height": 24,
+      "alt": "*",
+    },
+    {
+      "type": "input_value",
+      "name": "X",
+      "check": "Expression"
+    },
+    {
+      "type": "input_value",
+      "name": "Y",
+      "check": "Expression"
+    },
+    {
+      "type": "input_value",
+      "name": "Z",
+      "check": "Expression"
+    },
+    {
+      "type": "input_value",
+      "name": "W",
+      "check": "Expression"
+    }
+  ],
+  "output": "Expression",
+  "colour": ENTRY_COLORS.CALC,
+  "tooltip": "백터를 생성합니다.",
   "helpUrl": ""
 };
 
+
 export const blocks = Blockly.common.createBlockDefinitionsFromJsonArray([
   literalFloat,
+  literalInt,
+  literalBool,
+  literalUint,
   binaryOperation,
+  vec2Constrcutor,
+  vec3Constructor,
+  vec4Constructor,
 ]);

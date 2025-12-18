@@ -102,10 +102,31 @@ function binary_operation(block, generator) {
 
 function literal_float(block, generator) {
   const num = block.getFieldValue('NUM');
-  const code = `{ "Literal": { "Float": ${num} } }`;
-  return [code, 99];
+  const code = `{ "type":"Literal", "Float":${num} }`;
+  return [code, 0];
 }
 
+function literal_int(block, generator) {
+    const num = block.getFieldValue('NUM');
+    const code =`{ "type":"Literal", "Int":${num} }`;
+    return [code, 0];
+}
+
+function literal_uint(block, generator) {
+    const num = block.getFieldValue('NUM');
+    const code = `{ "type":"Literal", "Uint":${num} }`;
+    return [code, 0];
+}
+function literal_bool(block, generator) {
+    const value = block.getFieldValue('VALUE');
+    const boolValue = (value === 'TRUE' || value === 'True' || value === true);
+    
+    const code = JSON.stringify({
+        type: "Literal",
+        Bool: boolValue
+    });
+    return [code, 0];
+}
 function function_definition(block, generator) {
   const name = block.getFieldValue('NAME');
   const returnType = block.getFieldValue('RETURN_TYPE');
@@ -140,7 +161,66 @@ function ensl_structs(block,generator) {
     }
     return JSON.stringify(stru);
 }
+// 기본값 상수 (연결된 블록이 없을 때 사용)
+const DEFAULT_FLOAT_JSON = `{ "type":"Literal", "Float":0.0}`;
 
+function vec2_const(block, generator) {
+    // 1. valueToCode를 사용하여 연결된 블록의 JSON 코드를 가져옵니다.
+    // 연결된 게 없으면 기본값(0.0)을 사용합니다.
+    let x = generator.valueToCode(block, 'X', 0) || DEFAULT_FLOAT_JSON;
+    let y = generator.valueToCode(block, 'Y', 0) || DEFAULT_FLOAT_JSON;
+
+    // 2. 가져온 코드는 문자열 형태의 JSON이므로, 객체로 포함시키기 위해 parse 합니다.
+    const code = {
+        type: "FunctionCall",
+        function_name: "vec2",
+        arguments: [
+            JSON.parse(x),
+            JSON.parse(y)
+        ]
+    };
+
+    // 3. [코드, 우선순위] 형태의 배열을 반환합니다. (수정된 핵심 부분)
+    return [JSON.stringify(code), 0];
+}
+
+function vec3_const(block, generator) {
+    let x = generator.valueToCode(block, 'X', 0) || DEFAULT_FLOAT_JSON;
+    let y = generator.valueToCode(block, 'Y', 0) || DEFAULT_FLOAT_JSON;
+    let z = generator.valueToCode(block, 'Z', 0) || DEFAULT_FLOAT_JSON;
+
+    const code = {
+        type: "FunctionCall",
+        function_name: "vec3",
+        arguments: [
+            JSON.parse(x),
+            JSON.parse(y),
+            JSON.parse(z)
+        ]
+    };
+
+    return [JSON.stringify(code), 0];
+}
+
+function vec4_const(block, generator) {
+    let x = generator.valueToCode(block, 'X', 0) || DEFAULT_FLOAT_JSON;
+    let y = generator.valueToCode(block, 'Y', 0) || DEFAULT_FLOAT_JSON;
+    let z = generator.valueToCode(block, 'Z', 0) || DEFAULT_FLOAT_JSON;
+    let w = generator.valueToCode(block, 'W', 0) || DEFAULT_FLOAT_JSON;
+
+    const code = {
+        type: "FunctionCall",
+        function_name: "vec4",
+        arguments: [
+            JSON.parse(x),
+            JSON.parse(y),
+            JSON.parse(z),
+            JSON.parse(w)
+        ]
+    };
+
+    return [JSON.stringify(code), 0];
+}
 // --- EnslGenerator Class ---
 class EnslGenerator extends Blockly.Generator {
     constructor() {
@@ -200,6 +280,12 @@ Object.assign(enslGenerator.forBlock, {
     'assignment': assignment,
     'binary_operation': binary_operation,
     'literal_float': literal_float,
+    'literal_int': literal_int,
+    'literal_uint': literal_uint,
+    'literal_bool': literal_bool,
+    'vec2_constructor': vec2_const,
+    'vec3_constructor': vec3_const,
+    'vec4_constructor': vec4_const,
     'function_definition': function_definition,
     'struct_assignment': ensl_structs,
 });
