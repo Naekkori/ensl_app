@@ -2,15 +2,31 @@
 <html>
   <head>
     <meta charset="utf-8" />
-    <title>Blockly Sample App</title>
+    <title>EntryShaderLanguage</title>
   </head>
   <body>
+    <div class="appbar">
+      <h1>ENSL</h1>
+      <div class="rightMenu">
+        <!--오른쪽 메뉴-->
+        <ul>
+          <li><img src="images/undo.svg" alt="undo"></li>
+          <li><img src="images/redo.svg" alt="redo"></li>
+        </ul>
+      </div>
+    </div>
     <div id="pageContainer">
       <div id="outputPane">
         <pre id="generatedCode"><code></code></pre>
         <div id="output"></div>
       </div>
       <div id="blocklyDiv"></div>
+    </div>
+    <div id="app_buttom">
+      <span>GPU:0 /</span>
+      <span>Vram:0MB /</span>
+      <span>FPS:0 /</span>
+      <span>GPUTemperature:0 </span>
     </div>
   </body>
 </html>
