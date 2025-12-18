@@ -47,13 +47,18 @@ export const toolbox = {
                 {
                     kind: 'block',
                     type: 'global_variable_getter',
-                    fields: { VAR_NAME: 'NONE' },
+                    fields: { VAR_NAME: '전역변수 가져오기' },
                 },
                 {
                     kind: 'block',
                     type: 'variable_getter',
-                    fields: { VAR_NAME: 'NONE' },
+                    fields: { VAR_NAME: '변수 가져오기' },
                 },
+                {
+                    kind: 'block',
+                    type: 'struct_assignment',
+                    fields: {STRU_NAME: 'myStru'}
+                }
             ],
         },
         {

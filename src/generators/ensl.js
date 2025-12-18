@@ -128,6 +128,18 @@ function function_definition(block, generator) {
   return JSON.stringify(func);
 }
 
+function ensl_structs(block,generator) {
+    const name = block.getFieldValue('STRU_NAME');
+    const statements = generator.statementToCode(block, 'STATEMENTS' || '');
+    const body = statements ? `[${statements}]` : `[]`;
+
+    const stru = {
+        type: "StructConst",
+        struct_name: name,
+        arguments: JSON.parse(body)
+    }
+    return JSON.stringify(stru);
+}
 
 // --- EnslGenerator Class ---
 class EnslGenerator extends Blockly.Generator {
@@ -165,6 +177,11 @@ class EnslGenerator extends Blockly.Generator {
                 if (code) {
                     shader.globals.push(JSON.parse(code));
                 }
+            } else if (block.type === 'struct_assignment') {
+                const code = this.blockToCode(block);
+                if (code) {
+                    shader.structs.push(JSON.parse(code));
+                }
             }
         });
 
@@ -184,6 +201,7 @@ Object.assign(enslGenerator.forBlock, {
     'binary_operation': binary_operation,
     'literal_float': literal_float,
     'function_definition': function_definition,
+    'struct_assignment': ensl_structs,
 });
 
 export { enslGenerator };

@@ -1,9 +1,10 @@
 import * as Blockly from 'blockly/core';
 import {ENTRY_COLORS} from '../theme/entry_colors';
+import { colour } from 'blockly/blocks';
 
 const variableDeclaration = {
   "type": "variable_declaration",
-  "message0": "%1 %2 %3 = %4",
+  "message0": "%1 변수 %2 %3 = %4 선언하기",
   "args0": [
     {
         "type": "field_image",
@@ -86,10 +87,9 @@ const globalVariable = {
             "name": "QUALIFIER",
             "options":[
                 ["모두같은값","Uniform"],
-                ["부드럽게 변하는값", "Attribute"],
-                ["보간 변수","Varying"],
                 ["입력 변수","In"],
                 ["출력 변수", "Out"],
+                ["상수","Const"]
             ]
         },
         {
@@ -125,9 +125,29 @@ const globalVariable = {
     "tooltip":"셰이더프로그램 의 전역 변수를 정의합니다.",
     "helpUrl": ""
 };
+const struct_assingment = {
+    "type": "struct_assignment",
+    "message0": "%1 구조체 정의하기\n인자들 %2",
+    "args0": [
+      {
+        "type": "field_input",
+        "name": "STRU_NAME",
+        "text": "구조체이름"
+      },
+      {
+        "type": "input_statement",
+        "name": "STATEMENTS",
+        "check": "Statement"
+      }
+    ],
+    "colour": ENTRY_COLORS.VARIABLE,
+    "tooltip":"셰이더프로그램 의 구조체를 정의합니다.",
+    "helpUrl": ""
+}
 
 export const blocks = Blockly.common.createBlockDefinitionsFromJsonArray([
     variableDeclaration,
     assignment,
     globalVariable,
+    struct_assingment,
 ]);
