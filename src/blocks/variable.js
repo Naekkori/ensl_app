@@ -204,11 +204,19 @@ const structField = {
     "tooltip": "구조체 안에 들어갈 변수를 정의합니다.",
     "helpUrl": ""
 };
-
+const timeGetter = {
+  "type":"time_getter",
+  "message0":"시간 가져오기",
+  "output":"Expression",
+  "colour":ENTRY_COLORS.VARIABLE,
+  "tooltip":"시간 을 가져옵니다.",
+  "helpUrl":""
+}
 export const blocks = Blockly.common.createBlockDefinitionsFromJsonArray([
     variableDeclaration,
     assignment,
     globalVariable,
     structDefinition,
-    structField
+    structField,
+    timeGetter
 ]);

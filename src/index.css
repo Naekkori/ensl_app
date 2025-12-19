@@ -23,6 +23,39 @@ body {
   height: 100vh;
   display: flex;
   flex-direction: column;
+  background-color: var(--primary-bg-color);
+  color: var(--primary-text-color);
+}
+
+:root {
+  --primary-bg-color: #fff;
+  --secondary-bg-color: #f9f9f9;
+  --tertiary-bg-color: #f1f1f1;
+  --primary-text-color: #000;
+  --secondary-text-color: #555;
+  --border-color-light: #eee;
+  --border-color-dark: #ddd;
+  --accent-color: #0288D1;
+  --accent-text-color: #fff;
+  --hover-bg-color: #f5f5f5;
+  --active-bg-color: #e3f2fd;
+  --code-bg-color: rgb(247, 240, 228);
+  --output-bg-color: #000;
+  --header-bg-color: #e0e0e0;
+}
+
+.dark-mode {
+  --primary-bg-color: #2a2a2a;
+  --secondary-bg-color: #202020;
+  --tertiary-bg-color: #333333;
+  --primary-text-color: #ccc;
+  --secondary-text-color: #aaa;
+  --border-color-light: #3a3a3a;
+  --border-color-dark: #444;
+  --hover-bg-color: #333;
+  --active-bg-color: #1a4a69;
+  --code-bg-color: #2d2d2d;
+  --header-bg-color: #3c3c3c;
 }
 
 pre,
@@ -39,33 +72,43 @@ code {
 .appbar{
   padding-left: 1%;
   padding-right: 1%;
-  background-color: #0288D1;
+  background-color: var(--accent-color);
   display: flex;
   justify-content: space-between;
   align-items: center;
 }
 .appbar h1{
   margin: 0%;
-  color: white;
+  color: var(--accent-text-color);
 }
 .appbar .rightMenu{
   margin: 0%;
+  display: flex;
   justify-content: flex-end;
+  gap: 1rem;
+  align-items: center;
 }
 .appbar .rightMenu ul{
   display: flex;
   list-style: none;
   gap: 1rem;
 }
+.appbar .rightMenu li{
+    cursor: pointer;
+}
 #app_buttom{
-  background-color: #f1f1f1;
+  background-color: var(--tertiary-bg-color);
 }
 #blocklyDiv {
   flex: 1;
   height: 100%;
   min-width: 600px;
 }
-
+.disablebtn{
+  opacity: 0.5;
+  cursor: not-allowed;
+  filter: grayscale(100%);
+}
 #outputPane {
   display: flex;
   flex-direction: column;
@@ -78,21 +121,21 @@ code {
   margin: 0%;
   height: 150px;
   flex-shrink: 0;
-  background-color: rgb(247, 240, 228);
-  border-top: 1px solid #ccc;
+  background-color: var(--code-bg-color);
+  border-top: 1px solid var(--border-color-dark);
 }
 
 #output {
   height: 300px;
   flex-shrink: 0;
-  background-color: #000;
+  background-color: var(--output-bg-color);
 }
 
 #objectManager {
   flex: 1;
   display: flex;
   flex-direction: column;
-  background-color: white;
+  background-color: var(--primary-bg-color);
   overflow: hidden;
   min-height: 150px;
 }
@@ -102,10 +145,10 @@ code {
   justify-content: space-between;
   align-items: center;
   padding: 5px 10px;
-  background-color: #e0e0e0;
+  background-color: var(--header-bg-color);
   font-size: 14px;
   font-weight: bold;
-  border-bottom: 1px solid #ccc;
+  border-bottom: 1px solid var(--border-color-dark);
 }
 
 .object-list {
@@ -117,26 +160,27 @@ code {
 
 .object-list li {
   padding: 8px 10px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--border-color-light);
   cursor: pointer;
   font-size: 13px;
+  color: var(--primary-text-color);
 }
 
 .object-list li:hover {
-  background-color: #f5f5f5;
+  background-color: var(--hover-bg-color);
 }
 
 .object-list li.active {
-  background-color: #e3f2fd;
-  border-left: 3px solid #2196F3;
-  color: #0288D1;
+  background-color: var(--active-bg-color);
+  border-left: 3px solid var(--accent-color);
+  color: var(--accent-color);
   font-weight: bold;
 }
 
 /* Blockly Toolbox Customization */
 .blocklyToolboxDiv {
-  background-color: #f9f9f9;
-  border-right: 1px solid #ddd;
+  background-color: var(--secondary-bg-color);
+  border-right: 1px solid var(--border-color-dark);
 }
 
 .blocklyTreeRow {
@@ -148,19 +192,19 @@ code {
 }
 
 .blocklyTreeRow:not(.blocklyTreeSelected):hover {
-  background-color: #eaeaea;
+  background-color: var(--hover-bg-color);
 }
 
 .blocklyTreeSelected {
-  background-color: #e3f2fd !important;
-  border-left: 4px solid #0288D1 !important;
+  background-color: var(--active-bg-color) !important;
+  border-left: 4px solid var(--accent-color) !important;
 }
 
 .blocklyTreeSelected .blocklyTreeLabel {
-  color: #0288D1 !important;
+  color: var(--accent-color) !important;
 }
 
 .blocklyTreeLabel {
   font-family: sans-serif;
-  color: #555;
+  color: var(--secondary-text-color);
 }

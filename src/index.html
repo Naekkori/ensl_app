@@ -10,14 +10,17 @@
       <div class="rightMenu">
         <!--오른쪽 메뉴-->
         <ul>
-          <li><img src="images/undo.svg" alt="undo"></li>
-          <li><img src="images/redo.svg" alt="redo"></li>
+          <li><img src="images/dark_mode.svg" id="themeToggleBtn"></li>
+        </ul>
+        <ul>
+          <li><img src="images/undo.svg" alt="undo" id="undoBtn"></li>
+          <li><img src="images/redo.svg" alt="redo" id="redoBtn"></li>
         </ul>
       </div>
     </div>
     <div id="pageContainer">
       <div id="outputPane">
-        <div id="output"></div>
+        <canvas id="NijiIroCanvas" width="640" height="480"></canvas>
         <div id="objectManager">
           <div class="manager-header">
             <span>오브젝트 목록</span>

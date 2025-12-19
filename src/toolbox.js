@@ -62,6 +62,10 @@ export const toolbox = {
                     kind: 'block',
                     type: 'struct_field',
                 },
+                {
+                    kind: 'block',
+                    type: 'time_getter',
+                }
             ],
         },
         {

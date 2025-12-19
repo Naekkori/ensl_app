@@ -265,7 +265,13 @@ function struct_field(block, generator) {
         name: name
     };
 }
-
+function time_getter(block, generator) {
+    const code = {
+        type: "Variable",
+        name: "u_time"
+    };
+    return [JSON.stringify(code), 0];
+}
 function struct_definition(block, generator) {
     const name = block.getFieldValue('NAME');
     const fields = [];
@@ -368,6 +374,7 @@ Object.assign(enslGenerator.forBlock, {
     'function_definition': function_definition,
     'struct_definition': struct_definition, // struct_assignment 대신 사용
     'struct_field': struct_field,
+    'time_getter': time_getter,
 });
 
 export { enslGenerator };
