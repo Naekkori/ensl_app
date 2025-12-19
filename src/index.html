@@ -1,46 +1,47 @@
 <!doctype html>
 <html>
-  <head>
-    <meta charset="utf-8" />
-    <title>EntryShaderLanguage</title>
-  </head>
-  <body>
-    <div class="appbar">
-      <h1>ENSL</h1>
-      <div class="rightMenu">
-        <!--오른쪽 메뉴-->
-        <ul>
-          <li><img src="images/dark_mode.svg" id="themeToggleBtn"></li>
-        </ul>
-        <ul>
-          <li><img src="images/undo.svg" alt="undo" id="undoBtn"></li>
-          <li><img src="images/redo.svg" alt="redo" id="redoBtn"></li>
-        </ul>
-      </div>
+
+<head>
+  <meta charset="utf-8" />
+  <title>EntryShaderLanguage</title>
+</head>
+
+<body>
+  <div class="appbar">
+    <h1>ENSL</h1>
+    <div class="rightMenu">
+      <!--오른쪽 메뉴-->
+      <ul>
+        <li><img src="images/undo.svg" alt="undo" id="undoBtn"></li>
+        <li><img src="images/redo.svg" alt="redo" id="redoBtn"></li>
+        <li><img src="images/dark_mode.svg" alt="dark mode" id="themeToggleBtn"></li>
+      </ul>
     </div>
-    <div id="pageContainer">
-      <div id="outputPane">
-        <canvas id="NijiIroCanvas" width="640" height="480"></canvas>
-        <div id="objectManager">
-          <div class="manager-header">
-            <span>오브젝트 목록</span>
-            <div class="button-group">
-              <button class="icon-btn" title="오브젝트 추가">오브젝트 추가</button>
-            </div>
+  </div>
+  <div id="pageContainer">
+    <div id="outputPane">
+      <canvas id="NijiIroCanvas" width="640" height="480"></canvas>
+      <div id="objectManager">
+        <div class="manager-header">
+          <span>오브젝트 목록</span>
+          <div class="button-group">
+            <button class="icon-btn" title="오브젝트 추가">오브젝트 추가</button>
           </div>
-          <ul class="object-list">
-            <li class="active">Scene</li>
-          </ul>
         </div>
-        <pre id="generatedCode"><code></code></pre>
+        <ul class="object-list">
+          <li class="active">Scene</li>
+        </ul>
       </div>
-      <div id="blocklyDiv"></div>
+      <pre id="generatedCode"><code></code></pre>
     </div>
-    <div id="app_buttom">
-      <span>GPU:0 /</span>
-      <span>Vram:0MB /</span>
-      <span>FPS:0 /</span>
-      <span>GPUTemperature:0 </span>
-    </div>
-  </body>
+    <div id="blocklyDiv"></div>
+  </div>
+  <div id="app_buttom">
+    <span>GPU:0 /</span>
+    <span>Vram:0MB /</span>
+    <span>FPS:0 /</span>
+    <span>GPUTemperature:0 </span>
+  </div>
+</body>
+
 </html>
