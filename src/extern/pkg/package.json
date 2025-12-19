@@ -1,0 +1,18 @@
+{
+  "name": "code_kagami",
+  "type": "module",
+  "collaborators": [
+    "Naekkori"
+  ],
+  "version": "0.1.0",
+  "files": [
+    "code_kagami_bg.wasm",
+    "code_kagami.js",
+    "code_kagami.d.ts"
+  ],
+  "main": "code_kagami.js",
+  "types": "code_kagami.d.ts",
+  "sideEffects": [
+    "./snippets/*"
+  ]
+}

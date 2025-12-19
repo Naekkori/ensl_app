@@ -1,0 +1,455 @@
+{
+  "shader_type":"Fragment",
+  "profile": "GLES",
+  "program_version": "300 es",
+  "structs": [
+    {
+      "name": "Light",
+      "fields": [
+        { "precision": "Default", "data_type": "Vec3", "name": "position" },
+        { "precision": "Default", "data_type": "Vec3", "name": "color" },
+        { "precision": "High", "data_type": "Float", "name": "intensity" }
+      ]
+    }
+  ],
+  "globals": [
+    { "qualifier": "Uniform", "precision": "Default", "data_type": "Vec4", "name": "u_color" },
+    { "qualifier": "Uniform", "precision": "Medium", "data_type": "Float", "name": "u_time" },
+    { "qualifier": "Uniform", "precision": "Default", "data_type": { "Array": ["Float", 5] }, "name": "my_float_array" },
+    { "qualifier": "Uniform", "precision": "Default", "data_type": "Mat4", "name": "u_projectionMatrix" },
+    { "qualifier": "Uniform", "precision": "Default", "data_type": "Sampler2D", "name": "u_sampler" },
+    { "qualifier": "Uniform", "precision": "Default", "data_type": { "Struct": "Light" }, "name": "u_light" },
+    { "qualifier": "In", "precision": "Default", "data_type": "Vec4", "name": "v_color_in" },
+    { "qualifier": "Out", "precision": "Default", "data_type": "Vec4", "name": "fragColor" }
+  ],
+  "functions": [
+    {
+      "name": "main",
+      "return_type": "Void",
+      "parameters": [],
+      "body": [
+        {
+          "type": "VariableDeclaration",
+          "data_type": "Float",
+          "name": "temp",
+          "initializer": { "type": "Literal", "Float": 1.0 }
+        },
+        {
+          "type": "Assignment",
+          "target": { "type": "Variable", "name": "temp" },
+          "expression": {
+            "type": "BinaryOperation",
+            "op": "Multiply",
+            "left": { "type": "Variable", "name": "u_time" },
+            "right": { "type": "Literal", "Float": 0.5 }
+          }
+        },
+        {
+          "type": "VariableDeclaration",
+          "data_type": "Int",
+          "name": "loop_i",
+          "initializer": { "type": "Literal", "Int": 0 }
+        },
+        {
+          "type": "WhileLoop",
+          "condition": {
+            "type": "BinaryOperation",
+            "op": "LessThan",
+            "left": { "type": "Variable", "name": "loop_i" },
+            "right": { "type": "Literal", "Int": 5 }
+          },
+          "body": [
+            {
+              "type": "Assignment",
+              "target": { "type": "Variable", "name": "loop_i" },
+              "expression": {
+                "type": "BinaryOperation",
+                "op": "Add",
+                "left": { "type": "Variable", "name": "loop_i" },
+                "right": { "type": "Literal", "Int": 1 }
+              }
+            }
+          ]
+        },
+        {
+          "type": "VariableDeclaration",
+          "data_type": "Int",
+          "name": "loop_j",
+          "initializer": { "type": "Literal", "Int": 0 }
+        },
+        {
+          "type": "DoLoop",
+          "body": [
+            {
+              "type": "Assignment",
+              "target": { "type": "Variable", "name": "loop_j" },
+              "expression": {
+                "type": "BinaryOperation",
+                "op": "Add",
+                "left": { "type": "Variable", "name": "loop_j" },
+                "right": { "type": "Literal", "Int": 1 }
+              }
+            }
+          ],
+          "condition": {
+            "type": "BinaryOperation",
+            "op": "LessThan",
+            "left": { "type": "Variable", "name": "loop_j" },
+            "right": { "type": "Literal", "Int": 5 }
+          }
+        },
+        {
+          "type": "ForLoop",
+          "initializer": {
+            "type": "VariableDeclaration",
+            "data_type": "Int",
+            "name": "k",
+            "initializer": { "type": "Literal", "Int": 0 }
+          },
+          "condition": {
+            "type": "BinaryOperation",
+            "op": "LessThan",
+            "left": { "type": "Variable", "name": "k" },
+            "right": { "type": "Literal", "Int": 10 }
+          },
+          "update": {
+            "type": "BinaryOperation",
+            "op": "Add",
+            "left": { "type": "Variable", "name": "k" },
+            "right": { "type": "Literal", "Int": 1 }
+          },
+          "body": [
+            {
+              "type": "Assignment",
+              "target": { "type": "Variable", "name": "u_color" },
+              "expression": { "type": "Literal", "Vec4": [1.0, 1.0, 1.0, 1.0] }
+            }
+          ]
+        },
+        {
+          "type": "VariableDeclaration",
+          "data_type": "Float",
+          "name": "ternary_result",
+          "initializer": {
+            "type": "Ternary",
+            "condition": {
+              "type": "BinaryOperation",
+              "op": "Equal",
+              "left": { "type": "Variable", "name": "loop_i" },
+              "right": { "type": "Variable", "name": "loop_j" }
+            },
+            "if_true": { "type": "Literal", "Float": 1.0 },
+            "if_false": { "type": "Literal", "Float": 0.0 }
+          }
+        },
+        {
+          "type": "IfStatement",
+          "condition": {
+            "type": "BinaryOperation",
+            "op": "LogicalAnd",
+            "left": {
+              "type": "BinaryOperation",
+              "op": "GreaterThan",
+              "left": { "type": "Variable", "name": "temp" },
+              "right": { "type": "Literal", "Float": 0.5 }
+            },
+            "right": {
+              "type": "BinaryOperation",
+              "op": "LessThanOrEqual",
+              "left": { "type": "Variable", "name": "u_time" },
+              "right": { "type": "Literal", "Float": 10.0 }
+            }
+          },
+          "if_body": [
+            {
+              "type": "Assignment",
+              "target": { "type": "Variable", "name": "u_color" },
+              "expression": { "type": "Literal", "Vec4": [1.0, 0.0, 0.0, 1.0] }
+            }
+          ],
+          "else_body": [
+            {
+              "type": "Assignment",
+              "target": { "type": "Variable", "name": "u_color" },
+              "expression": { "type": "Literal", "Vec4": [0.0, 1.0, 0.0, 1.0] }
+            }
+          ]
+        },
+        {
+          "type": "VariableDeclaration",
+          "data_type": "Vec3",
+          "name": "normalized_pos",
+          "initializer": {
+            "type": "BuiltInCall",
+            "function": "Normalize",
+            "arguments": [{ "type": "Variable", "name": "a_position" }]
+          }
+        },
+        {
+          "type": "VariableDeclaration",
+          "data_type": "Float",
+          "name": "red_channel",
+          "initializer": {
+            "type": "MemberAccess",
+            "object": { "type": "Variable", "name": "u_color" },
+            "field": "r"
+          }
+        },
+        {
+          "type": "VariableDeclaration",
+          "data_type": "Float",
+          "name": "negated_time",
+          "initializer": {
+            "type": "UnaryOperation",
+            "op": "Negate",
+            "operand": { "type": "Variable", "name": "u_time" }
+          }
+        },
+        {
+          "type": "IfStatement",
+          "condition": {
+            "type": "UnaryOperation",
+            "op": "Not",
+            "operand": {
+              "type": "BinaryOperation",
+              "op": "GreaterThan",
+              "left": { "type": "Variable", "name": "temp" },
+              "right": { "type": "Literal", "Float": 0.5 }
+            }
+          },
+          "if_body": [
+            {
+              "type": "Assignment",
+              "target": { "type": "Variable", "name": "u_color" },
+              "expression": { "type": "Literal", "Vec4": [0.0, 0.0, 1.0, 1.0] }
+            }
+          ],
+          "else_body": null
+        },
+        {
+          "type": "VariableDeclaration",
+          "data_type": "Float",
+          "name": "array_element",
+          "initializer": {
+            "type": "IndexAccess",
+            "object": { "type": "Variable", "name": "my_float_array" },
+            "index": { "type": "Literal", "Int": 2 }
+          }
+        },
+        {
+          "type": "VariableDeclaration",
+          "data_type": "Mat4",
+          "name": "test_matrix",
+          "initializer": {
+            "type": "Literal",
+            "Mat4": [
+              1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0,
+              0.0, 0.0, 1.0
+            ]
+          }
+        },
+        {
+          "type": "Assignment",
+          "target": { "type": "Variable", "name": "gl_Position" },
+          "expression": {
+            "type": "BinaryOperation",
+            "op": "Multiply",
+            "left": { "type": "Variable", "name": "u_projectionMatrix" },
+            "right": {
+              "type": "FunctionCall",
+              "function_name": "vec4",
+              "arguments": [
+                { "type": "Variable", "name": "a_position" },
+                { "type": "Literal", "Float": 1.0 }
+              ]
+            }
+          }
+        },
+        {
+          "type": "VariableDeclaration",
+          "data_type": "Int",
+          "name": "my_int_value",
+          "initializer": { "type": "Literal", "Int": 1 }
+        },
+        {
+          "type": "SwitchStatement",
+          "control_expr": { "type": "Variable", "name": "my_int_value" },
+          "cases": [
+            {
+              "value": { "type": "Literal", "Int": 0 },
+              "body": [
+                {
+                  "type": "Assignment",
+                  "target": { "type": "Variable", "name": "u_color" },
+                  "expression": { "type": "Literal", "Vec4": [1.0, 0.0, 0.0, 1.0] }
+                },
+                { "type": "Break" }
+              ]
+            },
+            {
+              "value": { "type": "Literal", "Int": 1 },
+              "body": [
+                {
+                  "type": "Assignment",
+                  "target": { "type": "Variable", "name": "u_color" },
+                  "expression": { "type": "Literal", "Vec4": [0.0, 1.0, 0.0, 1.0] }
+                },
+                { "type": "Break" }
+              ]
+            },
+            {
+              "value": { "type": "Literal", "Int": 2 },
+              "body": [
+                {
+                  "type": "Assignment",
+                  "target": { "type": "Variable", "name": "u_color" },
+                  "expression": { "type": "Literal", "Vec4": [0.0, 0.0, 1.0, 1.0] }
+                },
+                { "type": "Break" }
+              ]
+            }
+          ],
+          "default_case": [
+            {
+              "type": "Assignment",
+              "target": { "type": "Variable", "name": "u_color" },
+              "expression": { "type": "Literal", "Vec4": [0.0, 0.0, 1.0, 1.0] }
+            },
+            { "type": "Break" }
+          ]
+        },
+        {
+          "type": "VariableDeclaration",
+          "data_type": "Vec2",
+          "name": "v_texCoord",
+          "initializer": { "type": "Literal", "Vec2": [0.5, 0.5] }
+        },
+        {
+          "type": "Assignment",
+          "target": { "type": "Variable", "name": "u_color" },
+          "expression": {
+            "type": "BuiltInCall",
+            "function": "Texture",
+            "arguments": [
+              { "type": "Variable", "name": "u_sampler" },
+              { "type": "Variable", "name": "v_texCoord" }
+            ]
+          }
+        },
+        {
+          "type": "VariableDeclaration",
+          "data_type": "Float",
+          "name": "light_intensity",
+          "initializer": {
+            "type": "MemberAccess",
+            "object": { "type": "Variable", "name": "u_light" },
+            "field": "intensity"
+          }
+        },
+        {
+          "type": "VariableDeclaration",
+          "data_type": { "Struct": "Light" },
+          "name": "my_light_instance",
+          "initializer": {
+            "type": "StructConst",
+            "struct_name": "Light",
+            "arguments": [
+              { "type": "Literal", "Vec3": [0.0, 0.0, 0.0] },
+              { "type": "Literal", "Vec3": [1.0, 0.0, 0.0] },
+              { "type": "Literal", "Float": 0.8 }
+            ]
+          }
+        },
+        {
+          "type": "VariableDeclaration",
+          "data_type": "Int",
+          "name": "some",
+          "initializer": {
+            "type": "BinaryOperation",
+            "op": "Add",
+            "left": { "type": "Literal", "Int": 1 },
+            "right": { "type": "Literal", "Int": 1 }
+          }
+        },
+        {
+          "type": "VariableDeclaration",
+          "data_type": "Float",
+          "name": "sine",
+          "initializer": {
+            "type": "BuiltInCall",
+            "function": "Sin",
+            "arguments": [{ "type": "Variable", "name": "u_time" }]
+          }
+        },
+        {
+          "type": "VariableDeclaration",
+          "data_type": "Float",
+          "name": "cosine",
+          "initializer": {
+            "type": "BuiltInCall",
+            "function": "Cos",
+            "arguments": [{ "type": "Variable", "name": "u_time" }]
+          }
+        },
+        {
+          "type": "VariableDeclaration",
+          "data_type": "Float",
+          "name": "tangent",
+          "initializer": {
+            "type": "BuiltInCall",
+            "function": "Tan",
+            "arguments": [{ "type": "Variable", "name": "u_time" }]
+          }
+        },
+        {
+          "type": "VariableDeclaration",
+          "data_type": "Float",
+          "name": "power",
+          "initializer": {
+            "type": "BuiltInCall",
+            "function": "Pow",
+            "arguments": [
+              { "type": "Literal", "Float": 1.0 },
+              { "type": "Literal", "Float": 2.0 }
+            ]
+          }
+        },
+        {
+          "type": "Assignment",
+          "target": { "type": "Variable", "name": "fragColor" },
+          "expression": { "type": "Variable", "name": "v_color_in" }
+        },
+        {
+          "type": "Assignment",
+          "target": {
+            "type": "MemberAccess",
+            "object": { "type": "Variable", "name": "u_color" },
+            "field": "rgb"
+          },
+          "expression": { "type": "Literal", "Vec3": [1.0, 1.0, 1.0] }
+        }
+      ]
+    },
+    {
+      "name": "caculate_light",
+      "return_type": "Float",
+      "parameters": [
+        ["Vec3", "normal"],
+        ["Vec3", "light_dir"]
+      ],
+      "body": [
+        {
+          "type": "Return",
+          "value": {
+            "type": "BuiltInCall",
+            "function": "Dot",
+            "arguments": [
+              { "type": "Variable", "name": "normal" },
+              { "type": "Variable", "name": "light_dir" }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
