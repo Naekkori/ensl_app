@@ -136,36 +136,79 @@ const globalVariable = {
     "helpUrl": ""
 };
 
-const struct_assingment = {
-    "type": "struct_assignment",
-    "message0": "%1 구조체 정의하기\n이름: %2\n멤버: %3",
+// 1. 구조체 정의 블록 (껍데기)
+const structDefinition = {
+    "type": "struct_definition",
+    "message0": "구조체 정의하기 %1 이름: %2 %3 멤버: %4",
     "args0": [
       {
         "type": "field_image",
-        "src": "images/variable_icon.svg", // 아이콘 추가 추천
+        "src": "images/variable_icon.svg", // 적절한 아이콘 경로
         "width": 24,
         "height": 24,
         "alt": "*",
       },
       {
         "type": "field_input",
-        "name": "STRU_NAME",
+        "name": "NAME",
         "text": "MyStruct"
       },
       {
+        "type": "input_dummy"
+      },
+      {
         "type": "input_statement",
-        "name": "STATEMENTS",
-        "check": "StructField" // 일반 Statement와 구분하는 것이 좋습니다
+        "name": "MEMBERS",
+        "check": "StructField" // [중요] "StructField" 타입의 블록만 끼울 수 있음
       }
     ],
     "colour": ENTRY_COLORS.VARIABLE,
-    "tooltip":"사용자 정의 구조체를 만듭니다.",
+    "tooltip": "새로운 구조체 타입을 정의합니다.",
     "helpUrl": ""
-}
+};
+
+// 2. 구조체 멤버(필드) 블록 (알맹이)
+const structField = {
+    "type": "struct_field",
+    "message0": "멤버 추가 %1 타입: %2 이름: %3",
+    "args0": [
+        {
+            "type": "field_image",
+            "src": "images/variable_icon.svg",
+            "width": 15,
+            "height": 15,
+            "alt": "*",
+        },
+        {
+            "type": "field_dropdown",
+            "name": "DATA_TYPE",
+            "options": [ // DATA_TYPE_OPTIONS 상수가 있다면 그것을 사용하세요
+                ["실수 (Float)", "Float"],
+                ["정수 (Int)", "Int"],
+                ["벡터2 (Vec2)", "Vec2"],
+                ["벡터3 (Vec3)", "Vec3"],
+                ["벡터4 (Vec4)", "Vec4"],
+                ["행렬4 (Mat4)", "Mat4"],
+                ["텍스쳐 (Sampler2D)", "Sampler2D"]
+            ]
+        },
+        {
+            "type": "field_input",
+            "name": "NAME",
+            "text": "member_name"
+        }
+    ],
+    "previousStatement": "StructField", // [중요] 위아래 연결 타입을 StructField로 제한
+    "nextStatement": "StructField",
+    "colour": ENTRY_COLORS.VARIABLE, // 조금 더 연한 색을 써도 좋습니다.
+    "tooltip": "구조체 안에 들어갈 변수를 정의합니다.",
+    "helpUrl": ""
+};
 
 export const blocks = Blockly.common.createBlockDefinitionsFromJsonArray([
     variableDeclaration,
     assignment,
     globalVariable,
-    struct_assingment,
+    structDefinition,
+    structField
 ]);

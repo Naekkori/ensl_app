@@ -110,10 +110,5 @@ export const entryTheme = Blockly.Theme.defineTheme('entry', {
             'colourSecondary': ENTRY_COLORS.HARDWARE,
             'colourTertiary': ENTRY_COLORS.HARDWARE
         }
-    },
-    'fontStyle': {
-        'family': 'NanumGothic, sans-serif',
-        'weight': 'bold',
-        'size': 10
     }
 });

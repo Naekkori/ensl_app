@@ -56,9 +56,12 @@ export const toolbox = {
                 },
                 {
                     kind: 'block',
-                    type: 'struct_assignment',
-                    fields: {STRU_NAME: 'myStru'}
-                }
+                    type: 'struct_definition',
+                },
+                {
+                    kind: 'block',
+                    type: 'struct_field',
+                },
             ],
         },
         {
@@ -98,6 +101,14 @@ export const toolbox = {
                 {
                     kind: 'block',
                     type: 'binary_operation',
+                },
+                {
+                    kind: 'block',
+                    type: 'math_common1',
+                },
+                {
+                    kind: 'block',
+                    type: 'math_common2',
                 },
             ],
         },

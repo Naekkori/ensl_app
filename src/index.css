@@ -1,4 +1,23 @@
+@font-face {
+  font-family: "NanumGothic";
+  src: url("./font/NanumGothic-Regular.ttf") format('truetype');
+  font-weight: 400;
+  font-style: normal;
+}
+@font-face {
+  font-family: "NanumGothic";
+  src: url("./font/NanumGothic-Bold.ttf") format('truetype');
+  font-weight: 700;
+  font-style: normal;
+}
+@font-face {
+  font-family: "NanumGothic";
+  src: url("./font/NanumGothic-ExtraBold.ttf") format('truetype');
+  font-weight: 800;
+  font-style: normal;
+}
 body {
+  font-family: "NanumGothic", sans-serif;
   margin: 0;
   max-width: 100vw;
   height: 100vh;
