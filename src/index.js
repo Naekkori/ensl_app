@@ -2,6 +2,7 @@ import * as Blockly from 'blockly';
 import { blocks as functionBlocks } from './blocks/functions';
 import { blocks as variableBlocks } from './blocks/variable';
 import { blocks as calculateBlocks } from './blocks/calculate';
+import init, { generate_shader_from_json } from './extern/pkg/code_kagami.js';
 import Nijiiro from './extern/niji_iro';
 import './blocks/getters.js'; // Import for side effects
 import { enslGenerator } from './generators/ensl';
@@ -22,7 +23,6 @@ Blockly.common.defineBlocks(variableBlocks);
 Blockly.common.defineBlocks(calculateBlocks);
 // Set up UI elements
 const codeDiv = document.getElementById('generatedCode').firstChild;
-const outputDiv = document.getElementById('output');
 const blocklyDiv = document.getElementById('blocklyDiv');
 
 // --- Dark Mode Theme Logic ---
@@ -113,15 +113,21 @@ updateUndoRedoButtons();
 // This function resets the code and output divs, shows the
 // generated code from the workspace, and evals the code.
 // In a real application, you probably shouldn't use `eval`.
+let wasmInitialized = false;
 const runCode = () => {
+    if (!wasmInitialized) return;
     const code = enslGenerator.workspaceToCode(ws);
-    codeDiv.innerText = code;
+    let convertedCode = generate_shader_from_json(code);
+    codeDiv.innerText = convertedCode;
     new Nijiiro("#NijiIroCanvas");
 };
 
 // Load the initial state from storage and run the code.
-load(ws);
-runCode();
+init().then(() => {
+    wasmInitialized = true;
+    load(ws);
+    runCode();
+});
 
 // Every time the workspace changes state, save the changes to storage.
 ws.addChangeListener((e) => {
