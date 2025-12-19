@@ -1,5 +1,5 @@
 import * as Blockly from 'blockly';
-import { blocks as functionBlocks} from './blocks/functions';
+import { blocks as functionBlocks } from './blocks/functions';
 import { blocks as variableBlocks } from './blocks/variable';
 import { blocks as calculateBlocks } from './blocks/calculate';
 import Nijiiro from './extern/niji_iro';
@@ -57,13 +57,24 @@ const ws = Blockly.inject(blocklyDiv, {
 if (themeToggleBtn) {
     themeToggleBtn.addEventListener('click', () => {
         const newTheme = document.body.classList.contains('dark-mode') ? 'light' : 'dark';
-        if (newTheme === "dark") {
-            themeToggleBtn.setAttribute("src","images/light_mode.svg");
-        }else{
-            themeToggleBtn.setAttribute("src","images/dark_mode.svg");
-        }
+        // 테마를 먼저 적용하고 아이콘을 업데이트해야 순서가 맞음
         applyTheme(newTheme, ws);
+        IsDarkmodeIcon();
     });
+}
+IsDarkmodeIcon();
+
+// 다크모드 상태에 따라 올바른 아이콘을 표시하는 함수
+function IsDarkmodeIcon()
+{
+    const isDarkMode = document.body.classList.contains('dark-mode');
+    if (isDarkMode) {
+        // 다크 모드일 때는 라이트 모드로 전환하는 아이콘을 표시
+        themeToggleBtn.setAttribute("src", "images/light_mode.svg");
+    } else {
+        // 라이트 모드일 때는 다크 모드로 전환하는 아이콘을 표시
+        themeToggleBtn.setAttribute("src", "images/dark_mode.svg");
+    }
 }
 const undoBtn = document.getElementById('undoBtn');
 const redoBtn = document.getElementById('redoBtn');
@@ -76,8 +87,7 @@ if (undoBtn) {
 }
 if (redoBtn) {
     redoBtn.addEventListener('click', () => {
-        if(ws.getRedoStack().length > 0)
-        {
+        if (ws.getRedoStack().length > 0) {
             ws.undo(true);
         }
     });
@@ -85,12 +95,12 @@ if (redoBtn) {
 function updateUndoRedoButtons() {
     const undoStackSize = ws.getUndoStack().length;
     const redoStackSize = ws.getRedoStack().length;
-    if (undoStackSize > 0 ) {
+    if (undoStackSize > 0) {
         undoBtn.classList.remove('disablebtn');
     } else {
         undoBtn.classList.add('disablebtn');
     }
-    if (redoStackSize > 0 ) {
+    if (redoStackSize > 0) {
         redoBtn.classList.remove('disablebtn');
     } else {
         redoBtn.classList.add('disablebtn');
@@ -153,7 +163,7 @@ ws.addChangeListener((e) => {
 
         const targetConnection = assignmentBlock.getInput('TARGET').connection;
         const getterConnection = getterBlock.outputConnection;
-        
+
         targetConnection.connect(getterConnection);
     } finally {
         Blockly.Events.enable();
