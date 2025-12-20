@@ -35,6 +35,7 @@ hljs.registerLanguage('glsl', glsl);
 //const codeDiv = document.getElementById('generatedCode').firstChild; Unused
 const blocklyDiv = document.getElementById('blocklyDiv');
 const viewCode = document.getElementById("view_code");
+const refreshBtn = document.getElementById("refreshBtn");
 // --- Dark Mode Theme Logic ---
 // 참고: 이 기능이 작동하려면 index.html 파일에 id="themeToggleBtn"을 가진 버튼을 추가해야 합니다.
 // 예: <button id="themeToggleBtn">테마 변경</button>
@@ -143,6 +144,11 @@ let nijiApp = null; // Nijiiro 인스턴스를 저장할 변수
 
 const runCode = () => {
     if (!wasmInitialized || !nijiApp) return;
+    // 컴파일 성공 시(또는 재시도 시) 기존 에러 메시지/팝업 제거
+    // .popup_layer 클래스명은 실제 사용하는 팝업의 클래스명에 맞게 수정이 필요할 수 있습니다.
+    const errorPopup = document.querySelector('.popup_layer');
+    if (errorPopup) errorPopup.remove();
+
     const code = enslGenerator.workspaceToCode(ws);
     let convertedCode = generate_shader_from_json(code);
     CONVERTED_CODE = convertedCode;
@@ -157,7 +163,27 @@ init().then(() => {
     load(ws);
     runCode();
 });
+if (refreshBtn) {
+    refreshBtn.addEventListener('click', () => {
+        // Add spinning animation
+        refreshBtn.classList.remove('spinning'); // Reset animation if already running
+        void refreshBtn.offsetWidth; // Trigger reflow
+        refreshBtn.classList.add('spinning');
 
+        // The core refresh logic
+        console.log("refreshBtn clicked");
+        if (nijiApp && typeof nijiApp.destroy === 'function') {
+            nijiApp.destroy();
+        }
+        nijiApp = new Nijiiro("#NijiIroCanvas");
+        runCode();
+
+        // Remove the class after the animation is done so it can be re-triggered
+        setTimeout(() => {
+            refreshBtn.classList.remove('spinning');
+        }, 1000);
+    });
+}
 // Every time the workspace changes state, save the changes to storage.
 ws.addChangeListener((e) => {
     // UI events are things like scrolling, zooming, etc.

@@ -1,15 +1,149 @@
+import { PopupMsg } from './popup.js';
+
 /**
  * 니지이로 그래픽엔진 (WEBGL)
  */
 const TEXTLOGO = "NIJIIRO";
 const VERSION = "1.0.0";
 var SYSTEM_METRICS = {
-    FPS:0,
-    GPUVENDOR:"",
+    FPS: 0,
+    GPUVENDOR: "",
 }
 var CANVAS_SELECTOR;
-var bottom = document.getElementById("app_buttom"); // 변수명 오타 수정 (buttom -> bottom)
-var error = document.createElement("span");
+
+/**
+ * Creates and manages a VS Code-style status bar.
+ * This function is idempotent and returns a manager object to interact with the status bar.
+ * @returns {{ 
+ *   elements: { fpsElement: HTMLElement, gpuElement: HTMLElement }, // errorElement is now dynamic
+ *   addItem: (id: string, options: { text: string, align?: 'left'|'right', onClick?: function, classNames?: string[] }) => HTMLElement,
+ *   removeItem: (id: string) => void
+ * }}
+ */
+const createStatusBar = (() => {
+    let statusBar = null;
+    let leftContainer = null;
+    let rightContainer = null;
+    const items = {}; // Private registry for dynamic items
+
+    const init = () => {
+        if (statusBar) return; // Already initialized
+
+        statusBar = document.createElement('div');
+        statusBar.className = 'status-bar';
+
+        leftContainer = document.createElement('div');
+        leftContainer.className = 'status-bar-side left';
+        
+        rightContainer = document.createElement('div');
+        rightContainer.className = 'status-bar-side right';
+
+        statusBar.appendChild(leftContainer);
+        statusBar.appendChild(rightContainer);
+        document.body.appendChild(statusBar);
+    };
+
+    // Ensure the bar is initialized
+    init();
+
+    // The manager object that will be returned, caching it for idempotency.
+    let manager = null;
+
+    return () => {
+        if (manager) return manager; // Return cached manager
+
+        // --- Create built-in items only on first call ---
+        
+        // FPS Item with Popup
+        const fpsWrapper = document.createElement('div');
+        fpsWrapper.className = 'status-item-wrapper';
+
+        const popup = document.createElement('div');
+        popup.className = 'status-popup';
+        const gpuElement = document.createElement('p');
+        gpuElement.id = 'niji-gpu-display';
+        gpuElement.textContent = 'GPU: Unknown';
+        popup.appendChild(gpuElement);
+
+        const fpsItem = document.createElement('div');
+        fpsItem.className = 'status-bar-item';
+        const fpsElement = document.createElement('span');
+        fpsElement.id = 'niji-fps-display';
+        fpsElement.textContent = 'FPS: 0';
+        fpsItem.appendChild(fpsElement);
+        
+        fpsWrapper.appendChild(fpsItem);
+        fpsWrapper.appendChild(popup);
+
+        fpsItem.addEventListener('click', (event) => {
+            popup.classList.toggle('show');
+            event.stopPropagation();
+        });
+
+        leftContainer.appendChild(fpsWrapper);
+
+        // Hide popup when clicking outside
+        document.addEventListener('click', (event) => {
+            if (!popup.contains(event.target) && !fpsItem.contains(event.target)) {
+                popup.classList.remove('show');
+            }
+        });
+
+        // --- Define Manager ---
+        manager = {
+            elements: { fpsElement, gpuElement }, // No errorElement here, it's dynamic
+            addItem: (id, { text = '', align = 'left', onClick = null, classNames = [] }) => {
+                if (items[id]) {
+                    // Update existing item if found
+                    const existingItem = items[id];
+                    existingItem.textContent = text;
+                    // Re-attach event listener if onClick changes
+                    if (onClick) {
+                        const oldOnClick = existingItem._onClick; // Store old handler if needed
+                        if (oldOnClick) existingItem.removeEventListener('click', oldOnClick);
+                        existingItem.addEventListener('click', onClick);
+                        existingItem._onClick = onClick;
+                        existingItem.style.cursor = 'pointer';
+                    } else {
+                        existingItem.style.cursor = 'default';
+                        if (existingItem._onClick) existingItem.removeEventListener('click', existingItem._onClick);
+                    }
+                    return existingItem;
+                }
+
+                const item = document.createElement('div');
+                item.className = 'status-bar-item ' + classNames.join(' ');
+                item.id = `status-item-${id}`;
+                item.textContent = text;
+
+                if (onClick) {
+                    item.style.cursor = 'pointer';
+                    item.addEventListener('click', onClick);
+                    item._onClick = onClick; // Store handler for potential removal
+                }
+
+                const container = align === 'right' ? rightContainer : leftContainer;
+                container.appendChild(item);
+
+                items[id] = item;
+                return item;
+            },
+            removeItem: (id) => {
+                if (items[id]) {
+                    if (items[id]._onClick) {
+                        items[id].removeEventListener('click', items[id]._onClick);
+                    }
+                    items[id].remove();
+                    delete items[id];
+                }
+            }
+        };
+
+        return manager;
+    };
+})();
+
+
 export default class Nijiiro {
     constructor(canvasSelector) {
         CANVAS_SELECTOR = canvasSelector;
@@ -18,83 +152,61 @@ export default class Nijiiro {
         this.program = null;
         this.uTimeLoc = null;
         this.uResolutionLoc = null;
-        
-        // FPS 계산을 위한 상태 변수
+        this.animationFrameId = null;
+
         this.frameCount = 0;
         this.lastFpsUpdateTime = performance.now();
-        this.fpsDisplayElement = null;
+        
+        this.statusBarManager = createStatusBar();
+        this.fpsDisplayElement = this.statusBarManager.elements.fpsElement;
+        this.gpuDisplayElement = this.statusBarManager.elements.gpuElement;
+        // errorElement is now dynamic, so it won't be here
+        this.errorButtonId = 'shader-error-btn'; // Unique ID for the error button
 
-        this.renderLoop = this.renderLoop.bind(this); // [최적화] 렌더링 루프 함수 미리 바인딩
+        this.renderLoop = this.renderLoop.bind(this);
         this.init();
     }
 
     init() {
-        bottom.innerHTML = "";
-        error.setAttribute("style","color:red; font-weight: bold;");
+        this.statusBarManager.removeItem(this.errorButtonId); // Clear any old error button
         if (!this.canvas) {
-            console.error("Nijiiro: Canvas element not found.");
-            error.innerText=`${CANVAS_SELECTOR} id 가 없습니다, 렌더링을 취소합니다.`;
-            bottom.appendChild(error);
+            this.showError('Canvas element not found.');
             return;
         }
-
         this.gl = this.canvas.getContext("webgl2");
         if (!this.gl) {
-            console.error("Nijiiro: WebGL2 not supported.");
-            error.innerText="WebGL2를 지원하지 않습니다, 렌더링을 취소합니다.";
-            bottom.appendChild(error);
+            this.showError("WebGL2를 지원하지 않습니다.");
             return;
         }
 
-        // GPU 벤더 정보 업데이트
         const debugInfo = this.gl.getExtension('WEBGL_debug_renderer_info');
         if (debugInfo) {
             SYSTEM_METRICS.GPUVENDOR = this.gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL);
+            this.gpuDisplayElement.textContent = `GPU: ${SYSTEM_METRICS.GPUVENDOR}`;
         }
-        
-        // FPS 표시를 위한 UI 구성
-        bottom.innerHTML = `<span>GPU: ${SYSTEM_METRICS.GPUVENDOR} </span> <span id="niji-fps-display">FPS: ${SYSTEM_METRICS.FPS}</span>`;
-        this.fpsDisplayElement = document.getElementById('niji-fps-display');
         
         this.resize();
         this.setupBuffer();
-
-        // 렌더링 루프 시작
-        requestAnimationFrame(this.renderLoop);
+        this.renderLoop();
     }
 
     renderLoop(currentTime) {
         if (!this.gl) return;
-
-        // --- 렌더링 로직 시작 ---
         this.clear(0.1, 0.2, 0.3, 1.0);
-        // 여기에 다른 렌더링 코드를 추가할 수 있습니다.
         if (this.program) {
             this.gl.useProgram(this.program);
-
-            // 유니폼 업데이트 (시간 및 해상도)
-            if (this.uTimeLoc) {
-                this.gl.uniform1f(this.uTimeLoc, currentTime * 0.001); // 밀리초 -> 초 변환
-            }
-            if (this.uResolutionLoc) {
-                this.gl.uniform2f(this.uResolutionLoc, this.canvas.width, this.canvas.height);
-            }
-
-            // 화면 전체를 덮는 사각형 그리기 (Triangle Strip)
+            if (this.uTimeLoc) this.gl.uniform1f(this.uTimeLoc, currentTime * 0.001);
+            if (this.uResolutionLoc) this.gl.uniform2f(this.uResolutionLoc, this.canvas.width, this.canvas.height);
             this.gl.drawArrays(this.gl.TRIANGLE_STRIP, 0, 4);
         }
-        // --- 렌더링 로직 끝 ---
-
         this.updateFPS(currentTime);
-        
-        requestAnimationFrame(this.renderLoop);
+        this.animationFrameId = requestAnimationFrame(this.renderLoop);
     }
 
     updateFPS(currentTime) {
         this.frameCount++;
         const deltaTime = currentTime - this.lastFpsUpdateTime;
-
-        if (deltaTime >= 1000) { // 1초마다 업데이트
+        if (deltaTime >= 1000) {
             SYSTEM_METRICS.FPS = this.frameCount;
             if (this.fpsDisplayElement) {
                 this.fpsDisplayElement.textContent = `FPS: ${SYSTEM_METRICS.FPS}`;
@@ -104,17 +216,20 @@ export default class Nijiiro {
         }
     }
 
+    destroy() {
+        if (this.animationFrameId) cancelAnimationFrame(this.animationFrameId);
+        // Do not remove status bar elements, as it's managed by createStatusBar and persists.
+        this.gl = null;
+    }
+
     resize() {
         if (!this.gl) return;
-        
         const displayWidth = this.canvas.clientWidth;
         const displayHeight = this.canvas.clientHeight;
-
         if (this.canvas.width !== displayWidth || this.canvas.height !== displayHeight) {
             this.canvas.width = displayWidth;
             this.canvas.height = displayHeight;
         }
-
         this.gl.viewport(0, 0, this.gl.drawingBufferWidth, this.gl.drawingBufferHeight);
     }
 
@@ -124,76 +239,66 @@ export default class Nijiiro {
         this.gl.clear(this.gl.COLOR_BUFFER_BIT | this.gl.DEPTH_BUFFER_BIT);
     }
 
-    // 화면 전체를 덮는 사각형 버퍼 설정
     setupBuffer() {
         if (!this.gl) return;
-        const positions = [
-            -1.0,  1.0, // Top Left
-             1.0,  1.0, // Top Right
-            -1.0, -1.0, // Bottom Left
-             1.0, -1.0, // Bottom Right
-        ];
+        const positions = [-1.0, 1.0, 1.0, 1.0, -1.0, -1.0, 1.0, -1.0];
         const positionBuffer = this.gl.createBuffer();
         this.gl.bindBuffer(this.gl.ARRAY_BUFFER, positionBuffer);
         this.gl.bufferData(this.gl.ARRAY_BUFFER, new Float32Array(positions), this.gl.STATIC_DRAW);
     }
 
-    // 외부에서 호출하여 셰이더 코드를 로드하는 함수
     loadShader(fragmentShaderSource) {
         if (!this.gl) return;
+        this.statusBarManager.removeItem(this.errorButtonId); // Clear any existing error button
 
-        // 기본 버텍스 셰이더 (화면 전체 쿼드용)
-        const vertexShaderSource = `#version 300 es
-in vec2 a_position;
-void main() {
-    gl_Position = vec4(a_position, 0.0, 1.0);
-}
-`;
-
-        // 프래그먼트 셰이더 소스 정리: #version이 맨 앞에 오도록 처리
+        const vertexShaderSource = `#version 300 es\nin vec2 a_position;\nvoid main() {\n    gl_Position = vec4(a_position, 0.0, 1.0);
+}`;
         let finalFragmentSource = fragmentShaderSource.trim();
         const versionIndex = finalFragmentSource.indexOf("#version");
-        if (versionIndex > 0) {
-            finalFragmentSource = finalFragmentSource.substring(versionIndex);
-        }
+        if (versionIndex > 0) finalFragmentSource = finalFragmentSource.substring(versionIndex);
 
         const vertexShader = this.createShader(this.gl.VERTEX_SHADER, vertexShaderSource.trim());
         const fragmentShader = this.createShader(this.gl.FRAGMENT_SHADER, finalFragmentSource);
-
-        if (!vertexShader || !fragmentShader) return;
+        if (!vertexShader || !fragmentShader) {
+            // Error handling is inside createShader/createProgram
+            return;
+        }
 
         const program = this.createProgram(vertexShader, fragmentShader);
         if (program) {
-            // 기존 프로그램이 있다면 삭제 (선택 사항, 메모리 관리)
             if (this.program) this.gl.deleteProgram(this.program);
-            
             this.program = program;
             this.gl.useProgram(this.program);
-
-            // 유니폼 위치 캐싱
             this.uTimeLoc = this.gl.getUniformLocation(this.program, "u_time");
             this.uResolutionLoc = this.gl.getUniformLocation(this.program, "u_resolution");
-
-            // 속성 위치 연결
             const positionLocation = this.gl.getAttribLocation(this.program, "a_position");
             this.gl.enableVertexAttribArray(positionLocation);
             this.gl.vertexAttribPointer(positionLocation, 2, this.gl.FLOAT, false, 0, 0);
         }
     }
 
+    // Helper to show errors as a button
+    showError(errorMessage) {
+        let createPre = document.createElement("pre");
+        createPre.textContent = errorMessage;
+        this.statusBarManager.addItem(this.errorButtonId, {
+            text: 'Shader Error!',
+            align: 'left',
+            classNames: ['error-item'], // Add a class for specific styling
+            onClick: () => {
+                new PopupMsg("셰이더 오류", createPre, "확인").show();
+            }
+        });
+    }
+
     createShader(type, source) {
         const shader = this.gl.createShader(type);
         this.gl.shaderSource(shader, source);
         this.gl.compileShader(shader);
-
         if (!this.gl.getShaderParameter(shader, this.gl.COMPILE_STATUS)) {
             const infoLog = this.gl.getShaderInfoLog(shader);
-            console.error('An error occurred compiling the shaders: ' + infoLog);
-            
-            // 에러 발생 시 UI에 표시하거나 처리하는 로직 추가 가능
+            this.showError(`셰이더 컴파일 오류: ${infoLog}`);
             this.gl.deleteShader(shader);
-            error.innerText = ` 셰이더에 오류가 있습니다: ${infoLog}`;
-            bottom.appendChild(error);
             return null;
         }
         return shader;
@@ -204,12 +309,9 @@ void main() {
         this.gl.attachShader(program, vertexShader);
         this.gl.attachShader(program, fragmentShader);
         this.gl.linkProgram(program);
-
         if (!this.gl.getProgramParameter(program, this.gl.LINK_STATUS)) {
             const infoLog = this.gl.getProgramInfoLog(program);
-            console.error('Unable to initialize the shader program: ' + infoLog);
-            error.innerText = ` 셰이더 프로그램 링크 오류: ${infoLog}`;
-            bottom.appendChild(error);
+            this.showError(`셰이더 프로그램 링크 오류: ${infoLog}`);
             return null;
         }
         return program;
@@ -218,25 +320,14 @@ void main() {
 
 function sayhello() {
     const rainbow = ["red", "orange", "yellow", "green", "blue", "indigo", "violet"];
-    
     let formatString = "";
     let styles = [];
     let rainbowIndex = 0;
     [...TEXTLOGO].forEach(char => {
-        const bgColor = rainbow[rainbowIndex];
-        
-        formatString += `%c${char}`; 
-        
-        styles.push(`
-            color: ${bgColor};
-            font-family: 'Courier New', Courier, monospace;
-            font-size: 45px; 
-            font-weight: bold;
-        `);
-        
+        formatString += `%c${char}`;
+        styles.push(`color: ${rainbow[rainbowIndex]}; font-family: 'Courier New', Courier, monospace; font-size: 45px; font-weight: bold;`);
         rainbowIndex = (rainbowIndex + 1) % rainbow.length;
     });
-
     console.log(formatString, ...styles);
     console.log(`니지이로 그래픽엔진 버전 ${VERSION}`);
 }

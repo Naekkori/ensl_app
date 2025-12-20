@@ -161,8 +161,78 @@ code {
   cursor: pointer;
 }
 
-#app_buttom {
-  background-color: var(--tertiary-bg-color);
+/* VS Code style Status Bar */
+.status-bar {
+    position: relative;
+    display: flex;
+    justify-content: space-between; /* Allows for left and right containers */
+    align-items: center;
+    background-color: #007acc; /* VS Code blue */
+    color: white;
+    padding: 0 5px;
+    height: 24px;
+    font-size: 12px;
+}
+
+.status-bar-side {
+    display: flex;
+    align-items: center;
+    gap: 8px; /* Space between items in a side */
+}
+
+.dark-mode .status-bar {
+    background-color: #333333; /* Dark mode status bar color */
+}
+
+.status-bar-item {
+    display: flex;
+    align-items: center;
+    padding: 0 8px;
+    height: 100%;
+    cursor: pointer;
+    user-select: none;
+}
+
+.status-bar-item:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+.status-item-wrapper {
+    position: relative;
+    display: inline-block; /* Or flex, depending on desired layout */
+}
+
+.dark-mode .status-bar-item:hover {
+    background-color: rgba(0, 0, 0, 0.2);
+}
+
+.status-popup {
+    position: absolute;
+    bottom: 100%; /* Position it right above the item */
+    left: 0;
+    margin-bottom: 2px; /* Small gap */
+    background-color: #252526;
+    border: 1px solid #3c3c3c;
+    border-radius: 5px;
+    padding: 10px;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+    z-index: 1100;
+    display: none; /* Hidden by default */
+    font-size: 13px;
+    color: #cccccc;
+    min-width: 250px;
+}
+
+.status-popup.show {
+    display: block;
+}
+
+.status-popup p {
+    margin: 0 0 5px 0;
+}
+
+.status-popup p:last-child {
+    margin-bottom: 0;
 }
 
 #blocklyDiv {
@@ -275,4 +345,28 @@ code {
 .blocklyTreeLabel {
   font-family: sans-serif;
   color: var(--secondary-text-color);
+}
+
+.status-bar-item.error-item {
+    background-color: #be1100; /* Dark red for error */
+    color: white;
+    font-weight: bold;
+}
+
+.status-bar-item.error-item:hover {
+    background-color: #e81123; /* Lighter red on hover */
+}
+
+/* Refresh button animation */
+@keyframes spin {
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.spinning {
+    animation: spin 1s cubic-bezier(0.65, 0, 0.35, 1);
 }
