@@ -3,7 +3,7 @@ import { blocks as functionBlocks } from './blocks/functions';
 import { blocks as variableBlocks } from './blocks/variable';
 import { blocks as calculateBlocks } from './blocks/calculate';
 import { blocks as builtinBlocks } from './blocks/builtins.js';
-import init, { generate_shader_from_json } from './extern/pkg/code_kagami.js';
+import init, { generate_shader_from_json, output_info} from './extern/pkg/code_kagami.js';
 import Nijiiro from './extern/niji_iro';
 import './blocks/getters.js'; // Import for side effects
 import { enslGenerator } from './generators/ensl';
@@ -19,6 +19,7 @@ Blockly.fieldRegistry.register('field_persistent_dropdown', FieldPersistentDropd
 Blockly.setLocale(KoMessages); // Blockly 로케일 설정
 
 // Register the blocks and generator with Blockly
+Blockly.ContextMenuRegistry.registry.unregister("blockInline");
 Blockly.common.defineBlocks(functionBlocks);
 Blockly.common.defineBlocks(variableBlocks);
 Blockly.common.defineBlocks(calculateBlocks);
@@ -128,6 +129,7 @@ const runCode = () => {
 
 // Load the initial state from storage and run the code.
 init().then(() => {
+    output_info();
     wasmInitialized = true;
     nijiApp = new Nijiiro("#NijiIroCanvas"); // 초기화 시 한 번만 생성
     load(ws);

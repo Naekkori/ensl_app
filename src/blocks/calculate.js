@@ -196,6 +196,43 @@ const vec4Constructor = {
   "tooltip": "백터를 생성합니다.",
   "helpUrl": ""
 };
+const Color2vec4Constructor ={
+  "type": "color2vec4_constructor",
+  "message0": "%1 색상에서벡터4 생성 (%2, %3, %4, %5)",
+  "args0": [
+    {
+      "type": "field_image",
+      "src": "images/calc_icon.svg",
+      "width": 24,
+      "height": 24,
+      "alt": "*",
+    },
+    {
+      "type": "input_value",
+      "name": "R",
+      "check": "Expression"
+    },
+    {
+      "type": "input_value",
+      "name": "G",
+      "check": "Expression"
+    },
+    {
+      "type": "input_value",
+      "name": "B",
+      "check": "Expression"
+    },
+    {
+      "type": "input_value",
+      "name": "A",
+      "check": "Expression",
+    }
+  ],
+    "output": "Expression",
+  "colour": ENTRY_COLORS.CALC,
+  "tooltip": "색상범위 (R,G,B,A) 를 벡터4로 변환합니다. (0 ~ 255 -> 0.0 ~ 1.0)",
+  "helpUrl": ""
+};
 /**
  * 셰이더 수학함수
  */
@@ -353,6 +390,7 @@ export const blocks = Blockly.common.createBlockDefinitionsFromJsonArray([
   vec2Constrcutor,
   vec3Constructor,
   vec4Constructor,
+  Color2vec4Constructor,
   math_common1,
   math_common2,
   math_common3,

@@ -84,8 +84,8 @@ function variable_declaration(block, generator) {
 }
 
 function assignment(block, generator) {
-    let target = generator.valueToCode(block, 'TARGET', 0) || 'null';
-    let value = generator.valueToCode(block, 'VALUE', 0) || 'null';
+    let target = generator.valueToCode(block, 'TARGET', 0) || DEFAULT_FLOAT_JSON;
+    let value = generator.valueToCode(block, 'VALUE', 0) || DEFAULT_FLOAT_JSON;
 
     target = stripParens(target);
     value = stripParens(value);
@@ -225,7 +225,32 @@ function vec4_const(block, generator) {
     };
     return [JSON.stringify(code), 0];
 }
+function color2vec4_constructor(block, generator) {
+    let r = generator.valueToCode(block, 'R', 0) || DEFAULT_FLOAT_JSON;
+    let g = generator.valueToCode(block, 'G', 0) || DEFAULT_FLOAT_JSON;
+    let b = generator.valueToCode(block, 'B', 0) || DEFAULT_FLOAT_JSON;
+    let a = generator.valueToCode(block, 'A', 0) || DEFAULT_FLOAT_JSON;
 
+    r = stripParens(r);
+    g = stripParens(g);
+    b = stripParens(b);
+    a = stripParens(a);
+
+    // 0 ~ 255 -> 0.0 ~ 1.0
+    const normalize = (val) => ({
+        type: "BinaryOperation",
+        op: "Divide",
+        left: JSON.parse(val),
+        right: { type: "Literal", Float: 255.0 }
+    });
+
+    const code = {
+        type: "FunctionCall",
+        function_name: "vec4",
+        arguments: [ normalize(r), normalize(g), normalize(b), normalize(a) ]
+    };
+    return [JSON.stringify(code), 0];
+}
 // [수정] FunctionCall -> BuiltInCall 변경
 function math_common1(block, generator) {
     let func = block.getFieldValue('FUNC'); // e.g., "Sin", "Cos"
@@ -303,7 +328,7 @@ function out_color_getter(block, generator) {
     return [JSON.stringify(code), 0];
 }
 function vector_component_access(block, generator) {
-    let vector = generator.valueToCode(block, 'VECTOR', 0) || 'null';
+    let vector = generator.valueToCode(block, 'VECTOR', 0) || DEFAULT_FLOAT_JSON;
     const component = block.getFieldValue('COMPONENT');
 
     vector = stripParens(vector);
@@ -412,11 +437,12 @@ Object.assign(enslGenerator.forBlock, {
     'vec2_constructor': vec2_const,
     'vec3_constructor': vec3_const,
     'vec4_constructor': vec4_const,
+    'color2vec4_constructor': color2vec4_constructor,
     'math_common1': math_common1,
     'math_common2': math_common2,
     'math_common3': math_common3,
     'function_definition': function_definition,
-    'struct_definition': struct_definition, // struct_assignment 대신 사용
+    'struct_definition': struct_definition,
     'struct_field': struct_field,
     'time_getter': time_getter,
     'gl_fragcoord_getter': gl_fragcoord_getter,

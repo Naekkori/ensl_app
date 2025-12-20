@@ -112,6 +112,10 @@ export const toolbox = {
                 },
                 {
                     kind: 'block',
+                    type: 'color2vec4_constructor',
+                },
+                {
+                    kind: 'block',
                     type: 'binary_operation',
                 },
                 {
