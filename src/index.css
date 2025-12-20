@@ -4,18 +4,21 @@
   font-weight: 400;
   font-style: normal;
 }
+
 @font-face {
   font-family: "NanumGothic";
   src: url("./font/NanumGothic-Bold.ttf") format('truetype');
   font-weight: 700;
   font-style: normal;
 }
+
 @font-face {
   font-family: "NanumGothic";
   src: url("./font/NanumGothic-ExtraBold.ttf") format('truetype');
   font-weight: 800;
   font-style: normal;
 }
+
 body {
   font-family: "NanumGothic", sans-serif;
   margin: 0;
@@ -57,20 +60,25 @@ body {
   --code-bg-color: #2d2d2d;
   --header-bg-color: #3c3c3c;
 }
-.hide{
+
+.hide {
   display: none;
 }
+
 .overlay {
   position: fixed;
   top: 0;
   left: 0;
   width: 100vw;
   height: 100vh;
-  background-color: rgba(0, 0, 0, 0.3); /* 배경은 살짝만 어둡게 */
-  backdrop-filter: blur(5px);           /* 뒷배경을 흐릿하게 */
+  background-color: rgba(0, 0, 0, 0.3);
+  /* 배경은 살짝만 어둡게 */
+  backdrop-filter: blur(5px);
+  /* 뒷배경을 흐릿하게 */
   z-index: 1000;
 }
-.popup{
+
+.popup {
   position: fixed;
   top: 50%;
   left: 50%;
@@ -79,21 +87,40 @@ body {
   padding: 0;
   background-color: var(--primary-bg-color);
   transform: translate(-50%, -50%);
-  box-shadow: 0 0 10px rgba(0,0,0,0.3);
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.3);
   display: flex;
   flex-direction: column;
 }
-.popup-btn{
+
+.popup-btn {
   cursor: pointer;
   padding: 5px 15px;
   background-color: var(--accent-color);
   color: var(--accent-text-color);
   border-radius: 4px;
 }
+
+.niji-controlbar {
+  display: flex;
+  padding: 1em;
+  justify-content: space-between;
+  /* 양 끝 정렬 (왼쪽, 오른쪽) */
+  align-items: center;
+  /* 수직 중앙 정렬 */
+}
+
+.niji-controlbar img {
+  width: 24px;
+  /* 아이콘 크기 고정 */
+  height: 24px;
+  cursor: pointer;
+}
+
 pre,
 code {
   overflow: auto;
 }
+
 #pageContainer {
   display: flex;
   width: 100%;
@@ -101,7 +128,8 @@ code {
   flex: 1;
   overflow: hidden;
 }
-.appbar{
+
+.appbar {
   padding-left: 1%;
   padding-right: 1%;
   background-color: var(--accent-color);
@@ -109,38 +137,46 @@ code {
   justify-content: space-between;
   align-items: center;
 }
-.appbar h1{
+
+.appbar h1 {
   margin: 0%;
   color: var(--accent-text-color);
 }
-.appbar .rightMenu{
+
+.appbar .rightMenu {
   margin: 0%;
   display: flex;
   justify-content: flex-end;
   gap: 1rem;
   align-items: center;
 }
-.appbar .rightMenu ul{
+
+.appbar .rightMenu ul {
   display: flex;
   list-style: none;
   gap: 1rem;
 }
-.appbar .rightMenu li{
-    cursor: pointer;
+
+.appbar .rightMenu li {
+  cursor: pointer;
 }
-#app_buttom{
+
+#app_buttom {
   background-color: var(--tertiary-bg-color);
 }
+
 #blocklyDiv {
   flex: 1;
   height: 100%;
   min-width: 600px;
 }
-.disablebtn{
+
+.disablebtn {
   opacity: 0.5;
   cursor: not-allowed;
   filter: grayscale(100%);
 }
+
 #outputPane {
   display: flex;
   flex-direction: column;
