@@ -114,10 +114,12 @@ export const toolbox = {
                     kind: 'block',
                     type: 'vec4_constructor',
                 },
+                /* 동작이상으로 주석처리
                 {
                     kind: 'block',
                     type: 'color2vec4_constructor',
                 },
+                */
                 {
                     kind: 'block',
                     type: 'binary_operation',
