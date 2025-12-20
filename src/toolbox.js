@@ -68,6 +68,10 @@ export const toolbox = {
                 },
                 {
                     kind: 'block',
+                    type: 'preprocessor_define',
+                },
+                {
+                    kind: 'block',
                     type: 'time_getter',
                 },
                 {

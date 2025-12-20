@@ -15,7 +15,7 @@ function main_function(block, generator) {
     const statements = generator.statementToCode(block, 'BODY') || '';
     const body = statements ? `[${statements}]` : '[]';
     // shader_type은 여기서 처리하지 않고 workspaceToCode에서 미리 처리합니다.
-    
+
     const func = {
         name: 'main',
         return_type: 'Void',
@@ -30,7 +30,7 @@ function global_variable(block, generator) {
     const precision = block.getFieldValue('PRECISION');
     const dataType = block.getFieldValue('DATA_TYPE');
     const name = block.getFieldValue('NAME');
-    
+
     // Layout Location 처리 (블록에 필드가 있다면)
     const layoutLoc = block.getFieldValue('LAYOUT_LOC');
     let layoutLocation = null;
@@ -50,37 +50,37 @@ function global_variable(block, generator) {
 
 function global_variable_getter(block, generator) {
     const varName = block.getFieldValue('VAR_NAME');
-    const expression = { 
+    const expression = {
         type: "Variable", // [수정] type 태그 추가
-        name: varName 
+        name: varName
     };
     return [JSON.stringify(expression), 0]; // 0: Atomic Priority
 }
 
 function variable_getter(block, generator) {
     const varName = block.getFieldValue('VAR_NAME');
-    const expression = { 
+    const expression = {
         type: "Variable", // [수정] type 태그 추가
-        name: varName 
+        name: varName
     };
     return [JSON.stringify(expression), 0];
 }
 
 function variable_declaration(block, generator) {
-  const dataType = block.getFieldValue('DATA_TYPE');
-  const name = block.getFieldValue('NAME');
-  let initializer = generator.valueToCode(block, 'INITIALIZER', 0) || 'null';
+    const dataType = block.getFieldValue('DATA_TYPE');
+    const name = block.getFieldValue('NAME');
+    let initializer = generator.valueToCode(block, 'INITIALIZER', 0) || 'null';
 
-  initializer = stripParens(initializer);
+    initializer = stripParens(initializer);
 
-  // [수정] Wrapper 제거하고 type 필드 사용
-  const statement = {
-    type: "VariableDeclaration",
-    data_type: dataType,
-    name: name,
-    initializer: (initializer !== 'null') ? JSON.parse(initializer) : null,
-  };
-  return JSON.stringify(statement);
+    // [수정] Wrapper 제거하고 type 필드 사용
+    const statement = {
+        type: "VariableDeclaration",
+        data_type: dataType,
+        name: name,
+        initializer: (initializer !== 'null') ? JSON.parse(initializer) : null,
+    };
+    return JSON.stringify(statement);
 }
 
 function assignment(block, generator) {
@@ -118,10 +118,10 @@ function binary_operation(block, generator) {
 }
 
 function literal_float(block, generator) {
-  const num = block.getFieldValue('NUM');
-  // JSON.stringify 사용으로 문법 오류 방지
-  const code = JSON.stringify({ type: "Literal", Float: parseFloat(num) });
-  return [code, 0];
+    const num = block.getFieldValue('NUM');
+    // JSON.stringify 사용으로 문법 오류 방지
+    const code = JSON.stringify({ type: "Literal", Float: parseFloat(num) });
+    return [code, 0];
 }
 
 function literal_int(block, generator) {
@@ -139,7 +139,7 @@ function literal_uint(block, generator) {
 function literal_bool(block, generator) {
     const value = block.getFieldValue('VALUE');
     const boolValue = (value === 'TRUE' || value === 'True' || value === true);
-    
+
     const code = JSON.stringify({
         type: "Literal",
         Bool: boolValue
@@ -148,28 +148,28 @@ function literal_bool(block, generator) {
 }
 
 function function_definition(block, generator) {
-  const name = block.getFieldValue('NAME');
-  const returnType = block.getFieldValue('RETURN_TYPE');
-  const statements = generator.statementToCode(block, 'STATEMENTS') || '';
-  const body = statements ? `[${statements}]` : '[]';
+    const name = block.getFieldValue('NAME');
+    const returnType = block.getFieldValue('RETURN_TYPE');
+    const statements = generator.statementToCode(block, 'STATEMENTS') || '';
+    const body = statements ? `[${statements}]` : '[]';
 
-  const params = [];
-  // 파라미터 처리 로직 (기존 유지)
-  if (block.parameterCount_) {
-      for (let i = 0; i < block.parameterCount_; i++) {
-        const paramName = block.getFieldValue(`PARAM_NAME${i}`);
-        const paramType = block.getFieldValue(`PARAM_TYPE${i}`);
-        params.push([paramType, paramName]);
-      }
-  }
+    const params = [];
+    // 파라미터 처리 로직 (기존 유지)
+    if (block.parameterCount_) {
+        for (let i = 0; i < block.parameterCount_; i++) {
+            const paramName = block.getFieldValue(`PARAM_NAME${i}`);
+            const paramType = block.getFieldValue(`PARAM_TYPE${i}`);
+            params.push([paramType, paramName]);
+        }
+    }
 
-  const func = {
-    name: name,
-    return_type: returnType,
-    parameters: params,
-    body: JSON.parse(body),
-  };
-  return JSON.stringify(func);
+    const func = {
+        name: name,
+        return_type: returnType,
+        parameters: params,
+        body: JSON.parse(body),
+    };
+    return JSON.stringify(func);
 }
 
 function ensl_structs(block, generator) {
@@ -177,7 +177,7 @@ function ensl_structs(block, generator) {
     // 명세서 v0.2.0에서 이름이 struct_definition으로 변경되었으므로
     // 아래 struct_definition 함수를 사용하시는 게 좋습니다.
     // 호환성을 위해 남겨두거나 삭제하셔도 됩니다.
-    return ""; 
+    return "";
 }
 
 function vec2_const(block, generator) {
@@ -190,7 +190,7 @@ function vec2_const(block, generator) {
     const code = {
         type: "FunctionCall",
         function_name: "vec2",
-        arguments: [ JSON.parse(x), JSON.parse(y) ]
+        arguments: [JSON.parse(x), JSON.parse(y)]
     };
     return [JSON.stringify(code), 0];
 }
@@ -205,7 +205,7 @@ function vec3_const(block, generator) {
     const code = {
         type: "FunctionCall",
         function_name: "vec3",
-        arguments: [ JSON.parse(x), JSON.parse(y), JSON.parse(z) ]
+        arguments: [JSON.parse(x), JSON.parse(y), JSON.parse(z)]
     };
     return [JSON.stringify(code), 0];
 }
@@ -221,7 +221,7 @@ function vec4_const(block, generator) {
     const code = {
         type: "FunctionCall",
         function_name: "vec4",
-        arguments: [ JSON.parse(x), JSON.parse(y), JSON.parse(z), JSON.parse(w) ]
+        arguments: [JSON.parse(x), JSON.parse(y), JSON.parse(z), JSON.parse(w)]
     };
     return [JSON.stringify(code), 0];
 }
@@ -247,7 +247,7 @@ function color2vec4_constructor(block, generator) {
     const code = {
         type: "FunctionCall",
         function_name: "vec4",
-        arguments: [ normalize(r), normalize(g), normalize(b), normalize(a) ]
+        arguments: [normalize(r), normalize(g), normalize(b), normalize(a)]
     };
     return [JSON.stringify(code), 0];
 }
@@ -256,11 +256,11 @@ function math_common1(block, generator) {
     let func = block.getFieldValue('FUNC'); // e.g., "Sin", "Cos"
     let arg = generator.valueToCode(block, 'ARG', 0) || DEFAULT_FLOAT_JSON;
     arg = stripParens(arg);
-    
+
     const code = {
         type: "BuiltInCall", // Rust Enum 매핑을 위해 BuiltInCall 사용
         function: func,
-        arguments: [ JSON.parse(arg) ]
+        arguments: [JSON.parse(arg)]
     };
     return [JSON.stringify(code), 0];
 }
@@ -276,7 +276,7 @@ function math_common2(block, generator) {
     const code = {
         type: "BuiltInCall",
         function: func,
-        arguments: [ JSON.parse(arg1), JSON.parse(arg2) ]
+        arguments: [JSON.parse(arg1), JSON.parse(arg2)]
     };
     return [JSON.stringify(code), 0];
 }
@@ -293,7 +293,7 @@ function math_common3(block, generator) {
     const code = {
         type: "BuiltInCall",
         function: func,
-        arguments: [ JSON.parse(arg1), JSON.parse(arg2), JSON.parse(arg3) ]
+        arguments: [JSON.parse(arg1), JSON.parse(arg2), JSON.parse(arg3)]
     };
     return [JSON.stringify(code), 0];
 }
@@ -344,7 +344,7 @@ function struct_definition(block, generator) {
     const name = block.getFieldValue('NAME');
     const fields = [];
     let currentBlock = block.getInputTargetBlock('MEMBERS');
-    
+
     while (currentBlock) {
         if (currentBlock.type === 'struct_field') {
             const fieldObj = struct_field(currentBlock, generator);
@@ -359,7 +359,7 @@ function struct_definition(block, generator) {
     };
     return JSON.stringify(structDef);
 }
-function uniform_block_definition(block,generator) {
+function uniform_block_definition(block, generator) {
     const blockname = block.getFieldValue('BLOCK_NAME');
     let instanceName = block.getFieldValue('INSTANCE_NAME');
     const binding = block.getFieldValue('BINDING');
@@ -381,7 +381,7 @@ function uniform_block_definition(block,generator) {
     }
 
     const ubo = {
-        layout:{
+        layout: {
             binding: parseInt(binding),
             memory: memory,
         },
@@ -392,7 +392,7 @@ function uniform_block_definition(block,generator) {
     return JSON.stringify(ubo);
 }
 
-function bitwise_not(block,generator){
+function bitwise_not(block, generator) {
     let operand = generator.valueToCode(block, 'OPERAND', 0) || DEFAULT_FLOAT_JSON;
     operand = stripParens(operand);
 
@@ -417,6 +417,15 @@ function type_cast(block, generator) {
     };
     return [JSON.stringify(expression), 0];
 }
+
+function preprocessor_define(block, generator) {
+    const name = block.getFieldValue('NAME');
+    let value = block.getFieldValue('VALUE');
+
+    const valueObj = (value && value.trim() !== "")? value : null;
+
+    return JSON.stringify(valueObj);
+}
 // --- EnslGenerator Class ---
 class EnslGenerator extends Blockly.Generator {
     constructor() {
@@ -434,25 +443,31 @@ class EnslGenerator extends Blockly.Generator {
 
     workspaceToCode(workspace) {
         const blocks = workspace.getTopBlocks(true);
-        
+
         // [수정] SHADER_TYPE 처리 로직 이동
         // main_function 블록을 먼저 찾아서 타입을 결정해야 합니다.
         let detectedShaderType = "Fragment"; // 기본값
         const mainBlock = blocks.find(b => b.type === 'main_function');
         if (mainBlock) {
-             // 만약 블록 정의에 SHADER_TYPE 필드가 있다면 가져옴
-             const val = mainBlock.getFieldValue('SHADER_TYPE');
-             if (val) detectedShaderType = val;
+            // 만약 블록 정의에 SHADER_TYPE 필드가 있다면 가져옴
+            const val = mainBlock.getFieldValue('SHADER_TYPE');
+            if (val) detectedShaderType = val;
         }
-
+        //정밀도
+        const standardPrecision = [
+            ["Float", "Medium"],
+            ["Int", "Low"],
+            ["Sampler2D", "Low"],
+            ["SamplerCube", "Low"]
+        ]
         const shader = {
             profile: "GLES",
             program_version: "300 es", // [수정] 300 -> 300 es
             shader_type: detectedShaderType, // [수정] 탐지된 값 사용
             //신규필드
-            extensions:[],
-            defines:[],
-            default_precisions:[],
+            extensions: [],
+            defines: [],
+            default_precisions: standardPrecision,
             //--------
             structs: [],
             uniform_blocks: [],
@@ -520,6 +535,7 @@ Object.assign(enslGenerator.forBlock, {
     'uniform_block_definition': uniform_block_definition,
     'bitwise_not': bitwise_not,
     'type_cast': type_cast,
+    'preprocessor_define': preprocessor_define,
 });
 
 export { enslGenerator };

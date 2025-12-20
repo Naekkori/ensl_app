@@ -251,6 +251,32 @@ const structField = {
     "tooltip": "구조체 안에 들어갈 변수를 정의합니다.",
     "helpUrl": ""
 };
+const preprocessorDefine = {
+  "type":"preprocessor_define",
+  "message0":"%1 전처리기 %2 의 값 %3 정의하기",
+  "args0":[
+    {
+      "type":"field_image",
+      "src":"images/variable_icon.svg",
+      "width":24,
+      "height":24,
+      "alt":"*",
+    },
+    {
+      "type":"field_input",
+      "name":"NAME",
+      "text": "MY_DEFINE"
+    },
+    {
+      "type":"field_input",
+      "name":"VALUE",
+      "text":""
+    }
+  ],
+  "colour":ENTRY_COLORS.VARIABLE,
+  "tooltip":"컴파일러 의 전처리기 정의를 추가합니다.",
+  "helpUrl":""  
+}
 const timeGetter = {
   "type":"time_getter",
   "message0":"시간 가져오기",
@@ -261,6 +287,7 @@ const timeGetter = {
 }
 export const blocks = Blockly.common.createBlockDefinitionsFromJsonArray([
     variableDeclaration,
+    preprocessorDefine,
     assignment,
     globalVariable,
     structDefinition,

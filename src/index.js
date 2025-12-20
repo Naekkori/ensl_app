@@ -3,7 +3,7 @@ import { blocks as functionBlocks } from './blocks/functions';
 import { blocks as variableBlocks } from './blocks/variable';
 import { blocks as calculateBlocks } from './blocks/calculate';
 import { blocks as builtinBlocks } from './blocks/builtins.js';
-import init, { generate_shader_from_json, output_info} from './extern/pkg/code_kagami.js';
+import init, { generate_shader_from_json, output_info } from './extern/pkg/code_kagami.js';
 import { PopupMsg } from './extern/popup.js';
 import Nijiiro from './extern/niji_iro';
 import './blocks/getters.js'; // Import for side effects
@@ -76,8 +76,7 @@ if (themeToggleBtn) {
 IsDarkmodeIcon();
 
 // 다크모드 상태에 따라 올바른 아이콘을 표시하는 함수
-function IsDarkmodeIcon()
-{
+function IsDarkmodeIcon() {
     const isDarkMode = document.body.classList.contains('dark-mode');
     if (isDarkMode) {
         // 다크 모드일 때는 라이트 모드로 전환하는 아이콘을 표시
@@ -115,7 +114,7 @@ if (viewCode) {
         preview.style.margin = "0"; // pre 태그의 기본 여백 제거
         preview.style.maxHeight = "60vh";
         preview.style.overflow = "auto";
-        new PopupMsg("코드보기",preview, "확인").show();
+        new PopupMsg("코드보기", preview, "확인").show();
     });
 }
 function updateUndoRedoButtons() {
@@ -135,6 +134,25 @@ function updateUndoRedoButtons() {
 ws.addChangeListener(updateUndoRedoButtons);
 
 updateUndoRedoButtons();
+var MOUSE_LEAVE = false;
+const svg = ws.getParentSvg();
+svg.addEventListener('mouseleave', () => {
+    MOUSE_LEAVE = true;
+})
+svg.addEventListener('mouseenter', () => {
+    MOUSE_LEAVE = false;
+})
+svg.addEventListener('wheel', (e) => {
+    if (MOUSE_LEAVE) return;
+    //워크스페이스 줌
+    e.preventDefault();
+    e.stopPropagation();
+
+    const zoomFactor = e.deltaY < 0 ? 1 : -1;
+    const clientX = e.clientX;
+    const clientY = e.clientY;
+    ws.zoom(clientX, clientY, zoomFactor);
+}, { passive: false });
 
 // This function resets the code and output divs, shows the
 // generated code from the workspace, and evals the code.
