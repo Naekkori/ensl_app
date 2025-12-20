@@ -114,7 +114,7 @@ if (viewCode) {
         preview.style.margin = "0"; // pre 태그의 기본 여백 제거
         preview.style.maxHeight = "60vh";
         preview.style.overflow = "auto";
-        new PopupMsg("코드보기", preview, "확인").show();
+        new PopupMsg("코드보기", preview,{showCloseButton: true}).show();
     });
 }
 function updateUndoRedoButtons() {

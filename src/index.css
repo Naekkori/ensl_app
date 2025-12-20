@@ -187,8 +187,9 @@ code {
 .status-bar-item {
     display: flex;
     align-items: center;
-    padding: 0 8px;
+    padding: 0 8px; /* Re-add padding for proper spacing */
     height: 100%;
+    line-height: 24px; /* Ensure full vertical coverage */
     cursor: pointer;
     user-select: none;
 }
@@ -199,7 +200,8 @@ code {
 
 .status-item-wrapper {
     position: relative;
-    display: inline-block; /* Or flex, depending on desired layout */
+    display: flex; /* Changed from inline-block to flex */
+    height: 100%;   /* Ensure wrapper takes full height */
 }
 
 .dark-mode .status-bar-item:hover {
@@ -236,6 +238,7 @@ code {
 }
 
 #blocklyDiv {
+  /*background-image: url(); 배경 커스텀용*/
   flex: 1;
   height: 100%;
   min-width: 600px;
@@ -369,4 +372,43 @@ code {
 
 .spinning {
     animation: spin 1s cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+/* Dialog button styling */
+.popup-btn {
+    border: none; /* Override any default button border */
+    padding: 8px 16px; /* Adjust padding for better look */
+    border-radius: 4px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.popup-btn-primary {
+    background-color: var(--accent-color);
+    color: var(--accent-text-color);
+}
+
+.popup-btn-primary:hover {
+    background-color: #0056b3; /* Darker blue */
+}
+
+.popup-btn-secondary {
+    background-color: var(--tertiary-bg-color); /* Lighter grey */
+    color: var(--primary-text-color);
+    border: 1px solid var(--border-color-dark);
+}
+
+.dark-mode .popup-btn-secondary {
+    background-color: #555;
+    color: #eee;
+    border-color: #666;
+}
+
+.popup-btn-secondary:hover {
+    background-color: var(--hover-bg-color);
+}
+
+.dark-mode .popup-btn-secondary:hover {
+    background-color: #666;
 }
