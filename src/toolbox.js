@@ -65,6 +65,14 @@ export const toolbox = {
                 {
                     kind: 'block',
                     type: 'time_getter',
+                },
+                {
+                    kind: 'block',
+                    type: 'gl_fragcoord_getter',
+                },
+                {
+                    kind: 'block',
+                    type: 'out_color_getter',
                 }
             ],
         },
@@ -113,6 +121,10 @@ export const toolbox = {
                 {
                     kind: 'block',
                     type: 'math_common2',
+                },
+                {
+                    kind: 'block',
+                    type: 'vector_component_access',
                 },
             ],
         },

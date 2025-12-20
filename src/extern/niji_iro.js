@@ -8,30 +8,33 @@ var SYSTEM_METRICS = {
     GPUVENDOR:"",
 }
 var CANVAS_SELECTOR;
+var bottom = document.getElementById("app_buttom"); // 변수명 오타 수정 (buttom -> bottom)
+var error = document.createElement("span");
 export default class Nijiiro {
     constructor(canvasSelector) {
         CANVAS_SELECTOR = canvasSelector;
         this.canvas = document.querySelector(canvasSelector);
         this.gl = null;
         this.program = null;
+        this.uTimeLoc = null;
+        this.uResolutionLoc = null;
         
         // FPS 계산을 위한 상태 변수
         this.frameCount = 0;
         this.lastFpsUpdateTime = performance.now();
         this.fpsDisplayElement = null;
 
+        this.renderLoop = this.renderLoop.bind(this); // [최적화] 렌더링 루프 함수 미리 바인딩
         this.init();
     }
 
     init() {
-        let buttom = document.getElementById("app_buttom");
-        let error = document.createElement("span");
-        buttom.innerHTML = "";
+        bottom.innerHTML = "";
         error.setAttribute("style","color:red; font-weight: bold;");
         if (!this.canvas) {
             console.error("Nijiiro: Canvas element not found.");
             error.innerText=`${CANVAS_SELECTOR} id 가 없습니다, 렌더링을 취소합니다.`;
-            buttom.appendChild(error);
+            bottom.appendChild(error);
             return;
         }
 
@@ -39,7 +42,7 @@ export default class Nijiiro {
         if (!this.gl) {
             console.error("Nijiiro: WebGL2 not supported.");
             error.innerText="WebGL2를 지원하지 않습니다, 렌더링을 취소합니다.";
-            buttom.appendChild(error);
+            bottom.appendChild(error);
             return;
         }
 
@@ -50,14 +53,14 @@ export default class Nijiiro {
         }
         
         // FPS 표시를 위한 UI 구성
-        buttom.innerHTML = `<span>GPU: ${SYSTEM_METRICS.GPUVENDOR} </span> <span id="niji-fps-display">FPS: ${SYSTEM_METRICS.FPS}</span>`;
+        bottom.innerHTML = `<span>GPU: ${SYSTEM_METRICS.GPUVENDOR} </span> <span id="niji-fps-display">FPS: ${SYSTEM_METRICS.FPS}</span>`;
         this.fpsDisplayElement = document.getElementById('niji-fps-display');
         
         this.resize();
         this.setupBuffer();
 
         // 렌더링 루프 시작
-        requestAnimationFrame(this.renderLoop.bind(this));
+        requestAnimationFrame(this.renderLoop);
     }
 
     renderLoop(currentTime) {
@@ -68,6 +71,15 @@ export default class Nijiiro {
         // 여기에 다른 렌더링 코드를 추가할 수 있습니다.
         if (this.program) {
             this.gl.useProgram(this.program);
+
+            // 유니폼 업데이트 (시간 및 해상도)
+            if (this.uTimeLoc) {
+                this.gl.uniform1f(this.uTimeLoc, currentTime * 0.001); // 밀리초 -> 초 변환
+            }
+            if (this.uResolutionLoc) {
+                this.gl.uniform2f(this.uResolutionLoc, this.canvas.width, this.canvas.height);
+            }
+
             // 화면 전체를 덮는 사각형 그리기 (Triangle Strip)
             this.gl.drawArrays(this.gl.TRIANGLE_STRIP, 0, 4);
         }
@@ -75,7 +87,7 @@ export default class Nijiiro {
 
         this.updateFPS(currentTime);
         
-        requestAnimationFrame(this.renderLoop.bind(this));
+        requestAnimationFrame(this.renderLoop);
     }
 
     updateFPS(currentTime) {
@@ -158,6 +170,10 @@ void main() {
             this.program = program;
             this.gl.useProgram(this.program);
 
+            // 유니폼 위치 캐싱
+            this.uTimeLoc = this.gl.getUniformLocation(this.program, "u_time");
+            this.uResolutionLoc = this.gl.getUniformLocation(this.program, "u_resolution");
+
             // 속성 위치 연결
             const positionLocation = this.gl.getAttribLocation(this.program, "a_position");
             this.gl.enableVertexAttribArray(positionLocation);
@@ -171,9 +187,13 @@ void main() {
         this.gl.compileShader(shader);
 
         if (!this.gl.getShaderParameter(shader, this.gl.COMPILE_STATUS)) {
-            console.error('An error occurred compiling the shaders: ' + this.gl.getShaderInfoLog(shader));
+            const infoLog = this.gl.getShaderInfoLog(shader);
+            console.error('An error occurred compiling the shaders: ' + infoLog);
+            
             // 에러 발생 시 UI에 표시하거나 처리하는 로직 추가 가능
             this.gl.deleteShader(shader);
+            error.innerText = ` 셰이더에 오류가 있습니다: ${infoLog}`;
+            bottom.appendChild(error);
             return null;
         }
         return shader;
@@ -186,7 +206,10 @@ void main() {
         this.gl.linkProgram(program);
 
         if (!this.gl.getProgramParameter(program, this.gl.LINK_STATUS)) {
-            console.error('Unable to initialize the shader program: ' + this.gl.getProgramInfoLog(program));
+            const infoLog = this.gl.getProgramInfoLog(program);
+            console.error('Unable to initialize the shader program: ' + infoLog);
+            error.innerText = ` 셰이더 프로그램 링크 오류: ${infoLog}`;
+            bottom.appendChild(error);
             return null;
         }
         return program;

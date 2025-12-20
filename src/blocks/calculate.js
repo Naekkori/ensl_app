@@ -276,6 +276,73 @@ const math_common2 = {
   "tooltip": "두 값에 대해 연산을 수행합니다 (산술 및 비트 연산).",
   "helpUrl": ""
 };
+const math_common3 = {
+  "type": "math_common3",
+  "message0": "%1 %2 (%3, %4, %5)",
+  "args0": [
+    {
+      "type": "field_image",
+      "src": "images/calc_icon.svg",
+      "width": 24,
+      "height": 24,
+      "alt": "*",
+    },
+    {
+      "type": "field_dropdown",
+      "name": "FUNC",
+      "options": [
+        ["clamp (범위제한)", "Clamp"],
+        ["mix (선형 보간)", "Mix"],
+        ["smoothstep (스무스 스텝)", "Smoothstep"],
+      ]
+    },
+    {
+      "type": "input_value",
+      "name": "ARG1",
+      "check": "Expression"
+    },
+    {
+      "type": "input_value",
+      "name": "ARG2",
+      "check": "Expression"
+    },
+    {
+      "type": "input_value",
+      "name": "ARG3",
+      "check": "Expression"
+    }
+  ],
+  "output": "Expression",
+  "colour": ENTRY_COLORS.CALC,
+  "tooltip": "두 값에 대해 연산을 수행합니다 (산술 및 비트 연산).",
+  "helpUrl": ""
+}
+const vectorComponentAccess = {
+  "type": "vector_component_access",
+  "message0": "%1 . %2",
+  "args0": [
+    {
+      "type": "input_value",
+      "name": "VECTOR",
+      "check": "Expression"
+    },
+    {
+      "type": "field_dropdown",
+      "name": "COMPONENT",
+      "options": [
+        ["x", "x"],
+        ["y", "y"],
+        ["z", "z"],
+        ["w", "w"],
+      ]
+    }
+  ],
+  "output": "Expression",
+  "inputsInline": true,
+  "colour": ENTRY_COLORS.CALC,
+  "tooltip": "벡터의 성분에 접근합니다 (예: .x, .y).",
+  "helpUrl": ""
+};
 
 export const blocks = Blockly.common.createBlockDefinitionsFromJsonArray([
   literalFloat,
@@ -287,5 +354,7 @@ export const blocks = Blockly.common.createBlockDefinitionsFromJsonArray([
   vec3Constructor,
   vec4Constructor,
   math_common1,
-  math_common2
+  math_common2,
+  math_common3,
+  vectorComponentAccess
 ]);

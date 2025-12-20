@@ -212,11 +212,38 @@ const timeGetter = {
   "tooltip":"시간 을 가져옵니다.",
   "helpUrl":""
 }
+const vector_component_access= {
+  "type": "vector_component_access",
+  "message0": "%1 . %2",
+  "args0": [
+    {
+      "type": "input_value",
+      "name": "VECTOR",
+      "check": "Expression"
+    },
+    {
+      "type": "field_dropdown",
+      "name": "COMPONENT",
+      "options": [
+        ["x", "x"],
+        ["y", "y"],
+        ["z", "z"],
+        ["w", "w"],
+      ]
+    }
+  ],
+  "output": "Expression",
+  "inputsInline": true,
+  "colour": ENTRY_COLORS.VARIABLE,
+  "tooltip": "벡터의 성분에 접근합니다 (예: .x, .y).",
+  "helpUrl": ""
+}
 export const blocks = Blockly.common.createBlockDefinitionsFromJsonArray([
     variableDeclaration,
     assignment,
     globalVariable,
     structDefinition,
     structField,
-    timeGetter
+    timeGetter,
+    vector_component_access,
 ]);

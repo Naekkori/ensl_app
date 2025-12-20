@@ -255,7 +255,23 @@ function math_common2(block, generator) {
     };
     return [JSON.stringify(code), 0];
 }
+function math_common3(block, generator) {
+    let func = block.getFieldValue('FUNC');
+    let arg1 = generator.valueToCode(block, 'ARG1', 0) || DEFAULT_FLOAT_JSON;
+    let arg2 = generator.valueToCode(block, 'ARG2', 0) || DEFAULT_FLOAT_JSON;
+    let arg3 = generator.valueToCode(block, 'ARG3', 0) || DEFAULT_FLOAT_JSON;
 
+    arg1 = stripParens(arg1);
+    arg2 = stripParens(arg2);
+    arg3 = stripParens(arg3);
+
+    const code = {
+        type: "BuiltInCall",
+        function: func,
+        arguments: [ JSON.parse(arg1), JSON.parse(arg2), JSON.parse(arg3) ]
+    };
+    return [JSON.stringify(code), 0];
+}
 function struct_field(block, generator) {
     const dataType = block.getFieldValue('DATA_TYPE');
     const name = block.getFieldValue('NAME');
@@ -276,6 +292,26 @@ function gl_fragcoord_getter(block, generator) {
     const code = {
         type: "Variable",
         name: "gl_FragCoord"
+    };
+    return [JSON.stringify(code), 0];
+}
+function out_color_getter(block, generator) {
+    const code = {
+        type: "Variable",
+        name: "_k_out_color"
+    };
+    return [JSON.stringify(code), 0];
+}
+function vector_component_access(block, generator) {
+    let vector = generator.valueToCode(block, 'VECTOR', 0) || 'null';
+    const component = block.getFieldValue('COMPONENT');
+
+    vector = stripParens(vector);
+
+    const code = {
+        type: "MemberAccess",
+        object: JSON.parse(vector),
+        field: component
     };
     return [JSON.stringify(code), 0];
 }
@@ -378,11 +414,14 @@ Object.assign(enslGenerator.forBlock, {
     'vec4_constructor': vec4_const,
     'math_common1': math_common1,
     'math_common2': math_common2,
+    'math_common3': math_common3,
     'function_definition': function_definition,
     'struct_definition': struct_definition, // struct_assignment 대신 사용
     'struct_field': struct_field,
     'time_getter': time_getter,
     'gl_fragcoord_getter': gl_fragcoord_getter,
+    'out_color_getter': out_color_getter,
+    'vector_component_access': vector_component_access,
 });
 
 export { enslGenerator };

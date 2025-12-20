@@ -2,6 +2,7 @@ import * as Blockly from 'blockly';
 import { blocks as functionBlocks } from './blocks/functions';
 import { blocks as variableBlocks } from './blocks/variable';
 import { blocks as calculateBlocks } from './blocks/calculate';
+import { blocks as builtinBlocks } from './blocks/builtins.js';
 import init, { generate_shader_from_json } from './extern/pkg/code_kagami.js';
 import Nijiiro from './extern/niji_iro';
 import './blocks/getters.js'; // Import for side effects
@@ -21,6 +22,7 @@ Blockly.setLocale(KoMessages); // Blockly 로케일 설정
 Blockly.common.defineBlocks(functionBlocks);
 Blockly.common.defineBlocks(variableBlocks);
 Blockly.common.defineBlocks(calculateBlocks);
+Blockly.common.defineBlocks(builtinBlocks);
 // Set up UI elements
 const codeDiv = document.getElementById('generatedCode').firstChild;
 const blocklyDiv = document.getElementById('blocklyDiv');
@@ -154,27 +156,4 @@ ws.addChangeListener((e) => {
         return;
     }
     runCode();
-});
-
-// Listener to automatically attach a getter block to assignment blocks.
-ws.addChangeListener((e) => {
-    if (e.type !== Blockly.Events.CREATE || !e.json || e.json.type !== 'assignment') {
-        return;
-    }
-    Blockly.Events.disable();
-    try {
-        const assignmentBlock = ws.getBlockById(e.blockId);
-        if (!assignmentBlock) return;
-
-        const getterBlock = ws.newBlock('global_variable_getter');
-        getterBlock.initSvg();
-        getterBlock.render();
-
-        const targetConnection = assignmentBlock.getInput('TARGET').connection;
-        const getterConnection = getterBlock.outputConnection;
-
-        targetConnection.connect(getterConnection);
-    } finally {
-        Blockly.Events.enable();
-    }
 });
