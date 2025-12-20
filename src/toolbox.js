@@ -43,6 +43,10 @@ export const toolbox = {
                     kind: 'block',
                     type: 'assignment',
                 },
+                {
+                    kind: 'block',
+                    type: 'uniform_block_definition',
+                },
                 //이것은 여기에 넣음
                 {
                     kind: 'block',

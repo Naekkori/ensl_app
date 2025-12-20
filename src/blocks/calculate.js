@@ -354,32 +354,6 @@ const math_common3 = {
   "tooltip": "두 값에 대해 연산을 수행합니다 (산술 및 비트 연산).",
   "helpUrl": ""
 }
-const vectorComponentAccess = {
-  "type": "vector_component_access",
-  "message0": "%1 . %2",
-  "args0": [
-    {
-      "type": "input_value",
-      "name": "VECTOR",
-      "check": "Expression"
-    },
-    {
-      "type": "field_dropdown",
-      "name": "COMPONENT",
-      "options": [
-        ["x", "x"],
-        ["y", "y"],
-        ["z", "z"],
-        ["w", "w"],
-      ]
-    }
-  ],
-  "output": "Expression",
-  "inputsInline": true,
-  "colour": ENTRY_COLORS.CALC,
-  "tooltip": "벡터의 성분에 접근합니다 (예: .x, .y).",
-  "helpUrl": ""
-};
 const bitwiseNot = {
   "type": "bitwise_not",
   "message0": "%1 ~ (비트 반전)",
@@ -432,6 +406,32 @@ const TypeCast={
   "tooltip": "값을 특정 타입으로 강제 변환합니다.",
   "helpUrl": ""
 }
+const vector_component_access= {
+  "type": "vector_component_access",
+  "message0": "%1 . %2",
+  "args0": [
+    {
+      "type": "input_value",
+      "name": "VECTOR",
+      "check": "Expression"
+    },
+    {
+      "type": "field_dropdown",
+      "name": "COMPONENT",
+      "options": [
+        ["x", "x"],
+        ["y", "y"],
+        ["z", "z"],
+        ["w", "w"],
+      ]
+    }
+  ],
+  "output": "Expression",
+  "inputsInline": true,
+  "colour": ENTRY_COLORS.CALC,
+  "tooltip": "벡터의 성분에 접근합니다 (예: .x, .y).",
+  "helpUrl": ""
+}
 export const blocks = Blockly.common.createBlockDefinitionsFromJsonArray([
   literalFloat,
   literalInt,
@@ -447,5 +447,5 @@ export const blocks = Blockly.common.createBlockDefinitionsFromJsonArray([
   math_common3,
   bitwiseNot,
   TypeCast,
-  vectorComponentAccess
+  vector_component_access
 ]);

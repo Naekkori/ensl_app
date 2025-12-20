@@ -141,7 +141,7 @@ const globalVariable = {
 // 1. 구조체 정의 블록 (껍데기)
 const structDefinition = {
     "type": "struct_definition",
-    "message0": "구조체 정의하기 %1 이름: %2 %3 멤버: %4",
+    "message0": "%1 구조체 정의하기 이름: %2 %3 멤버: %4",
     "args0": [
       {
         "type": "field_image",
@@ -170,7 +170,7 @@ const structDefinition = {
 };
 const uniformBlockdefinition = {
   "type": "uniform_block_definition",
-  "message0": "유니폼 블록 정의하기 %1 블록 이름 %2 인스턴스 이름 %3 바인딩 %4 메모리 %5 멤버 %6",
+  "message0": "%1 유니폼 블록 정의하기 블록 이름 %2 인스턴스 이름 %3 바인딩 %4 메모리 %5 멤버\n%6",
   "args0":[
     {
       "type": "field_image",
@@ -217,7 +217,7 @@ const uniformBlockdefinition = {
 // 2. 구조체 멤버(필드) 블록 (알맹이)
 const structField = {
     "type": "struct_field",
-    "message0": "멤버 추가 %1 타입: %2 이름: %3",
+    "message0": "%1 멤버 추가 타입: %2 이름: %3",
     "args0": [
         {
             "type": "field_image",
@@ -259,32 +259,6 @@ const timeGetter = {
   "tooltip":"시간 을 가져옵니다.",
   "helpUrl":""
 }
-const vector_component_access= {
-  "type": "vector_component_access",
-  "message0": "%1 . %2",
-  "args0": [
-    {
-      "type": "input_value",
-      "name": "VECTOR",
-      "check": "Expression"
-    },
-    {
-      "type": "field_dropdown",
-      "name": "COMPONENT",
-      "options": [
-        ["x", "x"],
-        ["y", "y"],
-        ["z", "z"],
-        ["w", "w"],
-      ]
-    }
-  ],
-  "output": "Expression",
-  "inputsInline": true,
-  "colour": ENTRY_COLORS.VARIABLE,
-  "tooltip": "벡터의 성분에 접근합니다 (예: .x, .y).",
-  "helpUrl": ""
-}
 export const blocks = Blockly.common.createBlockDefinitionsFromJsonArray([
     variableDeclaration,
     assignment,
@@ -293,5 +267,4 @@ export const blocks = Blockly.common.createBlockDefinitionsFromJsonArray([
     structField,
     uniformBlockdefinition,
     timeGetter,
-    vector_component_access,
 ]);
