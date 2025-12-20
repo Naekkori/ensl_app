@@ -57,7 +57,39 @@ body {
   --code-bg-color: #2d2d2d;
   --header-bg-color: #3c3c3c;
 }
-
+.hide{
+  display: none;
+}
+.overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: rgba(0, 0, 0, 0.3); /* 배경은 살짝만 어둡게 */
+  backdrop-filter: blur(5px);           /* 뒷배경을 흐릿하게 */
+  z-index: 1000;
+}
+.popup{
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  min-width: 300px;
+  min-height: 200px;
+  padding: 0;
+  background-color: var(--primary-bg-color);
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 10px rgba(0,0,0,0.3);
+  display: flex;
+  flex-direction: column;
+}
+.popup-btn{
+  cursor: pointer;
+  padding: 5px 15px;
+  background-color: var(--accent-color);
+  color: var(--accent-text-color);
+  border-radius: 4px;
+}
 pre,
 code {
   overflow: auto;

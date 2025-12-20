@@ -132,6 +132,15 @@ export const toolbox = {
                 },
                 {
                     kind: 'block',
+                    type: 'bitwise_not',
+                
+                },
+                {
+                    kind: 'block',
+                    type: 'type_cast',
+                },
+                {
+                    kind: 'block',
                     type: 'vector_component_access',
                 },
             ],

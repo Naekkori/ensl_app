@@ -5,17 +5,19 @@ import {ENTRY_COLORS} from '../theme/entry_colors';
 const DATA_TYPE_OPTIONS = [
     ["실수 (Float)", "Float"],
     ["정수 (Int)", "Int"],
-    ["양의 정수 (Uint)", "Uint"], // 추가
-    ["참/거짓 (Bool)", "Bool"],   // 추가
+    ["양의 정수 (Uint)", "Uint"], 
+    ["참/거짓 (Bool)", "Bool"],   
     ["벡터2 (Vec2)", "Vec2"],
     ["벡터3 (Vec3)", "Vec3"],
     ["벡터4 (Vec4)", "Vec4"],
-    // 필요하다면 IVec, UVec, BVec도 추가 가능
-    ["행렬2 (Mat2)", "Mat2"],     // 추가
-    ["행렬3 (Mat3)", "Mat3"],     // 추가
+    ["행렬2 (Mat2)", "Mat2"],     
+    ["행렬3 (Mat3)", "Mat3"],     
     ["행렬4 (Mat4)", "Mat4"],
     ["텍스쳐2D (Sampler2D)", "Sampler2D"],
-    ["큐브맵 (SamplerCube)", "SamplerCube"] // 추가
+    ["정수 텍스쳐 (ISampler2D)", "ISampler2D"],
+    ["부호없는 정수 텍스쳐 (USampler2D)", "USampler2D"],
+    ["큐브맵 (SamplerCube)", "SamplerCube"],
+    ["그림자맵 (Sampler2DShadow)", "Sampler2DShadow"],
 ];
 
 const variableDeclaration = {
@@ -166,7 +168,52 @@ const structDefinition = {
     "tooltip": "새로운 구조체 타입을 정의합니다.",
     "helpUrl": ""
 };
-
+const uniformBlockdefinition = {
+  "type": "uniform_block_definition",
+  "message0": "유니폼 블록 정의하기 %1 블록 이름 %2 인스턴스 이름 %3 바인딩 %4 메모리 %5 멤버 %6",
+  "args0":[
+    {
+      "type": "field_image",
+      "src": "images/variable_icon.svg", // 적절한 아이콘 경로
+      "width": 24,
+      "height": 24,
+      "alt": "*",
+    },
+    {
+      "type": "field_input",
+      "name": "BLOCK_NAME",
+      "text": "MyBlock"
+    },
+    {
+      "type": "field_input",
+      "name": "INSTANCE_NAME",
+      "text": "myInstance"
+    },
+    {
+      "type": "field_number",
+      "name": "BINDING",
+      "value":0,
+      "min":0
+    },
+    {
+      "type": "field_dropdown",
+      "name": "MEMORY",
+      "options": [
+        ["std140(권장)", "std140"],
+        ["Shared","Shared"],
+        ["Packed","Packed"]
+      ]
+    },
+    {
+      "type":"input_statement",
+      "name":"MEMBERS",
+      "check":"StructField"
+    }
+  ],
+  "colour": ENTRY_COLORS.VARIABLE,
+  "tooltip": "여러 유니폼 변수를 묶어서 블록으로 정의합니다.",
+  "helpUrl": ""
+}
 // 2. 구조체 멤버(필드) 블록 (알맹이)
 const structField = {
     "type": "struct_field",
@@ -244,6 +291,7 @@ export const blocks = Blockly.common.createBlockDefinitionsFromJsonArray([
     globalVariable,
     structDefinition,
     structField,
+    uniformBlockdefinition,
     timeGetter,
     vector_component_access,
 ]);

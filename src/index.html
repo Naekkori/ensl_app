@@ -7,12 +7,21 @@
 </head>
 
 <body>
+  <div class="overlay hide" id="overlay">
+    <!-- 팝업렌더링 하는곳-->
+    <!--
+        코드보기 누를경우 여기에 팝업이 뜸.
+        <pre id="generatedCode"><code></code></pre>
+    -->
+  </div>
   <div class="appbar">
     <h1>ENSL</h1>
     <div class="rightMenu">
       <!--오른쪽 메뉴-->
       <ul>
-        <li><img src="images/file_save.svg" alt=""></li>
+        <li><img src="images/file_save.svg" alt="save ensl"></li>
+        <li><img src="images/file_open.svg" alt="open ensl"></li>
+        <li><img src="images/code.svg" alt="view code" id="view_code"></li>
         <li><img src="images/dark_mode.svg" alt="dark mode" id="themeToggleBtn"></li>
       </ul>
       <ul>
@@ -35,7 +44,6 @@
           <li class="active">Scene</li>
         </ul>
       </div>
-      <pre id="generatedCode"><code></code></pre>
     </div>
     <div id="blocklyDiv"></div>
   </div>

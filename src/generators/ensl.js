@@ -359,7 +359,64 @@ function struct_definition(block, generator) {
     };
     return JSON.stringify(structDef);
 }
+function uniform_block_definition(block,generator) {
+    const blockname = block.getFieldValue('BLOCK_NAME');
+    let instanceName = block.getFieldValue('INSTANCE_NAME');
+    const binding = block.getFieldValue('BINDING');
+    const memory = block.getFieldValue('MEMORY');
 
+    if (!instanceName || instanceName.trim() === '') {
+        instanceName = null;
+    }
+
+    const fields = [];
+    let currentBlock = block.getInputTargetBlock('MEMBERS');
+
+    while (currentBlock) {
+        if (currentBlock.type === 'struct_field') {
+            const fieldObj = struct_field(currentBlock, generator);
+            fields.push(fieldObj);
+        }
+        currentBlock = currentBlock.nextConnection && currentBlock.nextConnection.targetBlock();
+    }
+
+    const ubo = {
+        layout:{
+            binding: parseInt(binding),
+            memory: memory,
+        },
+        block_name: blockname,
+        instance_name: instanceName,
+        fields: fields
+    }
+    return JSON.stringify(ubo);
+}
+
+function bitwise_not(block,generator){
+    let operand = generator.valueToCode(block, 'OPERAND', 0) || DEFAULT_FLOAT_JSON;
+    operand = stripParens(operand);
+
+    const expression = {
+        type: "BinaryOperation",
+        op: "BitwiseNot",
+        left: JSON.parse(operand),
+    }
+    return [JSON.stringify(expression), 0];
+}
+
+function type_cast(block, generator) {
+    const targetType = block.getFieldValue('TARGET_TYPE');
+    let expr = generator.valueToCode(block, 'EXPR', 0) || DEFAULT_FLOAT_JSON;
+
+    expr = stripParens(expr);
+
+    const expression = {
+        type: "TypeCast",
+        target_type: targetType,
+        expression: JSON.parse(expr)
+    };
+    return [JSON.stringify(expression), 0];
+}
 // --- EnslGenerator Class ---
 class EnslGenerator extends Blockly.Generator {
     constructor() {
@@ -392,7 +449,13 @@ class EnslGenerator extends Blockly.Generator {
             profile: "GLES",
             program_version: "300 es", // [수정] 300 -> 300 es
             shader_type: detectedShaderType, // [수정] 탐지된 값 사용
+            //신규필드
+            extensions:[],
+            defines:[],
+            default_precisions:[],
+            //--------
             structs: [],
+            uniform_blocks: [],
             globals: [],
             functions: [],
         };
@@ -412,6 +475,11 @@ class EnslGenerator extends Blockly.Generator {
                 const code = this.blockToCode(block);
                 if (code) {
                     shader.structs.push(JSON.parse(code));
+                }
+            } else if (block.type === 'uniform_block_definition') {
+                const code = this.blockToCode(block);
+                if (code) {
+                    shader.uniform_blocks.push(JSON.parse(code));
                 }
             }
         });
@@ -448,6 +516,10 @@ Object.assign(enslGenerator.forBlock, {
     'gl_fragcoord_getter': gl_fragcoord_getter,
     'out_color_getter': out_color_getter,
     'vector_component_access': vector_component_access,
+    'ensl_structs': ensl_structs,
+    'uniform_block_definition': uniform_block_definition,
+    'bitwise_not': bitwise_not,
+    'type_cast': type_cast,
 });
 
 export { enslGenerator };

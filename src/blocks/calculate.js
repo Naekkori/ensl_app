@@ -380,7 +380,58 @@ const vectorComponentAccess = {
   "tooltip": "벡터의 성분에 접근합니다 (예: .x, .y).",
   "helpUrl": ""
 };
-
+const bitwiseNot = {
+  "type": "bitwise_not",
+  "message0": "%1 ~ (비트 반전)",
+  "args0": [
+    {
+      "type": "field_image",
+      "src": "images/calc_icon.svg",
+      "width": 24,
+      "height": 24,
+      "alt": "*",
+    },
+  ],
+  "output": "Expression",
+  "colour": ENTRY_COLORS.CALC,
+  "tooltip": "비트 부정을 수행합니다.",
+  "helpUrl": ""
+};
+const TypeCast={
+  "type": "type_cast",
+  "message0": "%1 %2 로 변환 %3",
+  "args0": [
+    {
+      "type": "field_image",
+      "src": "images/calc_icon.svg",
+      "width": 24,
+      "height": 24,
+      "alt": "*",
+    },
+    {
+      "type": "field_dropdown",
+      "name": "CAST_TYPE",
+      "options": [
+        ["실수 (Float)", "Float"],
+        ["정수 (Int)", "Int"],
+        ["부호없는 정수 (Uint)", "Uint"],
+        ["불리언 (Bool)", "Bool"],
+        ["벡터2 (Vec2)", "Vec2"],
+        ["벡터3 (Vec3)", "Vec3"],
+        ["벡터4 (Vec4)", "Vec4"]
+      ]
+    },
+    {
+      "type": "input_value",
+      "name": "VALUE",
+      "check": "Expression"
+    }
+  ],
+  "output": "Expression",
+  "colour": ENTRY_COLORS.CALC,
+  "tooltip": "값을 특정 타입으로 강제 변환합니다.",
+  "helpUrl": ""
+}
 export const blocks = Blockly.common.createBlockDefinitionsFromJsonArray([
   literalFloat,
   literalInt,
@@ -394,5 +445,7 @@ export const blocks = Blockly.common.createBlockDefinitionsFromJsonArray([
   math_common1,
   math_common2,
   math_common3,
+  bitwiseNot,
+  TypeCast,
   vectorComponentAccess
 ]);

@@ -4,6 +4,7 @@ import { blocks as variableBlocks } from './blocks/variable';
 import { blocks as calculateBlocks } from './blocks/calculate';
 import { blocks as builtinBlocks } from './blocks/builtins.js';
 import init, { generate_shader_from_json, output_info} from './extern/pkg/code_kagami.js';
+import { PopupMsg } from './extern/popup.js';
 import Nijiiro from './extern/niji_iro';
 import './blocks/getters.js'; // Import for side effects
 import { enslGenerator } from './generators/ensl';
@@ -14,7 +15,11 @@ import { entryTheme } from './theme/entry_theme';
 import { entryDarkTheme } from './theme/entry_dark_theme.js';
 import FieldPersistentDropdown from './fields/field_persistent_dropdown';
 import * as KoMessages from './msg/ko.js'; // Blockly 한국어 로케일 로드
+import hljs from 'highlight.js/lib/core';
+import glsl from 'highlight.js/lib/languages/glsl';
+import 'highlight.js/styles/atom-one-dark.css'; // 원하는 테마로 변경 가능
 
+var CONVERTED_CODE;
 Blockly.fieldRegistry.register('field_persistent_dropdown', FieldPersistentDropdown);
 Blockly.setLocale(KoMessages); // Blockly 로케일 설정
 
@@ -24,10 +29,12 @@ Blockly.common.defineBlocks(functionBlocks);
 Blockly.common.defineBlocks(variableBlocks);
 Blockly.common.defineBlocks(calculateBlocks);
 Blockly.common.defineBlocks(builtinBlocks);
-// Set up UI elements
-const codeDiv = document.getElementById('generatedCode').firstChild;
-const blocklyDiv = document.getElementById('blocklyDiv');
 
+hljs.registerLanguage('glsl', glsl);
+// Set up UI elements
+//const codeDiv = document.getElementById('generatedCode').firstChild; Unused
+const blocklyDiv = document.getElementById('blocklyDiv');
+const viewCode = document.getElementById("view_code");
 // --- Dark Mode Theme Logic ---
 // 참고: 이 기능이 작동하려면 index.html 파일에 id="themeToggleBtn"을 가진 버튼을 추가해야 합니다.
 // 예: <button id="themeToggleBtn">테마 변경</button>
@@ -95,6 +102,21 @@ if (redoBtn) {
         }
     });
 }
+if (viewCode) {
+    viewCode.addEventListener('click', () => {
+        let preview = document.createElement("pre");
+        let codeview = document.createElement("code");
+        let code = CONVERTED_CODE;
+        codeview.textContent = code;
+        codeview.classList.add("language-glsl");
+        hljs.highlightElement(codeview);
+        preview.appendChild(codeview);
+        preview.style.margin = "0"; // pre 태그의 기본 여백 제거
+        preview.style.maxHeight = "60vh";
+        preview.style.overflow = "auto";
+        new PopupMsg("코드보기",preview, "확인").show();
+    });
+}
 function updateUndoRedoButtons() {
     const undoStackSize = ws.getUndoStack().length;
     const redoStackSize = ws.getRedoStack().length;
@@ -123,8 +145,8 @@ const runCode = () => {
     if (!wasmInitialized || !nijiApp) return;
     const code = enslGenerator.workspaceToCode(ws);
     let convertedCode = generate_shader_from_json(code);
-    codeDiv.innerText = convertedCode;
-    nijiApp.loadShader(convertedCode);
+    CONVERTED_CODE = convertedCode;
+    nijiApp.loadShader(CONVERTED_CODE);
 };
 
 // Load the initial state from storage and run the code.
