@@ -1,50 +1,20 @@
-# Blockly Sample App
+# EntryShaderLanguage (ENSL)
 
-## Purpose
+## 개요
 
-This app illustrates how to use Blockly together with common programming tools like node/npm, webpack, typescript, eslint, and others. You can use it as the starting point for your own application and modify it as much as you'd like. It contains basic infrastructure for running, building, testing, etc. that you can use even if you don't understand how to configure the related tool yet. When your needs outgrow the functionality provided here, you can replace the provided configuration or tool with your own.
+EntryShaderLanguage (ENSL)는 [Google의 Blockly](https://developers.google.com/blockly/)를 기반으로 구축된 블록 코딩 셰이더 개발 환경입니다. 사용자는 시각적인 블록을 조합하여 복잡한 셰이더 코드를 쉽게 작성하고, 그 결과를 즉시 확인할 수 있습니다.
 
-## Quick Start
+## 주요 기능
 
-1. [Install](https://docs.npmjs.com/downloading-and-installing-node-js-and-npm) npm if you haven't before.
-2. Run [`npx @blockly/create-package app <application-name>`](https://www.npmjs.com/package/@blockly/create-package) to clone this application to your own machine.
-3. Run `npm install` to install the required dependencies.
-4. Run `npm run start` to run the development server and see the app in action.
-5. If you make any changes to the source code, just refresh the browser while the server is running to see them.
+-   **시각적 셰이더 블록 코딩**: 드래그 앤 드롭 방식으로 셰이더 코드를 작성하여 셰이더 프로그래밍의 원리를 직관적으로 학습할 수 있습니다.
+-   **실시간 결과 확인**: 작성된 셰이더의 결과를 실시간으로 미리 볼 수 있어 빠른 개발 및 디버깅이 가능합니다.
+-   **확장성**: 사용자가 직접 새로운 셰이더 관련 블록이나 기능을 추가하여 개발 환경을 확장할 수 있습니다.
+-   **"ensl" 셰이더 언어**: Blockly 블록을 통해 특정 셰이더 언어인 (GLSL ES) 코드를 생성합니다.
 
-## Tooling
+## 빠른 시작
 
-The application uses many of the same tools that the Blockly team uses to develop Blockly itself. Following is a brief overview, and you can read more about them on our [developer site](https://developers.google.com/blockly/guides/contribute/get-started/development_tools).
+1.  시스템에 [npm](https://docs.npmjs.com/downloading-and-installing-node-js-and-npm)이 설치되어 있는지 확인합니다.
+2.  `npm install` 명령어를 실행하여 프로젝트에 필요한 의존성을 설치합니다.
+3.  `npm run start` 명령어를 실행하여 개발 서버를 시작합니다.
+4.  웹 브라우저에서 `http://localhost:8080` (또는 webpack-dev-server가 지정한 다른 주소)로 접속하여 애플리케이션을 확인합니다.
 
-- Structure: The application is built as an npm package. You can use npm to manage the dependencies of the application.
-- Modules: ES6 modules to handle imports to/exports from other files.
-- Building/bundling: Webpack to build the source code and bundle it into one file for serving.
-- Development server: webpack-dev-server to run locally while in development.
-- Testing: Mocha to run unit tests.
-- Linting: Eslint to lint the code and ensure it conforms with a standard style.
-- UI Framework: Does not use a framework. For more complex applications, you may wish to integrate a UI framework like React or Angular.
-
-You can disable, reconfigure, or replace any of these tools at any time, but they are preconfigured to get you started developing your Blockly application quickly.
-
-## Structure
-
-- `package.json` contains basic information about the app. This is where the scripts to run, build, etc. are listed.
-- `package-lock.json` is used by npm to manage dependencies
-- `webpack.config.js` is the configuration for webpack. This handles bundling the application and running our development server.
-- `src/` contains the rest of the source code.
-- `dist/` contains the packaged output (that you could host on a server, for example). This is ignored by git and will only appear after you run `npm run build` or `npm run start`.
-
-### Source Code
-
-- `index.html` contains the skeleton HTML for the page. This file is modified during the build to import the bundled source code output by webpack.
-- `index.js` is the entry point of the app. It configures Blockly and sets up the page to show the blocks, the generated code, and the output of running the code in JavaScript.
-- `serialization.js` has code to save and load the workspace using the browser's local storage. This is how your workspace is saved even after refreshing or leaving the page. You could replace this with code that saves the user's data to a cloud database instead.
-- `toolbox.js` contains the toolbox definition for the app. The current toolbox contains nearly every block that Blockly provides out of the box. You probably want to replace this definition with your own toolbox that uses your custom blocks and only includes the default blocks that are relevant to your application.
-- `blocks/text.js` has code for a custom text block, just as an example of creating your own blocks. You probably want to delete this block, and add your own blocks in this directory.
-- `generators/javascript.js` contains the JavaScript generator for the custom text block. You'll need to include block generators for any custom blocks you create, in whatever programming language(s) your application will use.
-
-## Serving
-
-To run your app locally, run `npm run start` to run the development server. This mode generates source maps and ingests the source maps created by Blockly, so that you can debug using unminified code.
-
-To deploy your app so that others can use it, run `npm run build` to run a production build. This will bundle your code and minify it to reduce its size. You can then host the contents of the `dist` directory on a web server of your choosing. If you're just getting started, try using [GitHub Pages](https://pages.github.com/).

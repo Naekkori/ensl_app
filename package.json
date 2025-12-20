@@ -1,7 +1,7 @@
 {
   "name": "ensl_app",
   "version": "1.0.0",
-  "description": "A sample app using Blockly",
+  "description": "Entry(Scratch) Style Block Coding for Shader Language",
   "main": "index.js",
   "private": true,
   "scripts": {
@@ -10,10 +10,15 @@
     "start": "webpack serve --open --mode development"
   },
   "keywords": [
-    "blockly"
+    "visual",
+    "entry",
+    "Scratch",
+    "shader",
+    "language"
   ],
-  "author": "",
-  "license": "Apache-2.0",
+  "author": "Naekkori",
+  "homepage": "https://github.com/Naekkori/ensl_app",
+  "license": "MIT",
   "devDependencies": {
     "copy-webpack-plugin": "^11.0.0",
     "css-loader": "^6.7.1",
