@@ -124,6 +124,10 @@ export const toolbox = {
                 },
                 {
                     kind: 'block',
+                    type: 'math_common3',
+                },
+                {
+                    kind: 'block',
                     type: 'vector_component_access',
                 },
             ],
