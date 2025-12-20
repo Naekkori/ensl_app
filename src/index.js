@@ -114,17 +114,20 @@ updateUndoRedoButtons();
 // generated code from the workspace, and evals the code.
 // In a real application, you probably shouldn't use `eval`.
 let wasmInitialized = false;
+let nijiApp = null; // Nijiiro 인스턴스를 저장할 변수
+
 const runCode = () => {
-    if (!wasmInitialized) return;
+    if (!wasmInitialized || !nijiApp) return;
     const code = enslGenerator.workspaceToCode(ws);
     let convertedCode = generate_shader_from_json(code);
     codeDiv.innerText = convertedCode;
-    new Nijiiro("#NijiIroCanvas");
+    nijiApp.loadShader(convertedCode);
 };
 
 // Load the initial state from storage and run the code.
 init().then(() => {
     wasmInitialized = true;
+    nijiApp = new Nijiiro("#NijiIroCanvas"); // 초기화 시 한 번만 생성
     load(ws);
     runCode();
 });

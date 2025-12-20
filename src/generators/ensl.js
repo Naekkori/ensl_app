@@ -235,7 +235,7 @@ function math_common1(block, generator) {
     const code = {
         type: "BuiltInCall", // Rust Enum 매핑을 위해 BuiltInCall 사용
         function: func,
-        argments: [ JSON.parse(arg) ] // Rust 오타(argments) 유지
+        arguments: [ JSON.parse(arg) ]
     };
     return [JSON.stringify(code), 0];
 }
@@ -251,7 +251,7 @@ function math_common2(block, generator) {
     const code = {
         type: "BuiltInCall",
         function: func,
-        argments: [ JSON.parse(arg1), JSON.parse(arg2) ]
+        arguments: [ JSON.parse(arg1), JSON.parse(arg2) ]
     };
     return [JSON.stringify(code), 0];
 }
@@ -269,6 +269,13 @@ function time_getter(block, generator) {
     const code = {
         type: "Variable",
         name: "u_time"
+    };
+    return [JSON.stringify(code), 0];
+}
+function gl_fragcoord_getter(block, generator) {
+    const code = {
+        type: "Variable",
+        name: "gl_FragCoord"
     };
     return [JSON.stringify(code), 0];
 }
@@ -375,6 +382,7 @@ Object.assign(enslGenerator.forBlock, {
     'struct_definition': struct_definition, // struct_assignment 대신 사용
     'struct_field': struct_field,
     'time_getter': time_getter,
+    'gl_fragcoord_getter': gl_fragcoord_getter,
 });
 
 export { enslGenerator };

@@ -13,6 +13,7 @@ export default class Nijiiro {
         CANVAS_SELECTOR = canvasSelector;
         this.canvas = document.querySelector(canvasSelector);
         this.gl = null;
+        this.program = null;
         
         // FPS 계산을 위한 상태 변수
         this.frameCount = 0;
@@ -34,10 +35,10 @@ export default class Nijiiro {
             return;
         }
 
-        this.gl = this.canvas.getContext("webgl");
+        this.gl = this.canvas.getContext("webgl2");
         if (!this.gl) {
-            console.error("Nijiiro: WebGL not supported.");
-            error.innerText="WebGL을 지원하지 않습니다, 렌더링을 취소합니다.";
+            console.error("Nijiiro: WebGL2 not supported.");
+            error.innerText="WebGL2를 지원하지 않습니다, 렌더링을 취소합니다.";
             buttom.appendChild(error);
             return;
         }
@@ -53,6 +54,7 @@ export default class Nijiiro {
         this.fpsDisplayElement = document.getElementById('niji-fps-display');
         
         this.resize();
+        this.setupBuffer();
 
         // 렌더링 루프 시작
         requestAnimationFrame(this.renderLoop.bind(this));
@@ -64,6 +66,11 @@ export default class Nijiiro {
         // --- 렌더링 로직 시작 ---
         this.clear(0.1, 0.2, 0.3, 1.0);
         // 여기에 다른 렌더링 코드를 추가할 수 있습니다.
+        if (this.program) {
+            this.gl.useProgram(this.program);
+            // 화면 전체를 덮는 사각형 그리기 (Triangle Strip)
+            this.gl.drawArrays(this.gl.TRIANGLE_STRIP, 0, 4);
+        }
         // --- 렌더링 로직 끝 ---
 
         this.updateFPS(currentTime);
@@ -103,6 +110,86 @@ export default class Nijiiro {
         if (!this.gl) return;
         this.gl.clearColor(r, g, b, a);
         this.gl.clear(this.gl.COLOR_BUFFER_BIT | this.gl.DEPTH_BUFFER_BIT);
+    }
+
+    // 화면 전체를 덮는 사각형 버퍼 설정
+    setupBuffer() {
+        if (!this.gl) return;
+        const positions = [
+            -1.0,  1.0, // Top Left
+             1.0,  1.0, // Top Right
+            -1.0, -1.0, // Bottom Left
+             1.0, -1.0, // Bottom Right
+        ];
+        const positionBuffer = this.gl.createBuffer();
+        this.gl.bindBuffer(this.gl.ARRAY_BUFFER, positionBuffer);
+        this.gl.bufferData(this.gl.ARRAY_BUFFER, new Float32Array(positions), this.gl.STATIC_DRAW);
+    }
+
+    // 외부에서 호출하여 셰이더 코드를 로드하는 함수
+    loadShader(fragmentShaderSource) {
+        if (!this.gl) return;
+
+        // 기본 버텍스 셰이더 (화면 전체 쿼드용)
+        const vertexShaderSource = `#version 300 es
+in vec2 a_position;
+void main() {
+    gl_Position = vec4(a_position, 0.0, 1.0);
+}
+`;
+
+        // 프래그먼트 셰이더 소스 정리: #version이 맨 앞에 오도록 처리
+        let finalFragmentSource = fragmentShaderSource.trim();
+        const versionIndex = finalFragmentSource.indexOf("#version");
+        if (versionIndex > 0) {
+            finalFragmentSource = finalFragmentSource.substring(versionIndex);
+        }
+
+        const vertexShader = this.createShader(this.gl.VERTEX_SHADER, vertexShaderSource.trim());
+        const fragmentShader = this.createShader(this.gl.FRAGMENT_SHADER, finalFragmentSource);
+
+        if (!vertexShader || !fragmentShader) return;
+
+        const program = this.createProgram(vertexShader, fragmentShader);
+        if (program) {
+            // 기존 프로그램이 있다면 삭제 (선택 사항, 메모리 관리)
+            if (this.program) this.gl.deleteProgram(this.program);
+            
+            this.program = program;
+            this.gl.useProgram(this.program);
+
+            // 속성 위치 연결
+            const positionLocation = this.gl.getAttribLocation(this.program, "a_position");
+            this.gl.enableVertexAttribArray(positionLocation);
+            this.gl.vertexAttribPointer(positionLocation, 2, this.gl.FLOAT, false, 0, 0);
+        }
+    }
+
+    createShader(type, source) {
+        const shader = this.gl.createShader(type);
+        this.gl.shaderSource(shader, source);
+        this.gl.compileShader(shader);
+
+        if (!this.gl.getShaderParameter(shader, this.gl.COMPILE_STATUS)) {
+            console.error('An error occurred compiling the shaders: ' + this.gl.getShaderInfoLog(shader));
+            // 에러 발생 시 UI에 표시하거나 처리하는 로직 추가 가능
+            this.gl.deleteShader(shader);
+            return null;
+        }
+        return shader;
+    }
+
+    createProgram(vertexShader, fragmentShader) {
+        const program = this.gl.createProgram();
+        this.gl.attachShader(program, vertexShader);
+        this.gl.attachShader(program, fragmentShader);
+        this.gl.linkProgram(program);
+
+        if (!this.gl.getProgramParameter(program, this.gl.LINK_STATUS)) {
+            console.error('Unable to initialize the shader program: ' + this.gl.getProgramInfoLog(program));
+            return null;
+        }
+        return program;
     }
 }
 
