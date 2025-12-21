@@ -4,6 +4,7 @@ import { blocks as variableBlocks } from './blocks/variable';
 import { blocks as calculateBlocks } from './blocks/calculate';
 import { blocks as builtinBlocks } from './blocks/builtins.js';
 import init, { generate_shader_from_json, output_info } from './extern/pkg/code_kagami.js';
+import { evaluateBlock, CANT_EVALUATE } from './evaluator.js';
 import { PopupMsg } from './extern/popup.js';
 import Nijiiro from './extern/niji_iro';
 import './blocks/getters.js'; // Import for side effects
@@ -153,6 +154,126 @@ svg.addEventListener('wheel', (e) => {
     const clientY = e.clientY;
     ws.zoom(clientX, clientY, zoomFactor);
 }, { passive: false });
+
+// --- Block Evaluation Tooltip Logic ---
+
+/**
+ * Shows a tooltip with the evaluation result next to a block.
+ * @param {!Blockly.Block} block The block to show the tooltip for.
+ * @param {string|number} result The result to display.
+ */
+function showEvaluationTooltip(block, result) {
+    const tooltip = document.createElement('div');
+    tooltip.className = 'evaluation-tooltip';
+    tooltip.textContent = result.toString();
+    document.body.appendChild(tooltip);
+
+    const blockRect = block.getSvgRoot().getBoundingClientRect();
+    const tooltipRect = tooltip.getBoundingClientRect();
+
+    // Position tooltip to the right of the block
+    let top = blockRect.top + (blockRect.height / 2) - (tooltipRect.height / 2);
+    let left = blockRect.right + 5;
+
+    // Adjust if it goes off-screen
+    if (left + tooltipRect.width > window.innerWidth) {
+        left = blockRect.left - tooltipRect.width - 5;
+    }
+    if (top < 0) {
+        top = 5;
+    }
+    if (top + tooltipRect.height > window.innerHeight) {
+        top = window.innerHeight - tooltipRect.height - 5;
+    }
+
+
+    tooltip.style.top = `${top}px`;
+    tooltip.style.left = `${left}px`;
+
+    // Remove the tooltip after a short delay
+    setTimeout(() => {
+        tooltip.remove();
+    }, 1200);
+}
+
+
+/**
+ * Handles the double-click event on a block.
+ * @param {!Blockly.Block} block The block that was double-clicked.
+ */
+function handleBlockDoubleClick(block) {
+    // Only evaluate blocks that have an output connection.
+    if (!block.outputConnection) {
+        return;
+    }
+
+    const result = evaluateBlock(block);
+
+    if (result !== CANT_EVALUATE) {
+        // Format the result for display
+        let displayResult;
+        if (typeof result === 'number' && !Number.isInteger(result)) {
+            displayResult = result.toFixed(3);
+        } else {
+            displayResult = result;
+        }
+        showEvaluationTooltip(block, displayResult);
+    } else {
+        showEvaluationTooltip(block, '?');
+    }
+}
+
+// --- Double-click detection ---
+let lastClick = { blockId: null, time: 0 };
+
+function onBlockClick(event) {
+    if (event.type !== Blockly.Events.BLOCK_CLICK || !event.blockId || !event.isUiEvent) {
+        return;
+    }
+    const workspace = Blockly.Workspace.getById(event.workspaceId);
+    if (!workspace) return;
+    const now = new Date().getTime();
+    const blockId = event.blockId;
+
+    if (blockId === lastClick.blockId && (now - lastClick.time) < 300) {
+        const block = workspace.getBlockById(blockId);
+        if (block) {
+            handleBlockDoubleClick(block);
+        }
+        // Reset lastClick to prevent triple-click from triggering it again.
+        lastClick = { blockId: null, time: 0 };
+    } else {
+        lastClick = { blockId: blockId, time: now };
+    }
+}
+
+ws.addChangeListener(onBlockClick);
+
+// CSS for the tooltip
+const style = document.createElement('style');
+style.innerHTML = `
+.evaluation-tooltip {
+    position: absolute;
+    background-color: #fff;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    padding: 5px 10px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    z-index: 1000;
+    font-family: 'Nanum Gothic', sans-serif;
+    font-size: 14px;
+    color: #333;
+    -webkit-user-select: none; /* Safari */
+    -ms-user-select: none; /* IE 10 and IE 11 */
+    user-select: none; /* Standard syntax */
+}
+body.dark-mode .evaluation-tooltip {
+    background-color: #3e3e3e;
+    border-color: #555;
+    color: #eee;
+}
+`;
+document.head.appendChild(style);
 
 // This function resets the code and output divs, shows the
 // generated code from the workspace, and evals the code.

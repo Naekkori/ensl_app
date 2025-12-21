@@ -547,6 +547,12 @@ class EnslGenerator extends Blockly.Generator {
         blocks.forEach(block => {
             const code = this.blockToCode(block);
 
+            // If the returned code is not a string, it's a tuple [code, precedence]
+            // from an expression block. Top-level expressions are ignored.
+            if (typeof code !== 'string') {
+                return; // Continue to the next block
+            }
+
             if (!code) return;
 
             let jsonBlock;

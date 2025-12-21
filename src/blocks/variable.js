@@ -236,7 +236,7 @@ const structMutatorItem = {
 };
 const structDefinition = {
     "type": "struct_definition",
-    "message0": "%1 구조체 정의하기 이름: %2 %3 멤버: %4",
+    "message0": "%1 구조체 정의하기 이름 %2 %3 멤버 %4",
     "args0": [
       {
         "type": "field_image",
@@ -264,7 +264,7 @@ const structDefinition = {
 
 const structField = {
     "type": "struct_field",
-    "message0": "%1 멤버 추가 타입: %2 이름: %3",
+    "message0": "%1 멤버 추가 타입 %2 이름 %3",
     "args0": [
         {
             "type": "field_image",
