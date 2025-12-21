@@ -356,7 +356,7 @@ const math_common3 = {
 }
 const bitwiseNot = {
   "type": "bitwise_not",
-  "message0": "%1 ~ (비트 반전)",
+  "message0": "%1 ~ (비트 반전) %2",
   "args0": [
     {
       "type": "field_image",
@@ -365,6 +365,11 @@ const bitwiseNot = {
       "height": 24,
       "alt": "*",
     },
+    {
+      "type": "input_value", 
+      "name": "OPERAND", 
+      "check": "Expression"
+    }
   ],
   "output": "Expression",
   "colour": ENTRY_COLORS.CALC,

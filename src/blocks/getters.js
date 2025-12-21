@@ -57,10 +57,19 @@ Blockly.Blocks['variable_getter'] = {
       }
 
       if (functionBlock) {
-        const varDeclBlocks = functionBlock.getDescendants(false).filter(b => b.type === 'variable_declaration');
-        varDeclBlocks.forEach(block => {
-          const varName = block.getFieldValue('NAME');
-          options.push([varName, varName]);
+        const varDeclBlocks = functionBlock.getDescendants(false).filter(block =>
+            block.type === 'variable_declaration' || block.type === 'struct_variable_declaration'
+        );
+
+        varDeclBlocks.forEach(block=>{
+          var Varname = block.getFieldValue('NAME');
+          if (!Varname){
+            Varname = block.getFieldValue('VAR_NAME');
+          }
+
+          if (Varname) {
+            options.push([Varname, Varname]);
+          }
         });
       }
       

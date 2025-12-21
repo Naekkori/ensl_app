@@ -34,7 +34,7 @@ const createStatusBar = (() => {
 
         leftContainer = document.createElement('div');
         leftContainer.className = 'status-bar-side left';
-        
+
         rightContainer = document.createElement('div');
         rightContainer.className = 'status-bar-side right';
 
@@ -53,7 +53,7 @@ const createStatusBar = (() => {
         if (manager) return manager; // Return cached manager
 
         // --- Create built-in items only on first call ---
-        
+
         // FPS Item with Popup
         const fpsWrapper = document.createElement('div');
         fpsWrapper.className = 'status-item-wrapper';
@@ -71,7 +71,7 @@ const createStatusBar = (() => {
         fpsElement.id = 'niji-fps-display';
         fpsElement.textContent = 'FPS: 0';
         fpsItem.appendChild(fpsElement);
-        
+
         fpsWrapper.appendChild(fpsItem);
         fpsWrapper.appendChild(popup);
 
@@ -150,18 +150,24 @@ export default class Nijiiro {
         this.canvas = document.querySelector(canvasSelector);
         this.gl = null;
         this.program = null;
+
+        // Locations
         this.uTimeLoc = null;
         this.uResolutionLoc = null;
+
+        // UBO Related
+        this.sceneUBO = null; // UBO 버퍼 객체 저장
+        this.BINDING_POINT_SCENE = 0; // SceneData는 0번 포트 고정
+
         this.animationFrameId = null;
 
         this.frameCount = 0;
         this.lastFpsUpdateTime = performance.now();
-        
+
         this.statusBarManager = createStatusBar();
         this.fpsDisplayElement = this.statusBarManager.elements.fpsElement;
         this.gpuDisplayElement = this.statusBarManager.elements.gpuElement;
-        // errorElement is now dynamic, so it won't be here
-        this.errorButtonId = 'shader-error-btn'; // Unique ID for the error button
+        this.errorButtonId = 'shader-error-btn';
 
         this.renderLoop = this.renderLoop.bind(this);
         this.init();
@@ -184,7 +190,7 @@ export default class Nijiiro {
             SYSTEM_METRICS.GPUVENDOR = this.gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL);
             this.gpuDisplayElement.textContent = `GPU: ${SYSTEM_METRICS.GPUVENDOR}`;
         }
-        
+
         this.resize();
         this.setupBuffer();
         this.renderLoop();
@@ -193,10 +199,27 @@ export default class Nijiiro {
     renderLoop(currentTime) {
         if (!this.gl) return;
         this.clear(0.1, 0.2, 0.3, 1.0);
+
+        const timeInSeconds = currentTime * 0.001;
+
         if (this.program) {
             this.gl.useProgram(this.program);
-            if (this.uTimeLoc) this.gl.uniform1f(this.uTimeLoc, currentTime * 0.001);
+
+            // 1. 기존 Uniform 업데이트
+            if (this.uTimeLoc) this.gl.uniform1f(this.uTimeLoc, timeInSeconds);
             if (this.uResolutionLoc) this.gl.uniform2f(this.uResolutionLoc, this.canvas.width, this.canvas.height);
+
+            // 2. [추가] UBO 데이터 업데이트 (SceneData)
+            // 만약 SceneData 블록이 있고 버퍼가 생성되었다면 시간을 업데이트합니다.
+            if (this.sceneUBO) {
+                this.gl.bindBuffer(this.gl.UNIFORM_BUFFER, this.sceneUBO);
+                // std140 레이아웃에서 float time은 첫 번째 위치(offset 0)라고 가정
+                // 필요한 데이터만큼 Float32Array로 만들어 덮어씁니다.
+                const data = new Float32Array([timeInSeconds]);
+                this.gl.bufferSubData(this.gl.UNIFORM_BUFFER, 0, data);
+                this.gl.bindBuffer(this.gl.UNIFORM_BUFFER, null); // Unbind
+            }
+
             this.gl.drawArrays(this.gl.TRIANGLE_STRIP, 0, 4);
         }
         this.updateFPS(currentTime);
@@ -249,7 +272,7 @@ export default class Nijiiro {
 
     loadShader(fragmentShaderSource) {
         if (!this.gl) return;
-        this.statusBarManager.removeItem(this.errorButtonId); // Clear any existing error button
+        this.statusBarManager.removeItem(this.errorButtonId);
 
         const vertexShaderSource = `#version 300 es\nin vec2 a_position;\nvoid main() {\n    gl_Position = vec4(a_position, 0.0, 1.0);
 }`;
@@ -259,21 +282,58 @@ export default class Nijiiro {
 
         const vertexShader = this.createShader(this.gl.VERTEX_SHADER, vertexShaderSource.trim());
         const fragmentShader = this.createShader(this.gl.FRAGMENT_SHADER, finalFragmentSource);
-        if (!vertexShader || !fragmentShader) {
-            // Error handling is inside createShader/createProgram
-            return;
-        }
+
+        if (!vertexShader || !fragmentShader) return;
 
         const program = this.createProgram(vertexShader, fragmentShader);
         if (program) {
             if (this.program) this.gl.deleteProgram(this.program);
+
+            // 기존 UBO가 있다면 삭제 (메모리 관리)
+            if (this.sceneUBO) {
+                this.gl.deleteBuffer(this.sceneUBO);
+                this.sceneUBO = null;
+            }
+
             this.program = program;
             this.gl.useProgram(this.program);
+
+            // 기본 Uniform 위치 찾기
             this.uTimeLoc = this.gl.getUniformLocation(this.program, "u_time");
             this.uResolutionLoc = this.gl.getUniformLocation(this.program, "u_resolution");
+
+            // [추가] Uniform Block 설정 및 바인딩
+            this.setupUniformBlocks(this.program);
+
             const positionLocation = this.gl.getAttribLocation(this.program, "a_position");
             this.gl.enableVertexAttribArray(positionLocation);
             this.gl.vertexAttribPointer(positionLocation, 2, this.gl.FLOAT, false, 0, 0);
+        }
+    }
+    // UBO 설정 함수
+    setupUniformBlocks(program) {
+        // "SceneData" 라는 이름의 유니폼 블록 인덱스를 찾습니다.
+        const blockName = "SceneData";
+        const blockIndex = this.gl.getUniformBlockIndex(program, blockName);
+
+        // 만약 셰이더에 SceneData 블록이 존재한다면 (인덱스가 INVALID가 아니라면)
+        if (blockIndex !== this.gl.INVALID_INDEX) {
+            // 1. 블록 인덱스를 바인딩 포인트 0번에 연결 (셰이더의 binding=0 대신 수행)
+            this.gl.uniformBlockBinding(program, blockIndex, this.BINDING_POINT_SCENE);
+
+            // 2. 버퍼 생성
+            this.sceneUBO = this.gl.createBuffer();
+            this.gl.bindBuffer(this.gl.UNIFORM_BUFFER, this.sceneUBO);
+
+            // 3. 버퍼 크기 할당 (std140 규칙에 따라 넉넉하게 잡거나 정확하게 계산)
+            // 여기서는 float time (4바이트) 하나라고 가정하고, 넉넉히 16바이트(vec4 크기) 할당
+            // 동적으로 자주 바뀌므로 DYNAMIC_DRAW
+            this.gl.bufferData(this.gl.UNIFORM_BUFFER, 16, this.gl.DYNAMIC_DRAW);
+
+            // 4. 버퍼를 바인딩 포인트 0번에 바인딩 (Buffer Base)
+            this.gl.bindBufferBase(this.gl.UNIFORM_BUFFER, this.BINDING_POINT_SCENE, this.sceneUBO);
+            
+            this.gl.bindBuffer(this.gl.UNIFORM_BUFFER, null); // 설정 끝났으니 바인딩 해제
         }
     }
 

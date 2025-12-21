@@ -19,9 +19,9 @@ export const toolbox = {
             kind: 'category',
             name: '함수',
             categorystyle: 'func_category',
-            contents:[
+            contents: [
                 {
-                    kind:'block',
+                    kind: 'block',
                     type: 'main_function',
                 }
             ]
@@ -31,57 +31,23 @@ export const toolbox = {
             name: '변수',
             categorystyle: 'variable_category',
             contents: [
-                {
-                    kind: 'block',
-                    type: 'variable_declaration',
-                },
-                {
-                    kind: 'block',
-                    type: 'global_variable',
-                },
-                {
-                    kind: 'block',
-                    type: 'assignment',
-                },
-                {
-                    kind: 'block',
-                    type: 'uniform_block_definition',
-                },
-                //이것은 여기에 넣음
-                {
-                    kind: 'block',
-                    type: 'global_variable_getter',
-                    fields: { VAR_NAME: '전역변수 가져오기' },
-                },
-                {
-                    kind: 'block',
-                    type: 'variable_getter',
-                    fields: { VAR_NAME: '변수 가져오기' },
-                },
-                {
-                    kind: 'block',
-                    type: 'struct_definition',
-                },
-                {
-                    kind: 'block',
-                    type: 'struct_field',
-                },
-                {
-                    kind: 'block',
-                    type: 'preprocessor_define',
-                },
-                {
-                    kind: 'block',
-                    type: 'time_getter',
-                },
-                {
-                    kind: 'block',
-                    type: 'gl_fragcoord_getter',
-                },
-                {
-                    kind: 'block',
-                    type: 'out_color_getter',
-                }
+                { kind: 'block', type: 'variable_declaration' },
+                { kind: 'block', type: 'struct_variable_declaration' },
+                { kind: 'block', type: 'global_variable' },
+                { kind: 'block', type: 'assignment' },
+                // --- 구조체 및 UBO 관련 ---
+                { kind: 'block', type: 'struct_definition' },
+                { kind: 'block', type: 'uniform_block_definition' },
+                { kind: 'block', type: 'struct_field' },
+                { kind: 'block', type: 'struct_constructor' },
+                { kind: 'block', type: 'struct_member_access' },
+                // --- 기타 ---
+                { kind: 'block', type: 'global_variable_getter', fields: { VAR_NAME: '전역변수 가져오기' } },
+                { kind: 'block', type: 'variable_getter', fields: { VAR_NAME: '변수 가져오기' } },
+                { kind: 'block', type: 'preprocessor_define' },
+                { kind: 'block', type: 'time_getter' },
+                { kind: 'block', type: 'gl_fragcoord_getter' },
+                { kind: 'block', type: 'out_color_getter' }
             ],
         },
         {
@@ -104,7 +70,7 @@ export const toolbox = {
                 {
                     kind: 'block',
                     type: 'literal_uint',
-                
+
                 },
                 {
                     kind: 'block',
@@ -143,7 +109,7 @@ export const toolbox = {
                 {
                     kind: 'block',
                     type: 'bitwise_not',
-                
+
                 },
                 {
                     kind: 'block',

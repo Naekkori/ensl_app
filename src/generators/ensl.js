@@ -172,13 +172,6 @@ function function_definition(block, generator) {
     return JSON.stringify(func);
 }
 
-function ensl_structs(block, generator) {
-    // 이 함수는 struct_assignment (구조체 정의) 블록용입니다.
-    // 명세서 v0.2.0에서 이름이 struct_definition으로 변경되었으므로
-    // 아래 struct_definition 함수를 사용하시는 게 좋습니다.
-    // 호환성을 위해 남겨두거나 삭제하셔도 됩니다.
-    return "";
-}
 
 function vec2_const(block, generator) {
     let x = generator.valueToCode(block, 'X', 0) || DEFAULT_FLOAT_JSON;
@@ -297,15 +290,6 @@ function math_common3(block, generator) {
     };
     return [JSON.stringify(code), 0];
 }
-function struct_field(block, generator) {
-    const dataType = block.getFieldValue('DATA_TYPE');
-    const name = block.getFieldValue('NAME');
-    return {
-        precision: "Default",
-        data_type: dataType,
-        name: name
-    };
-}
 function time_getter(block, generator) {
     const code = {
         type: "Variable",
@@ -339,25 +323,6 @@ function vector_component_access(block, generator) {
         field: component
     };
     return [JSON.stringify(code), 0];
-}
-function struct_definition(block, generator) {
-    const name = block.getFieldValue('NAME');
-    const fields = [];
-    let currentBlock = block.getInputTargetBlock('MEMBERS');
-
-    while (currentBlock) {
-        if (currentBlock.type === 'struct_field') {
-            const fieldObj = struct_field(currentBlock, generator);
-            fields.push(fieldObj);
-        }
-        currentBlock = currentBlock.nextConnection && currentBlock.nextConnection.targetBlock();
-    }
-
-    const structDef = {
-        name: name,
-        fields: fields
-    };
-    return JSON.stringify(structDef);
 }
 function uniform_block_definition(block, generator) {
     const blockname = block.getFieldValue('BLOCK_NAME');
@@ -405,15 +370,15 @@ function bitwise_not(block, generator) {
 }
 
 function type_cast(block, generator) {
-    const targetType = block.getFieldValue('TARGET_TYPE');
-    let expr = generator.valueToCode(block, 'EXPR', 0) || DEFAULT_FLOAT_JSON;
+    const targetType = block.getFieldValue('CAST_TYPE'); // TARGET_TYPE -> CAST_TYPE
+    let expr = generator.valueToCode(block, 'VALUE', 0) || DEFAULT_FLOAT_JSON; // EXPR -> VALUE
 
     expr = stripParens(expr);
 
-    const expression = {
+    const expression = { 
         type: "TypeCast",
         target_type: targetType,
-        expression: JSON.parse(expr)
+        expr: JSON.parse(expr)
     };
     return [JSON.stringify(expression), 0];
 }
@@ -422,9 +387,113 @@ function preprocessor_define(block, generator) {
     const name = block.getFieldValue('NAME');
     let value = block.getFieldValue('VALUE');
 
-    const valueObj = (value && value.trim() !== "")? value : null;
+    // 값이 공백이면 null로 처리 (Rust의 Option<String> 대응)
+    if (!value || value.trim() === "") {
+        value = null;
+    }
 
-    return JSON.stringify(valueObj);
+    const defineObj = {
+        name: name,
+        value: value
+    };
+
+    return JSON.stringify(defineObj);
+}
+
+// 1. 구조체 생성자 제너레이터
+function struct_constructor(block, generator) {
+    const structName = block.getFieldValue('STRUCT_NAME');
+    const args = [];
+    
+    // 동적 인자 수집 (ARG0, ARG1, ...)
+    let i = 0;
+    while (block.getInput('ARG' + i)) {
+        let argCode = generator.valueToCode(block, 'ARG' + i, 0) || DEFAULT_FLOAT_JSON;
+        argCode = stripParens(argCode);
+        
+        // JSON 파싱 후 배열에 추가
+        args.push(JSON.parse(argCode));
+        i++;
+    }
+
+    // Rust AST: StructConst { struct_name: String, arguments: Vec<Expression> }
+    const code = {
+        type: "StructConst",
+        struct_name: structName,
+        arguments: args
+    };
+    return [JSON.stringify(code), 0];
+}
+
+// 2. 구조체 멤버 접근 제너레이터
+function struct_member_access(block, generator) {
+    let object = generator.valueToCode(block, 'OBJECT', 0) || DEFAULT_FLOAT_JSON;
+    const field = block.getFieldValue('FIELD'); // 예: "x" 또는 "color"
+
+    object = stripParens(object);
+
+    // Rust AST: MemberAccess { object: Box<Expression>, field: String }
+    const code = {
+        type: "MemberAccess",
+        object: JSON.parse(object),
+        field: field
+    };
+    return [JSON.stringify(code), 0];
+}
+function struct_field(block, generator) {
+    if (!block.getParent()) {
+        return "";
+    }
+    const dataType = block.getFieldValue('DATA_TYPE');
+    const name = block.getFieldValue('NAME');
+    
+    // 객체를 반환합니다 (JSON.stringify 하지 않음)
+    // 상위 블록(struct_definition)에서 배열에 담기 때문입니다.
+    return {
+        precision: "Default",
+        data_type: dataType,
+        name: name
+    };
+}
+function struct_definition(block, generator) {
+    const name = block.getFieldValue('NAME');
+    const fields = [];
+    
+    // 내부의 struct_field 블록들을 순회하며 수집
+    let currentBlock = block.getInputTargetBlock('MEMBERS');
+    while (currentBlock) {
+        if (currentBlock.type === 'struct_field') {
+            // struct_field 함수를 직접 호출하여 객체 반환받음
+            const fieldObj = struct_field(currentBlock, generator);
+            fields.push(fieldObj);
+        }
+        currentBlock = currentBlock.nextConnection && currentBlock.nextConnection.targetBlock();
+    }
+
+    const structDef = {
+        name: name,
+        fields: fields
+    };
+    return JSON.stringify(structDef);
+}
+
+function struct_variable_declaration(block, generator) {
+    const structType = block.getFieldValue('STRUCT_TYPE') || 'MyStruct';
+    const varName = block.getFieldValue('VAR_NAME') || 'myVar';
+    let initializer = generator.valueToCode(block, 'INITIALIZER', 0) || 'null';
+
+    if (initializer.startsWith('(') && initializer.endsWith(')')) {
+        initializer = initializer.substring(1, initializer.length - 1);
+    }
+
+    const statement = {
+        type: "VariableDeclaration",
+        data_type: { "Struct": structType }, 
+        name: varName,
+        initializer: (initializer !== 'null') ? JSON.parse(initializer) : null,
+    };
+    
+    return JSON.stringify(statement);
 }
 // --- EnslGenerator Class ---
 class EnslGenerator extends Blockly.Generator {
@@ -476,26 +545,39 @@ class EnslGenerator extends Blockly.Generator {
         };
 
         blocks.forEach(block => {
-            if (block.type === 'function_definition' || block.type === 'main_function') {
-                const code = this.blockToCode(block);
-                if (code) {
-                    shader.functions.push(JSON.parse(code));
-                }
-            } else if (block.type === 'global_variable') {
-                const code = this.blockToCode(block);
-                if (code) {
-                    shader.globals.push(JSON.parse(code));
-                }
-            } else if (block.type === 'struct_definition') {
-                const code = this.blockToCode(block);
-                if (code) {
-                    shader.structs.push(JSON.parse(code));
-                }
-            } else if (block.type === 'uniform_block_definition') {
-                const code = this.blockToCode(block);
-                if (code) {
-                    shader.uniform_blocks.push(JSON.parse(code));
-                }
+            const code = this.blockToCode(block);
+
+            if (!code) return;
+
+            let jsonBlock;
+            try {
+                jsonBlock = JSON.parse(code);
+            } catch (e) {
+                console.error("JSON Parse Error in block:", block.type, code);
+                return;
+            }
+
+            switch (block.type) {
+                case 'preprocessor_define':
+                    shader.defines.push(jsonBlock);
+                    break;
+
+                case 'uniform_block_definition':
+                    shader.uniform_blocks.push(jsonBlock);
+                    break;
+
+                case 'global_variable':
+                    shader.globals.push(jsonBlock);
+                    break;
+
+                case 'struct_definition':
+                    shader.structs.push(jsonBlock);
+                    break;
+
+                case 'main_function':
+                case 'function_definition':
+                    shader.functions.push(jsonBlock);
+                    break;
             }
         });
 
@@ -525,17 +607,19 @@ Object.assign(enslGenerator.forBlock, {
     'math_common2': math_common2,
     'math_common3': math_common3,
     'function_definition': function_definition,
-    'struct_definition': struct_definition,
-    'struct_field': struct_field,
     'time_getter': time_getter,
     'gl_fragcoord_getter': gl_fragcoord_getter,
     'out_color_getter': out_color_getter,
     'vector_component_access': vector_component_access,
-    'ensl_structs': ensl_structs,
     'uniform_block_definition': uniform_block_definition,
     'bitwise_not': bitwise_not,
     'type_cast': type_cast,
     'preprocessor_define': preprocessor_define,
+    'struct_constructor': struct_constructor,
+    'struct_member_access': struct_member_access,
+    'struct_field': struct_field,
+    'struct_definition': struct_definition,
+    'struct_variable_declaration': struct_variable_declaration,
 });
 
 export { enslGenerator };
