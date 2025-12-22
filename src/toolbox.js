@@ -130,6 +130,18 @@ export const toolbox = {
                     kind: 'block',
                     type: 'elseif_statement',
                 },
+                {
+                    kind: 'block',
+                    type: 'basic_repeat',
+                },
+                {
+                    kind: 'block',
+                    type: 'while_repeat',
+                },
+                {
+                    kind: 'block',
+                    type: 'do_while_repeat'
+                }
             ],
         },
         {

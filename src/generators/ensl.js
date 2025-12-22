@@ -375,7 +375,7 @@ function type_cast(block, generator) {
 
     expr = stripParens(expr);
 
-    const expression = { 
+    const expression = {
         type: "TypeCast",
         target_type: targetType,
         expr: JSON.parse(expr)
@@ -404,13 +404,13 @@ function preprocessor_define(block, generator) {
 function struct_constructor(block, generator) {
     const structName = block.getFieldValue('STRUCT_NAME');
     const args = [];
-    
+
     // 동적 인자 수집 (ARG0, ARG1, ...)
     let i = 0;
     while (block.getInput('ARG' + i)) {
         let argCode = generator.valueToCode(block, 'ARG' + i, 0) || DEFAULT_FLOAT_JSON;
         argCode = stripParens(argCode);
-        
+
         // JSON 파싱 후 배열에 추가
         args.push(JSON.parse(argCode));
         i++;
@@ -446,7 +446,7 @@ function struct_field(block, generator) {
     }
     const dataType = block.getFieldValue('DATA_TYPE');
     const name = block.getFieldValue('NAME');
-    
+
     // 객체를 반환합니다 (JSON.stringify 하지 않음)
     // 상위 블록(struct_definition)에서 배열에 담기 때문입니다.
     return {
@@ -458,7 +458,7 @@ function struct_field(block, generator) {
 function struct_definition(block, generator) {
     const name = block.getFieldValue('NAME');
     const fields = [];
-    
+
     // 내부의 struct_field 블록들을 순회하며 수집
     let currentBlock = block.getInputTargetBlock('MEMBERS');
     while (currentBlock) {
@@ -488,11 +488,11 @@ function struct_variable_declaration(block, generator) {
 
     const statement = {
         type: "VariableDeclaration",
-        data_type: { "Struct": structType }, 
+        data_type: { "Struct": structType },
         name: varName,
         initializer: (initializer !== 'null') ? JSON.parse(initializer) : null,
     };
-    
+
     return JSON.stringify(statement);
 }
 
@@ -507,7 +507,7 @@ function if_statement(block, generator) {
     conditionCode = stripParens(conditionCode);
     // statementToCode는 보통 "{...}, {...}," 형태의 문자열을 반환합니다.
     const thenCode = generator.statementToCode(block, 'THEN');
-    
+
     // 문자열을 자바스크립트 배열 객체로 변환해야 합니다.
     // 비어있으면 빈 배열 [] (문자열 '[]' 아님!)
     let ifBody = [];
@@ -522,19 +522,18 @@ function if_statement(block, generator) {
 
     // Else 본문 가져오기 (만약 else 입력이 있다면)
     // 현재는 없으므로 null (Rust의 Option::None 대응)
-    const elseBody = null; 
-    
+    const elseBody = null;
+
     const stmt = {
         type: "IfStatement",
-        condition: JSON.parse(conditionCode), 
+        condition: JSON.parse(conditionCode),
         if_body: ifBody,
         else_body: elseBody
     };
 
     return JSON.stringify(stmt);
 }
-function elseif_statement (block, generator)
-{
+function elseif_statement(block, generator) {
     const condition = generator.valueToCode(block, 'CONDITION', 0) || DEFAULT_FALSE_JSON;
     const thenCode = generator.statementToCode(block, 'THEN');
     const elseCode = generator.statementToCode(block, 'ELSE');
@@ -557,11 +556,98 @@ function elseif_statement (block, generator)
 
     const stmt = {
         type: "IfStatement",
-        condition: JSON.parse(condition), 
+        condition: JSON.parse(condition),
         if_body: thenBody,
         else_body: elseBody
     };
 
+    return JSON.stringify(stmt);
+}
+function basic_repeat(block, generator) {
+    const timesVal = block.getFieldValue('TIMES');
+    const timesInt = timesVal ? parseInt(timesVal) : 0;
+    const timesJson = {
+        type: "Literal",
+        Int: timesInt
+    };
+
+    const bodyCode = generator.statementToCode(block, 'DO');
+    let loopBody = [];
+    if (bodyCode) {
+        try {
+            loopBody = JSON.parse(`[${bodyCode}]`);
+        } catch (e) {
+            console.error("Repeat Body Parse Error", e);
+        }
+    }
+
+    const loopVarname = "ensl_rep_";
+    const uuid = self.crypto.randomUUID();
+    let uuid_start_with_four = uuid.slice(0, 4);
+    const stmt = {
+        type: "ForLoop",
+        initializer: {
+            type: "VariableDeclaration",
+            data_type: "Int",
+            name: loopVarname + uuid_start_with_four,
+            initializer: { type: "Literal", Int: 0 }
+        },
+        condition: {
+            type: "BinaryOperation",
+            op: "LessThan",
+            left: {
+                type: "Variable",
+                name: loopVarname + uuid_start_with_four
+            },
+            right: timesJson
+        },
+        update: {
+            type: "UnaryOperation",
+            op: "PreIncrement",
+            operand: {
+                type: "Variable",
+                name: loopVarname + uuid_start_with_four
+            }
+        },
+        body: loopBody
+    };
+    return JSON.stringify(stmt);
+}
+function while_repeat(block, generator) {
+    const condition = generator.valueToCode(block, 'CONDITION', 0) || DEFAULT_FALSE_JSON;
+    const bodyCode = generator.statementToCode(block, 'DO');
+    let loopBody = [];
+    if (bodyCode) {
+        try {
+            loopBody = JSON.parse(`[${bodyCode}]`);
+        } catch (error) {
+            console.error("Repeat Body Parse Error", error);
+        }
+    }
+    const stmt = {
+        type: "WhileLoop",
+        condition: JSON.parse(condition),
+        body: loopBody
+    };
+    return JSON.stringify(stmt);
+}
+function do_while_repeat(block, generator) {
+    const bodyCode = generator.statementToCode(block, 'DO');
+    let loopBody = [];
+    if (bodyCode) {
+        try {
+            loopBody = JSON.parse(`[${bodyCode}]`);
+        }catch(e){
+            console.error("Repeat Body Parse Error", e);
+        }
+    }
+    let condition = generator.valueToCode(block, 'CONDITION', 0) || DEFAULT_FALSE_JSON;
+    condition = stripParens(condition);
+    const stmt = {
+        type: "DoLoop",
+        body: loopBody,
+        condition: JSON.parse(condition),
+    };
     return JSON.stringify(stmt);
 }
 // --- EnslGenerator Class ---
@@ -695,8 +781,11 @@ Object.assign(enslGenerator.forBlock, {
     'struct_field': struct_field,
     'struct_definition': struct_definition,
     'struct_variable_declaration': struct_variable_declaration,
-    'if_statement':if_statement,
-    'elseif_statement': elseif_statement
+    'if_statement': if_statement,
+    'elseif_statement': elseif_statement,
+    'basic_repeat': basic_repeat,
+    'while_repeat': while_repeat,
+    'do_while_repeat': do_while_repeat,
 });
 
 export { enslGenerator };
