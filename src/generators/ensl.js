@@ -69,16 +69,33 @@ function variable_getter(block, generator) {
 function variable_declaration(block, generator) {
     const dataType = block.getFieldValue('DATA_TYPE');
     const name = block.getFieldValue('NAME');
-    let initializer = generator.valueToCode(block, 'INITIALIZER', 0) || 'null';
+    let initializerCode = generator.valueToCode(block, 'INITIALIZER', 0) || 'null';
 
-    initializer = stripParens(initializer);
+    initializerCode = stripParens(initializerCode);
+    let initializer = (initializerCode !== 'null') ? JSON.parse(initializerCode) : null;
 
-    // [수정] Wrapper 제거하고 type 필드 사용
+    // [추가된 로직] 벡터 타입인데 초기값이 숫자(Scalar)라면, 자동으로 생성자(Splatting)로 감싸기
+    if (initializer && (dataType.startsWith('Vec') || dataType.startsWith('Mat'))) {
+        // 초기값이 Literal Float/Int 인 경우 확인
+        if (initializer.type === 'Literal' && (initializer.Float !== undefined || initializer.Int !== undefined)) {
+            // 예: vec4 outcolor = 0.0; -> vec4 outcolor = vec4(0.0);
+            
+            // 데이터 타입 소문자로 변환 (Vec4 -> vec4)
+            const funcName = dataType.toLowerCase(); 
+            
+            initializer = {
+                type: "FunctionCall",
+                function_name: funcName,
+                arguments: [initializer]
+            };
+        }
+    }
+
     const statement = {
         type: "VariableDeclaration",
         data_type: dataType,
         name: name,
-        initializer: (initializer !== 'null') ? JSON.parse(initializer) : null,
+        initializer: initializer,
     };
     return JSON.stringify(statement);
 }
@@ -754,7 +771,17 @@ function custom_function_call_void(block, generator) {
     };
     return JSON.stringify(stmt);
 }
+function function_return(block, generator) {
+    let value = generator.valueToCode(block, 'VALUE', 0) || DEFAULT_FLOAT_JSON;
+    value = stripParens(value);
 
+    const stmt = {
+        type: "Return",
+        value: JSON.parse(value)
+    };
+    
+    return JSON.stringify(stmt);
+}
 function func_param_getter(block, generator) {
     const paramName = block.getFieldValue('PARAM_NAME');
     if (!paramName || paramName === 'NONE') return [DEFAULT_FLOAT_JSON, 0];
@@ -851,12 +878,18 @@ class EnslGenerator extends Blockly.Generator {
                     break;
 
                 case 'main_function':
-                case 'function_definition':
+                case 'custom_function_def':
                     shader.functions.push(jsonBlock);
                     break;
             }
         });
-
+        // GLSL은 함수가 사용되기 전에 정의되어야 하므로, 
+        // main 함수를 배열의 가장 마지막으로 보냅니다.
+        shader.functions.sort((a, b) => {
+            if (a.name === 'main') return 1; // a가 main이면 뒤로 보냄 (return > 0)
+            if (b.name === 'main') return -1; // b가 main이면 앞으로 보냄 (return < 0)
+            return 0;
+        });
         return JSON.stringify(shader, null, 2);
     }
 }
@@ -907,7 +940,8 @@ Object.assign(enslGenerator.forBlock, {
     'custom_function_def': custom_function_def,
     'custom_function_call': custom_function_call,
     'custom_function_call_void': custom_function_call_void,
-    'func_param_getter': func_param_getter
+    'func_param_getter': func_param_getter,
+    'function_return':function_return
 });
 
 export { enslGenerator };

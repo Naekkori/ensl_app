@@ -49,7 +49,7 @@ Blockly.Blocks['variable_getter'] = {
       let functionBlock = null;
       let parentBlock = currentBlock.getParent();
       while (parentBlock) {
-        if (parentBlock.type === 'main_function' || parentBlock.type === 'function_definition') {
+        if (parentBlock.type === 'main_function' || parentBlock.type === 'custom_function_def') {
           functionBlock = parentBlock;
           break;
         }

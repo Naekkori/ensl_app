@@ -1,6 +1,67 @@
 import * as Blockly from 'blockly/core';
 import {ENTRY_COLORS} from '../theme/entry_colors';
-
+const structConstructorMutator = {
+    mutationToDom: function() {
+        const container = Blockly.utils.xml.createElement('mutation');
+        container.setAttribute('items', this.itemCount_);
+        return container;
+    },
+    domToMutation: function(xmlElement) {
+        this.itemCount_ = parseInt(xmlElement.getAttribute('items'), 10);
+        this.updateShape_();
+    },
+    decompose: function(workspace) {
+        const containerBlock = workspace.newBlock('struct_mutator_container');
+        containerBlock.initSvg();
+        let connection = containerBlock.getNextBlock() ? 
+            containerBlock.getNextBlock().previousConnection : containerBlock.nextConnection;
+            
+        for (let i = 0; i < this.itemCount_; i++) {
+            const itemBlock = workspace.newBlock('struct_mutator_item');
+            itemBlock.initSvg();
+            connection.connect(itemBlock.previousConnection);
+            connection = itemBlock.nextConnection;
+        }
+        return containerBlock;
+    },
+    compose: function(containerBlock) {
+        let itemBlock = containerBlock.nextConnection.targetBlock();
+        const connections = [];
+        while (itemBlock) {
+            connections.push(itemBlock.valueConnection_);
+            itemBlock = itemBlock.nextConnection && itemBlock.nextConnection.targetBlock();
+        }
+        this.itemCount_ = connections.length;
+        this.updateShape_();
+        for (let i = 0; i < this.itemCount_; i++) {
+            if (connections[i]) {
+                this.getInput('ARG' + i).connection.connect(connections[i]);
+            }
+        }
+    },
+    updateShape_: function() {
+        // 기존 입력 제거
+        let i = 0;
+        while (this.getInput('ARG' + i)) {
+            this.removeInput('ARG' + i);
+            i++;
+        }
+        // 입력 재생성
+        for (i = 0; i < this.itemCount_; i++) {
+            const input = this.appendValueInput('ARG' + i);
+            if (i === 0) {
+                input.appendField("인자");
+            }
+        }
+    },
+    saveExtraState: function() {
+        return { 'itemCount': this.itemCount_ };
+    },
+    loadExtraState: function(state) {
+        this.itemCount_ = state['itemCount'];
+        this.updateShape_();
+    }
+};
 // 공통으로 사용할 데이터 타입 목록 (ES 3.0 대응)
 const DATA_TYPE_OPTIONS = [
     ["실수 (Float)", "Float"],
@@ -192,31 +253,6 @@ const structMemberAccess = {
     "helpUrl": ""
 };
 
-// 2. [JSON] 구조체 생성자 (Constructor) - 메인 블록
-const structConstructor = {
-    "type": "struct_constructor",
-    "message0": "%1 구조체 생성  이름 %2",
-    "args0": [
-        {
-            "type": "field_image",
-            "src": "images/variable_icon.svg",
-            "width": 24,
-            "height": 24,
-            "alt": "*"
-        },
-        {
-            "type": "field_input",
-            "name": "STRUCT_NAME",
-            "text": "MyStruct"
-        }
-    ],
-    "output": "Expression",
-    "colour": ENTRY_COLORS.VARIABLE,
-    "mutator": "struct_constructor_mutator", // 아래에서 등록할 Mutator 이름 연결
-    "tooltip": "톱니바퀴를 눌러 인자(Argument) 개수를 조절하세요.",
-    "helpUrl": ""
-};
-
 // 3. [JSON] 뮤테이터 팝업 내부용 블록들
 const structMutatorContainer = {
     "type": "struct_mutator_container",
@@ -379,7 +415,6 @@ export const blocks = Blockly.common.createBlockDefinitionsFromJsonArray([
     uniformBlockdefinition,
     timeGetter,
     structMemberAccess,
-    structConstructor,
     structMutatorContainer,
     structMutatorItem,
     structDefinition,
@@ -389,66 +424,19 @@ export const blocks = Blockly.common.createBlockDefinitionsFromJsonArray([
 // =========================================================
 // Mutator 로직 등록 (JSON으로는 구현 불가능한 부분)
 // =========================================================
-const structConstructorMutator = {
-    mutationToDom: function() {
-        const container = Blockly.utils.xml.createElement('mutation');
-        container.setAttribute('items', this.itemCount_);
-        return container;
-    },
-    domToMutation: function(xmlElement) {
-        this.itemCount_ = parseInt(xmlElement.getAttribute('items'), 10);
-        this.updateShape_();
-    },
-    decompose: function(workspace) {
-        const containerBlock = workspace.newBlock('struct_mutator_container');
-        containerBlock.initSvg();
-        let connection = containerBlock.getNextBlock() ? 
-            containerBlock.getNextBlock().previousConnection : containerBlock.nextConnection;
+Blockly.Blocks['struct_constructor'] = {
+    init: function() {
+        this.appendDummyInput()
+            .appendField(new Blockly.FieldImage("images/variable_icon.svg", 24, 24, "*"))
+            .appendField("구조체 생성")
+            .appendField(new Blockly.FieldTextInput("MyStruct"), "STRUCT_NAME");
             
-        for (let i = 0; i < this.itemCount_; i++) {
-            const itemBlock = workspace.newBlock('struct_mutator_item');
-            itemBlock.initSvg();
-            connection.connect(itemBlock.previousConnection);
-            connection = itemBlock.nextConnection;
-        }
-        return containerBlock;
-    },
-    compose: function(containerBlock) {
-        let itemBlock = containerBlock.nextConnection.targetBlock();
-        const connections = [];
-        while (itemBlock) {
-            connections.push(itemBlock.valueConnection_);
-            itemBlock = itemBlock.nextConnection && itemBlock.nextConnection.targetBlock();
-        }
-        this.itemCount_ = connections.length;
-        this.updateShape_();
-        for (let i = 0; i < this.itemCount_; i++) {
-            if (connections[i]) {
-                this.getInput('ARG' + i).connection.connect(connections[i]);
-            }
-        }
-    },
-    updateShape_: function() {
-        // 기존 입력 제거
-        let i = 0;
-        while (this.getInput('ARG' + i)) {
-            this.removeInput('ARG' + i);
-            i++;
-        }
-        // 입력 재생성
-        for (i = 0; i < this.itemCount_; i++) {
-            const input = this.appendValueInput('ARG' + i);
-            if (i === 0) {
-                input.appendField("인자");
-            }
-        }
-    },
-    saveExtraState: function() {
-        return { 'itemCount': this.itemCount_ };
-    },
-    loadExtraState: function(state) {
-        this.itemCount_ = state['itemCount'];
-        this.updateShape_();
+        this.setOutput(true, "Expression");
+        this.setColour(ENTRY_COLORS.VARIABLE);
+        this.setTooltip("톱니바퀴를 눌러 인자(Argument) 개수를 조절하세요.");
+        
+        this.mixin(structConstructorMutator);
+        this.setMutator(new Blockly.icons.MutatorIcon(['struct_mutator_item'], this));
     }
 };
 

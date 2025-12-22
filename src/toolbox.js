@@ -28,6 +28,10 @@ export const toolbox = {
                     kind: 'block',
                     type: 'custom_function_def',
                 },
+                { 
+                    kind: 'block', 
+                    type: 'function_return' 
+                },
                 {
                     kind: 'block',
                     type: 'func_param_getter',

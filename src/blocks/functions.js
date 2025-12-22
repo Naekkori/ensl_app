@@ -1,17 +1,65 @@
 import * as Blockly from "blockly/core";
-import {ENTRY_COLORS} from '../theme/entry_colors';
-
+import { ENTRY_COLORS } from '../theme/entry_colors';
+const functionCallMutator = {
+    itemCount_: 0,
+    mutationToDom: function () {
+        const container = Blockly.utils.xml.createElement('mutation');
+        container.setAttribute('items', this.itemCount_);
+        return container;
+    },
+    domToMutation: function (xmlElement) {
+        this.itemCount_ = parseInt(xmlElement.getAttribute('items'), 10);
+        this.updateShape_();
+    },
+    decompose: function (workspace) {
+        const containerBlock = workspace.newBlock('func_mutator_container');
+        containerBlock.initSvg();
+        let connection = containerBlock.nextConnection;
+        for (let i = 0; i < this.itemCount_; i++) {
+            const itemBlock = workspace.newBlock('func_arg_item');
+            itemBlock.initSvg();
+            connection.connect(itemBlock.previousConnection);
+            connection = itemBlock.nextConnection;
+        }
+        return containerBlock;
+    },
+    compose: function (containerBlock) {
+        let itemBlock = containerBlock.nextConnection.targetBlock();
+        const connections = [];
+        while (itemBlock) {
+            connections.push(itemBlock.valueConnection_);
+            itemBlock = itemBlock.nextConnection && itemBlock.nextConnection.targetBlock();
+        }
+        this.itemCount_ = connections.length;
+        this.updateShape_();
+        for (let i = 0; i < this.itemCount_; i++) {
+            if (connections[i]) {
+                this.getInput('ARG' + i).connection.connect(connections[i]);
+            }
+        }
+    },
+    updateShape_: function () {
+        for (let i = 0; this.getInput('ARG' + i); i++) {
+            this.removeInput('ARG' + i);
+        }
+        for (let i = 0; i < this.itemCount_; i++) {
+            this.appendValueInput('ARG' + i)
+                .setCheck("Expression")
+                .appendField("인자");
+        }
+    }
+};
 // 공통 데이터 타입 목록
 const DATA_TYPE_OPTIONS = [
     ["실수 (Float)", "Float"],
     ["정수 (Int)", "Int"],
-    ["양의 정수 (Uint)", "Uint"], 
-    ["참/거짓 (Bool)", "Bool"],   
+    ["양의 정수 (Uint)", "Uint"],
+    ["참/거짓 (Bool)", "Bool"],
     ["벡터2 (Vec2)", "Vec2"],
     ["벡터3 (Vec3)", "Vec3"],
     ["벡터4 (Vec4)", "Vec4"],
-    ["행렬2 (Mat2)", "Mat2"],     
-    ["행렬3 (Mat3)", "Mat3"],     
+    ["행렬2 (Mat2)", "Mat2"],
+    ["행렬3 (Mat3)", "Mat3"],
     ["행렬4 (Mat4)", "Mat4"],
     ["텍스쳐2D (Sampler2D)", "Sampler2D"],
     ["정수 텍스쳐 (ISampler2D)", "ISampler2D"],
@@ -27,18 +75,18 @@ const DATA_TYPE_OPTIONS = [
 const mainFunction = {
     "type": "main_function",
     "message0": "%1 셰이더 타입 %2 프로그램 이 시작할때\n%3",
-    "args0":[
+    "args0": [
         { "type": "field_image", "src": "images/start_icon.svg", "width": 24, "height": 24, "alt": "*" },
         {
             "type": "field_dropdown",
             "name": "SHADER_TYPE",
-            "options": [ ["프래그먼트 (Fragment)", "Fragment"], ["버텍스 (Vertex)", "Vertex"] ]
+            "options": [["프래그먼트 (Fragment)", "Fragment"], ["버텍스 (Vertex)", "Vertex"]]
         },
         { "type": "input_statement", "name": "BODY", "check": "Statement" }
     ],
     "colour": ENTRY_COLORS.START,
     "tooltip": "셰이더 프로그램의 진입점(main 함수)입니다.",
-    "helpUrl":""
+    "helpUrl": ""
 };
 
 const customFunctionDef = {
@@ -56,7 +104,22 @@ const customFunctionDef = {
     "tooltip": "새로운 사용자 정의 함수를 정의합니다.",
     "helpUrl": ""
 };
-
+const functionReturn = {
+    "type": "function_return",
+    "message0": "결과값 %1 반환하기",
+    "args0": [
+        {
+            "type": "input_value",
+            "name": "VALUE",
+            "check": "Expression" // 모든 타입 반환 가능
+        }
+    ],
+    "previousStatement": null, // 위쪽 연결 가능
+    // "nextStatement": null,  // Return 뒤에는 코드가 못 오므로 아래 연결은 막는 게 일반적
+    "colour": ENTRY_COLORS.FUNC,
+    "tooltip": "함수의 결과값을 반환하고 함수를 종료합니다.",
+    "helpUrl": ""
+};
 // 뮤테이터용 보조 블록들
 const funcMutatorContainer = {
     "type": "func_mutator_container",
@@ -67,7 +130,7 @@ const funcMutatorContainer = {
 };
 
 const funcParamItem = {
-    "type": "func_param_item", 
+    "type": "func_param_item",
     "message0": "매개변수 %1 이름 %2",
     "args0": [
         { "type": "field_dropdown", "name": "TYPE", "options": DATA_TYPE_OPTIONS },
@@ -80,13 +143,14 @@ const funcParamItem = {
 };
 
 const funcArgItem = {
-    "type": "func_arg_item", 
+    "type": "func_arg_item",
     "message0": "인자(값)",
     "previousStatement": null,
     "nextStatement": null,
     "colour": 290,
     "enableContextMenu": false
 };
+
 
 // [주의] 아래 3개 블록은 JavaScript로 직접 정의하므로 JSON 배열에서 뺍니다.
 // - customFunctionCall
@@ -99,7 +163,8 @@ export const blocks = Blockly.common.createBlockDefinitionsFromJsonArray([
     customFunctionDef,
     funcMutatorContainer,
     funcParamItem,
-    funcArgItem
+    funcArgItem,
+    functionReturn
 ]);
 
 // 3. 즉시 등록 (JSON 블록들)
@@ -160,7 +225,7 @@ function getParamOptions() {
 
 // 1. 함수 호출 (Expression)
 Blockly.Blocks['custom_function_call'] = {
-    init: function() {
+    init: function () {
         const dropdown = new Blockly.FieldDropdown(getFunctionOptions);
         this.appendDummyInput()
             .appendField(new Blockly.FieldImage("images/block_icon/func_icon.svg", 24, 24, "*"))
@@ -168,14 +233,16 @@ Blockly.Blocks['custom_function_call'] = {
             .appendField(dropdown, "NAME");
         this.setOutput(true, "Expression");
         this.setColour(ENTRY_COLORS.FUNC);
-        this.setMutator(new Blockly.icons.MutatorIcon(['func_arg_item'], this));
         this.setTooltip("정의된 함수를 선택하여 호출합니다.");
+
+        this.mixin(functionCallMutator);
+        this.setMutator(new Blockly.icons.MutatorIcon(['func_arg_item'], this));
     }
 };
 
 // 2. 함수 실행 (Statement)
 Blockly.Blocks['custom_function_call_void'] = {
-    init: function() {
+    init: function () {
         const dropdown = new Blockly.FieldDropdown(getFunctionOptions);
         this.appendDummyInput()
             .appendField(new Blockly.FieldImage("images/block_icon/func_icon.svg", 24, 24, "*"))
@@ -184,14 +251,16 @@ Blockly.Blocks['custom_function_call_void'] = {
         this.setPreviousStatement(true);
         this.setNextStatement(true);
         this.setColour(ENTRY_COLORS.FUNC);
-        this.setMutator(new Blockly.icons.MutatorIcon(['func_arg_item'], this));
         this.setTooltip("반환값이 없는 함수를 실행합니다.");
+
+        this.mixin(functionCallMutator);
+        this.setMutator(new Blockly.icons.MutatorIcon(['func_arg_item'], this));
     }
 };
 
 // 3. 매개변수 값 가져오기
 Blockly.Blocks['func_param_getter'] = {
-    init: function() {
+    init: function () {
         const dropdown = new Blockly.FieldDropdown(getParamOptions);
         this.appendDummyInput()
             .appendField("매개변수")
@@ -208,18 +277,18 @@ Blockly.Blocks['func_param_getter'] = {
 // 3. 뮤테이터 로직 (JSON과 JS 방식 모두 지원하도록 등록)
 // =========================================================
 const functionDefMutator = {
-    params_: [], 
-    mutationToDom: function() {
+    params_: [],
+    mutationToDom: function () {
         const container = Blockly.utils.xml.createElement('mutation');
         container.setAttribute('params', JSON.stringify(this.params_));
         return container;
     },
-    domToMutation: function(xmlElement) {
+    domToMutation: function (xmlElement) {
         const raw = xmlElement.getAttribute('params');
-        try { this.params_ = JSON.parse(raw) || []; } catch(e) { this.params_ = []; }
+        try { this.params_ = JSON.parse(raw) || []; } catch (e) { this.params_ = []; }
         this.updateShape_();
     },
-    decompose: function(workspace) {
+    decompose: function (workspace) {
         const containerBlock = workspace.newBlock('func_mutator_container');
         containerBlock.initSvg();
         let connection = containerBlock.nextConnection;
@@ -233,7 +302,7 @@ const functionDefMutator = {
         }
         return containerBlock;
     },
-    compose: function(containerBlock) {
+    compose: function (containerBlock) {
         let itemBlock = containerBlock.nextConnection.targetBlock();
         const newParams = [];
         while (itemBlock) {
@@ -246,9 +315,9 @@ const functionDefMutator = {
         this.params_ = newParams;
         this.updateShape_();
     },
-    updateShape_: function() {
+    updateShape_: function () {
         let i = 0;
-        while (this.getInput('PARAM_' + i)) { 
+        while (this.getInput('PARAM_' + i)) {
             this.removeInput('PARAM_' + i);
             i++;
         }
@@ -256,56 +325,6 @@ const functionDefMutator = {
             const param = this.params_[i];
             this.appendDummyInput('PARAM_' + i)
                 .appendField(`매개변수: ${param.type} ${param.name}`);
-        }
-    }
-};
-
-const functionCallMutator = {
-    itemCount_: 0,
-    mutationToDom: function() {
-        const container = Blockly.utils.xml.createElement('mutation');
-        container.setAttribute('items', this.itemCount_);
-        return container;
-    },
-    domToMutation: function(xmlElement) {
-        this.itemCount_ = parseInt(xmlElement.getAttribute('items'), 10);
-        this.updateShape_();
-    },
-    decompose: function(workspace) {
-        const containerBlock = workspace.newBlock('func_mutator_container');
-        containerBlock.initSvg();
-        let connection = containerBlock.nextConnection;
-        for (let i = 0; i < this.itemCount_; i++) {
-            const itemBlock = workspace.newBlock('func_arg_item');
-            itemBlock.initSvg();
-            connection.connect(itemBlock.previousConnection);
-            connection = itemBlock.nextConnection;
-        }
-        return containerBlock;
-    },
-    compose: function(containerBlock) {
-        let itemBlock = containerBlock.nextConnection.targetBlock();
-        const connections = [];
-        while (itemBlock) {
-            connections.push(itemBlock.valueConnection_);
-            itemBlock = itemBlock.nextConnection && itemBlock.nextConnection.targetBlock();
-        }
-        this.itemCount_ = connections.length;
-        this.updateShape_();
-        for (let i = 0; i < this.itemCount_; i++) {
-            if (connections[i]) {
-                this.getInput('ARG' + i).connection.connect(connections[i]);
-            }
-        }
-    },
-    updateShape_: function() {
-        for (let i = 0; this.getInput('ARG' + i); i++) {
-            this.removeInput('ARG' + i);
-        }
-        for (let i = 0; i < this.itemCount_; i++) {
-            this.appendValueInput('ARG' + i)
-                .setCheck("Expression")
-                .appendField("인자");
         }
     }
 };
