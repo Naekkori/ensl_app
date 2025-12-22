@@ -495,6 +495,75 @@ function struct_variable_declaration(block, generator) {
     
     return JSON.stringify(statement);
 }
+
+// 조건이 비었을 때 사용할 '거짓' 리터럴의 JSON 문자열
+const DEFAULT_FALSE_JSON = JSON.stringify({
+    type: "Literal",
+    Bool: false
+});
+
+function if_statement(block, generator) {
+    let conditionCode = generator.valueToCode(block, 'CONDITION', 0) || DEFAULT_FALSE_JSON;
+    conditionCode = stripParens(conditionCode);
+    // statementToCode는 보통 "{...}, {...}," 형태의 문자열을 반환합니다.
+    const thenCode = generator.statementToCode(block, 'THEN');
+    
+    // 문자열을 자바스크립트 배열 객체로 변환해야 합니다.
+    // 비어있으면 빈 배열 [] (문자열 '[]' 아님!)
+    let ifBody = [];
+    if (thenCode) {
+        try {
+            // 앞뒤로 대괄호를 붙여서 파싱
+            ifBody = JSON.parse(`[${thenCode}]`);
+        } catch (e) {
+            console.error("If Body Parse Error", e);
+        }
+    }
+
+    // Else 본문 가져오기 (만약 else 입력이 있다면)
+    // 현재는 없으므로 null (Rust의 Option::None 대응)
+    const elseBody = null; 
+    
+    const stmt = {
+        type: "IfStatement",
+        condition: JSON.parse(conditionCode), 
+        if_body: ifBody,
+        else_body: elseBody
+    };
+
+    return JSON.stringify(stmt);
+}
+function elseif_statement (block, generator)
+{
+    const condition = generator.valueToCode(block, 'CONDITION', 0) || DEFAULT_FALSE_JSON;
+    const thenCode = generator.statementToCode(block, 'THEN');
+    const elseCode = generator.statementToCode(block, 'ELSE');
+    let thenBody = [];
+    let elseBody = [];
+    if (thenCode) {
+        try {
+            thenBody = JSON.parse(`[${thenCode}]`);
+        } catch (e) {
+            console.error("If Body Parse Error", e);
+        }
+    }
+    if (elseCode) {
+        try {
+            elseBody = JSON.parse(`[${elseCode}]`);
+        } catch (e) {
+            console.error("Else Body Parse Error", e);
+        }
+    }
+
+    const stmt = {
+        type: "IfStatement",
+        condition: JSON.parse(condition), 
+        if_body: thenBody,
+        else_body: elseBody
+    };
+
+    return JSON.stringify(stmt);
+}
 // --- EnslGenerator Class ---
 class EnslGenerator extends Blockly.Generator {
     constructor() {
@@ -626,6 +695,8 @@ Object.assign(enslGenerator.forBlock, {
     'struct_field': struct_field,
     'struct_definition': struct_definition,
     'struct_variable_declaration': struct_variable_declaration,
+    'if_statement':if_statement,
+    'elseif_statement': elseif_statement
 });
 
 export { enslGenerator };

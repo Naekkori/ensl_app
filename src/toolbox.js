@@ -65,10 +65,6 @@ export const toolbox = {
                 },
                 {
                     kind: 'block',
-                    type: 'literal_bool',
-                },
-                {
-                    kind: 'block',
                     type: 'literal_uint',
 
                 },
@@ -121,5 +117,31 @@ export const toolbox = {
                 },
             ],
         },
+        {
+            kind: 'category',
+            name: '흐름',
+            categorystyle: 'flow_category',
+            contents: [
+                {
+                    kind: 'block',
+                    type: 'if_statement',
+                },
+                {
+                    kind: 'block',
+                    type: 'elseif_statement',
+                },
+            ],
+        },
+        {
+            kind: 'category',
+            name: '판단',
+            categorystyle: 'judge_category',
+            contents: [
+                {
+                    kind: 'block',
+                    type: 'literal_bool',
+                },
+            ]
+        }
     ],
 };

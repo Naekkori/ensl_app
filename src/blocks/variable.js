@@ -264,7 +264,7 @@ const structDefinition = {
 
 const structField = {
     "type": "struct_field",
-    "message0": "%1 멤버 추가 타입 %2 이름 %3",
+    "message0": "%1 멤버 추가 %2 %3",
     "args0": [
         {
             "type": "field_image",

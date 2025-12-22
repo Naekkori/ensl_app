@@ -40,17 +40,6 @@ const literalUint = {
   "tooltip": "부호없는 정수(Uint) 값입니다.",
   "helpUrl": ""
 };
-const literalBool = {
-  "type": "literal_bool",
-  "message0": "%1 (불리언)",
-  "args0": [
-    { "type": "field_dropdown", "name": "VALUE", "options": [["참", "True"], ["거짓", "False"]] }
-  ],
-  "output": "Expression",
-  "colour": ENTRY_COLORS.CALC,
-  "tooltip": "불리언(Bool) 값입니다.",
-  "helpUrl": ""
-};
 const binaryOperation = {
   "type": "binary_operation",
   "message0": "%1 %2 %3 %4",
@@ -440,7 +429,6 @@ const vector_component_access= {
 export const blocks = Blockly.common.createBlockDefinitionsFromJsonArray([
   literalFloat,
   literalInt,
-  literalBool,
   literalUint,
   binaryOperation,
   vec2Constrcutor,

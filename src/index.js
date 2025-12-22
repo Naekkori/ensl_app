@@ -3,6 +3,8 @@ import { blocks as functionBlocks } from './blocks/functions';
 import { blocks as variableBlocks } from './blocks/variable';
 import { blocks as calculateBlocks } from './blocks/calculate';
 import { blocks as builtinBlocks } from './blocks/builtins.js';
+import { blocks as flowBlocks   } from './blocks/flow.js';
+import { blocks as judgeBlocks  } from './blocks/judgements.js';
 import init, { generate_shader_from_json, output_info } from './extern/pkg/code_kagami.js';
 import { evaluateBlock, CANT_EVALUATE } from './evaluator.js';
 import { PopupMsg } from './extern/popup.js';
@@ -30,7 +32,8 @@ Blockly.common.defineBlocks(functionBlocks);
 Blockly.common.defineBlocks(variableBlocks);
 Blockly.common.defineBlocks(calculateBlocks);
 Blockly.common.defineBlocks(builtinBlocks);
-
+Blockly.common.defineBlocks(flowBlocks);
+Blockly.common.defineBlocks(judgeBlocks);
 hljs.registerLanguage('glsl', glsl);
 // Set up UI elements
 //const codeDiv = document.getElementById('generatedCode').firstChild; Unused
