@@ -23,6 +23,22 @@ export const toolbox = {
                 {
                     kind: 'block',
                     type: 'main_function',
+                },
+                {
+                    kind: 'block',
+                    type: 'custom_function_def',
+                },
+                {
+                    kind: 'block',
+                    type: 'func_param_getter',
+                },
+                {
+                    kind: 'block',
+                    type: 'custom_function_call',
+                },
+                {
+                    kind: 'block',
+                    type: 'custom_function_call_void',
                 }
             ]
         },

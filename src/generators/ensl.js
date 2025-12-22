@@ -634,7 +634,7 @@ function do_while_repeat(block, generator) {
     if (bodyCode) {
         try {
             loopBody = JSON.parse(`[${bodyCode}]`);
-        }catch(e){
+        } catch (e) {
             console.error("Repeat Body Parse Error", e);
         }
     }
@@ -683,6 +683,88 @@ function logic_operation(block, generator) {
     }
     return [JSON.stringify(expression), 0];
 };
+function custom_function_def(block, generator) {
+    const name = block.getFieldValue('NAME');
+    const returnType = block.getFieldValue('RETURN_TYPE');
+    
+    // params_ 복원
+    const paramsList = block.params_ || [];
+    // [["Type", "Name"], ...] 형태로 변환
+    const parameters = paramsList.map(p => [p.type, p.name]);
+
+    const bodyCode = generator.statementToCode(block, 'BODY');
+    let body = [];
+    if (bodyCode) {
+        try { body = JSON.parse(`[${bodyCode}]`); } catch (e) { }
+    }
+
+    const funcDef = {
+        name: name,
+        return_type: returnType,
+        parameters: parameters,
+        body: body
+    };
+
+    return JSON.stringify(funcDef);
+};
+
+function custom_function_call(block, generator) {
+    const name = block.getFieldValue('NAME');
+    if (!name || name === 'NONE') return [DEFAULT_FLOAT_JSON, 0];
+
+    const args = [];
+    let i = 0;
+    while (block.getInput('ARG' + i)) {
+        let argCode = generator.valueToCode(block, 'ARG' + i, 0) || DEFAULT_FLOAT_JSON;
+        argCode = stripParens(argCode);
+        args.push(JSON.parse(argCode));
+        i++;
+    }
+
+    const expr = {
+        type: "FunctionCall",
+        function_name: name,
+        arguments: args
+    };
+    return [JSON.stringify(expr), 0];
+};
+
+function custom_function_call_void(block, generator) {
+    const name = block.getFieldValue('NAME');
+    if (!name || name === 'NONE') return "";
+
+    const args = [];
+    let i = 0;
+    while (block.getInput('ARG' + i)) {
+        let argCode = generator.valueToCode(block, 'ARG' + i, 0) || DEFAULT_FLOAT_JSON;
+        argCode = stripParens(argCode);
+        args.push(JSON.parse(argCode));
+        i++;
+    }
+
+    const callExpr = {
+        type: "FunctionCall",
+        function_name: name,
+        arguments: args
+    };
+
+    const stmt = {
+        type: "ExpressionStatement",
+        expression: callExpr
+    };
+    return JSON.stringify(stmt);
+}
+
+function func_param_getter(block, generator) {
+    const paramName = block.getFieldValue('PARAM_NAME');
+    if (!paramName || paramName === 'NONE') return [DEFAULT_FLOAT_JSON, 0];
+
+    const expr = {
+        type: "Variable",
+        name: paramName
+    };
+    return [JSON.stringify(expr), 0];
+}
 // --- EnslGenerator Class ---
 class EnslGenerator extends Blockly.Generator {
     constructor() {
@@ -821,7 +903,11 @@ Object.assign(enslGenerator.forBlock, {
     'do_while_repeat': do_while_repeat,
     'logic_compare': logic_compare,
     'logic_negate': logic_negate,
-    'logic_operation': logic_operation
+    'logic_operation': logic_operation,
+    'custom_function_def': custom_function_def,
+    'custom_function_call': custom_function_call,
+    'custom_function_call_void': custom_function_call_void,
+    'func_param_getter': func_param_getter
 });
 
 export { enslGenerator };
