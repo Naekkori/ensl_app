@@ -242,6 +242,7 @@ code {
   flex: 1;
   height: 100%;
   min-width: 600px;
+  position: relative;
 }
 
 .disablebtn {
@@ -348,6 +349,61 @@ code {
 .blocklyTreeLabel {
   font-family: sans-serif;
   color: var(--secondary-text-color);
+}
+
+.blocklyZoom>g>.blocklyZoomRect {
+  fill: var(--secondary-bg-color);
+  stroke: var(--border-color-light);
+}
+
+.blocklyZoom>g:hover>.blocklyZoomRect {
+  fill: var(--hover-bg-color);
+}
+
+.dark-mode .blocklyZoom>g>image {
+  /* 다크모드에서 기본 아이콘이 어두워 안보이는 문제를 해결 */
+  filter: invert(1) brightness(0.9);
+}
+
+/* Custom Zoom Controls */
+#control_pane {
+  position: absolute;
+  /* 오른쪽 상단으로 이동 */
+  top: 20px;
+  right: 20px;
+  z-index: 100;
+  display: flex;
+  flex-direction: row;
+  align-items: center; /* 아이콘 세로 중앙 정렬 */
+  gap: 10px;
+  /* 캡슐 모양 스타일 */
+  background-color: var(--secondary-bg-color);
+  border: 1px solid var(--border-color-light);
+  padding: 8px 14px;
+  border-radius: 50px; /* 큰 값으로 캡슐 모양 만들기 */
+  box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+  transition: background-color 0.3s, border-color 0.3s, transform 0.3s;
+}
+
+#control_pane.flyout-open {
+    transform: translateX(calc(-1 * var(--flyout-width, 250px) - 20px)); /* 플라이아웃 너비 + 여백(20px) 만큼 왼쪽으로 이동 */
+}
+
+/* 다크모드에서 아이콘 색상 반전 (SVG 배경이 없을 때 유용) */
+.dark-mode #control_pane img {
+    filter: invert(1) brightness(0.8);
+}
+
+#control_pane img {
+  width: 28px;
+  height: 28px;
+  cursor: pointer;
+  opacity: 0.8;
+  transition: opacity 0.2s;
+}
+
+#control_pane img:hover {
+  opacity: 1;
 }
 
 .status-bar-item.error-item {

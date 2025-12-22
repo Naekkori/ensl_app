@@ -62,8 +62,76 @@ document.body.classList.toggle('dark-mode', initialThemeName === 'dark');
 const ws = Blockly.inject(blocklyDiv, {
     toolbox,
     renderer: 'zelos',
+    zoom:{
+        controls: false,
+        wheel: true,
+        startScale: 1.0,
+        maxScale: 3,
+        minScale: 0.3,
+        scaleSpeed: 1.2,
+    },
     theme: initialThemeObject,
 });
+
+// 커스텀 줌 컨트롤러 추가 (SVG 내부가 아닌 blocklyDiv 컨테이너에 추가해야 보입니다)
+if (blocklyDiv) {
+    // 컨트롤버튼
+    let btnZoomInImg = document.createElement("img");
+    btnZoomInImg.src = "images/btn_zoom_in.svg";
+    let btnZoomOutImg = document.createElement("img");
+    btnZoomOutImg.src = "images/btn_zoom_out.svg";
+    let btnZoomRestImg = document.createElement("img");
+    btnZoomRestImg.src = "images/btn_zoom_reset.svg";
+    //컨트롤러
+    const control_pane = document.createElement("div");
+    control_pane.id = "control_pane";
+    control_pane.appendChild(btnZoomOutImg);
+    control_pane.appendChild(btnZoomRestImg);
+    control_pane.appendChild(btnZoomInImg);
+    blocklyDiv.appendChild(control_pane);
+
+    // 줌 컨트롤 이벤트 리스너 추가 (버튼이 실제 동작하도록)
+    btnZoomInImg.addEventListener('click', () => ws.zoomCenter(1.2));
+    btnZoomOutImg.addEventListener('click', () => ws.zoomCenter(-0.8));
+    btnZoomRestImg.addEventListener('click', () => ws.setScale(ws.options.zoomOptions.startScale));
+}
+
+// 플라이아웃(쓰레기통 등)이 열릴 때 컨트롤 패널을 옆으로 이동시키는 로직
+const updateControlPane = (visible, flyout) => {
+    const controlPane = document.getElementById('control_pane');
+    if (controlPane) {
+        if (visible) {
+            // 플라이아웃 객체에서 너비를 가져와 CSS 변수로 설정
+            if (flyout && typeof flyout.getWidth === 'function') {
+                const width = flyout.getWidth();
+                controlPane.style.setProperty('--flyout-width', width + 'px');
+            }
+            controlPane.classList.add('flyout-open');
+        } else {
+            controlPane.classList.remove('flyout-open');
+        }
+    }
+};
+
+const patchFlyout = (flyoutInstance) => {
+    if (!flyoutInstance) return;
+    const originalSetVisible = flyoutInstance.setVisible;
+    flyoutInstance.setVisible = function(visible) {
+        originalSetVisible.call(this, visible);
+        updateControlPane(visible, this);
+    };
+
+    // reflow(크기 재계산)가 일어날 때도 너비를 업데이트해야 정확한 위치를 잡습니다.
+    const originalReflow = flyoutInstance.reflow;
+    flyoutInstance.reflow = function() {
+        originalReflow.call(this);
+        if (this.isVisible()) {
+            updateControlPane(true, this);
+        }
+    };
+};
+
+if (ws.trashcan && ws.trashcan.flyout) patchFlyout(ws.trashcan.flyout);
 
 // 워크스페이스가 생성된 후 토글 리스너 설정
 if (themeToggleBtn) {
@@ -135,26 +203,6 @@ function updateUndoRedoButtons() {
 ws.addChangeListener(updateUndoRedoButtons);
 
 updateUndoRedoButtons();
-var MOUSE_LEAVE = false;
-const svg = ws.getParentSvg();
-svg.addEventListener('mouseleave', () => {
-    MOUSE_LEAVE = true;
-})
-svg.addEventListener('mouseenter', () => {
-    MOUSE_LEAVE = false;
-})
-svg.addEventListener('wheel', (e) => {
-    if (MOUSE_LEAVE) return;
-    //워크스페이스 줌
-    e.preventDefault();
-    e.stopPropagation();
-
-    const zoomFactor = e.deltaY < 0 ? 1 : -1;
-    const clientX = e.clientX;
-    const clientY = e.clientY;
-    ws.zoom(clientX, clientY, zoomFactor);
-}, { passive: false });
-
 // --- Block Evaluation Tooltip Logic ---
 
 /**
