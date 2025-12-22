@@ -564,12 +564,9 @@ function elseif_statement(block, generator) {
     return JSON.stringify(stmt);
 }
 function basic_repeat(block, generator) {
-    const timesVal = block.getFieldValue('TIMES');
-    const timesInt = timesVal ? parseInt(timesVal) : 0;
-    const timesJson = {
-        type: "Literal",
-        Int: timesInt
-    };
+    let timesCode = generator.valueToCode(block, 'TIMES', 0) || JSON.stringify({ type: "Literal", Int: 0 });
+    timesCode = stripParens(timesCode);
+    const timesJson = JSON.parse(timesCode);
 
     const bodyCode = generator.statementToCode(block, 'DO');
     let loopBody = [];
@@ -650,6 +647,42 @@ function do_while_repeat(block, generator) {
     };
     return JSON.stringify(stmt);
 }
+function logic_compare(block, generator) {
+    const operator = block.getFieldValue('OP');
+    const left = generator.valueToCode(block, 'LEFT', 0) || 0;
+    const right = generator.valueToCode(block, 'RIGHT', 0) || 0;
+
+    const expression = {
+        type: "BinaryOperation",
+        op: operator,
+        left: JSON.parse(left),
+        right: JSON.parse(right)
+    }
+    return [JSON.stringify(expression), 0];
+};
+function logic_negate(block, generator) {
+    const operand = generator.valueToCode(block, 'BOOL', 0) || 0;
+
+    const expression = {
+        type: "UnaryOperation",
+        op: "Not",
+        operand: JSON.parse(operand)
+    }
+    return [JSON.stringify(expression), 0];
+};
+function logic_operation(block, generator) {
+    const operator = block.getFieldValue('OP');
+    const left = generator.valueToCode(block, 'LEFT', 0) || 0;
+    const right = generator.valueToCode(block, 'RIGHT', 0) || 0;
+
+    const expression = {
+        type: "BinaryOperation",
+        op: operator,
+        left: JSON.parse(left),
+        right: JSON.parse(right)
+    }
+    return [JSON.stringify(expression), 0];
+};
 // --- EnslGenerator Class ---
 class EnslGenerator extends Blockly.Generator {
     constructor() {
@@ -786,6 +819,9 @@ Object.assign(enslGenerator.forBlock, {
     'basic_repeat': basic_repeat,
     'while_repeat': while_repeat,
     'do_while_repeat': do_while_repeat,
+    'logic_compare': logic_compare,
+    'logic_negate': logic_negate,
+    'logic_operation': logic_operation
 });
 
 export { enslGenerator };

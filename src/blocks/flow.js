@@ -65,7 +65,7 @@ const ELSEIFStatement = {
 };
 const BasicRepeat = {
     "type": "basic_repeat",
-    "message0": "%1 %2번 반복하기\n%3",
+    "message0": "%1 %2 번 반복하기\n%3",
     "args0": [
         {
             "type": "field_image",
@@ -75,11 +75,9 @@ const BasicRepeat = {
             "alt": "*",
         },
         {
-            "type": "field_number",
+            "type": "input_value",
             "name": "TIMES",
-            "value": 0,
-            "min": 0,
-            "precision": 1
+            "check": "Integer"
         },
         {
             "type": "input_statement",

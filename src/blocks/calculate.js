@@ -24,7 +24,7 @@ const literalInt = {
   "args0": [
     { "type": "field_number", "name": "NUM", "value": 0, "precision": 1 }
   ],
-  "output": "Expression",
+  "output": ["Expression", "Integer"],
   "colour": ENTRY_COLORS.CALC,
   "tooltip": "정수(Int) 값입니다.",
   "helpUrl": ""
@@ -35,7 +35,7 @@ const literalUint = {
   "args0": [
     { "type": "field_number", "name": "NUM", "value": 0, "precision": 1 }
   ],
-  "output": "Expression",
+  "output": ["Expression", "Integer"],
   "colour": ENTRY_COLORS.CALC,
   "tooltip": "부호없는 정수(Uint) 값입니다.",
   "helpUrl": ""

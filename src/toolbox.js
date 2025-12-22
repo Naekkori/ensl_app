@@ -153,6 +153,18 @@ export const toolbox = {
                     kind: 'block',
                     type: 'literal_bool',
                 },
+                {
+                    kind: 'block',
+                    type: 'logic_compare',
+                },
+                {
+                    kind: 'block',
+                    type: 'logic_negate',
+                },
+                {
+                    kind: 'block',
+                    type: 'logic_operation',
+                },
             ]
         }
     ],
