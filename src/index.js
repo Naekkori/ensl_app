@@ -159,10 +159,21 @@ const renderObjectList = () => {
         span.textContent = obj.name;
         li.appendChild(span);
 
+        const objectActions = document.createElement('div');
+        objectActions.className = 'object-actions';
+
+        const visibilityBtn = document.createElement('button');
+        visibilityBtn.className = 'toggle-visibility-btn';
+        visibilityBtn.dataset.id = obj.id;
+        visibilityBtn.textContent = obj.visible ? 'Visible' : 'Hidden';
+        objectActions.appendChild(visibilityBtn);
+
         const menuIcon = document.createElement('div');
         menuIcon.className = 'more-icon';
         menuIcon.innerHTML = moreVertIconSvg;
-        li.appendChild(menuIcon);
+        objectActions.appendChild(menuIcon);
+
+        li.appendChild(objectActions);
 
         if (obj.id === projectState.activeObjectId) {
             li.classList.add('active');
@@ -281,6 +292,19 @@ if (objectListEl) {
         const target = e.target;
         const li = target.closest('li');
         if (!li) return;
+
+        // 가시성 토글 버튼 클릭 처리
+        if (target.classList.contains('toggle-visibility-btn')) {
+            const objectId = target.dataset.id;
+            const obj = projectState.objects.find(o => o.id === objectId);
+            if (obj) {
+                obj.visible = !obj.visible; // visible 속성 토글
+                nijiApp.setObjectVisibility(objectId, obj.visible); // Nijiiro 앱에 가시성 변경 알림
+                saveProject(); // 변경 사항 저장
+                renderObjectList(); // UI 업데이트
+            }
+            return; // 버튼 클릭 이벤트 처리 후 종료
+        }
 
         // '더보기' 아이콘 클릭 시 메뉴 표시
         if (target.closest('.more-icon')) {
@@ -457,21 +481,54 @@ style.innerHTML = `
     .object-list li { 
         position: relative; 
         cursor: grab;
+        display: flex; /* 자식 요소들을 가로로 배열 */
+        align-items: center; /* 세로 중앙 정렬 */
+        padding-right: 5px; /* more-icon이 겹치지 않도록 여백 추가 */
     }
-    .object-list li span { pointer-events: none; } /* span이 drag이벤트 방해하지 않도록 */
+    .object-list li span {
+        flex-grow: 1; /* 이름이 가능한 많은 공간을 차지하도록 */
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .object-actions {
+        display: flex;
+        align-items: center;
+        gap: 5px; /* 버튼과 아이콘 사이 간격 */
+    }
+    .toggle-visibility-btn {
+        background: #f0f0f0;
+        border: 1px solid #ccc;
+        padding: 4px 8px;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 12px;
+        white-space: nowrap; /* 텍스트가 줄바꿈되지 않도록 */
+    }
+    .toggle-visibility-btn:hover {
+        background: #e0e0e0;
+    }
+    body.dark-mode .toggle-visibility-btn {
+        background: #444;
+        border-color: #666;
+        color: #eee;
+    }
+    body.dark-mode .toggle-visibility-btn:hover {
+        background: #555;
+    }
     .object-list .more-icon {
-        position: absolute;
-        right: 5px;
-        top: 50%;
-        transform: translateY(-50%);
+        position: static; /* absolute 대신 static */
+        transform: none; /* 변환 제거 */
+        /* display: none; */ /* 이 부분을 제거합니다 */
+        display: block; /* 항상 보이도록 설정 */
         width: 24px;
         height: 24px;
         cursor: pointer;
-        display: none;
         border-radius: 4px;
+        flex-shrink: 0; /* 공간을 줄이지 않도록 */
     }
     .object-list li:hover .more-icon, .object-list li.active .more-icon {
-        display: block;
+        /* display: block; */ /* 이 부분을 제거합니다 */
     }
     .more-icon:hover { background-color: rgba(0,0,0,0.1); }
     .more-icon svg { 

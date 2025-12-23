@@ -224,6 +224,9 @@ export default class Nijiiro {
         });
 
         sortedObjects.forEach(obj => {
+            // 오브젝트가 보이지 않으면 렌더링 건너뛰기
+            if (obj.visible === false) return; // Added this line
+
             if (!obj.program) return;
 
             this.gl.useProgram(obj.program);
@@ -706,6 +709,13 @@ void main() {
             this.showError("렌더링 가능한 오브젝트 생성 실패.");
         }
         // TODO: This should probably also trigger a scene sort/re-render logic
+    }
+
+    setObjectVisibility(objectId, visible) {
+        const obj = this.renderableObjects.find(o => o.id === objectId);
+        if (obj) {
+            obj.visible = visible;
+        }
     }
     
     // UBO 설정 함수 - now takes the object to store UBO on it
