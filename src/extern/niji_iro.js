@@ -510,6 +510,14 @@ export default class Nijiiro {
             framebuffer: null, // For framebuffer objects
             framebufferTexture: null, // For framebuffer objects
             visible: true, // Added this line
+            // 2D 스프라이트 전용 속성 추가 (기본값)
+            x: 0,
+            y: 0,
+            width: 100, // 기본 크기
+            height: 100, // 기본 크기
+            scaleX: 1,
+            scaleY: 1,
+            rotation: 0, // 회전 각도 (라디안)
         };
         
         let vertexShaderSource;
@@ -599,7 +607,9 @@ void main() {
                 obj.vbo = spriteQuadData.vbo;
                 obj.texCoordVbo = spriteQuadData.texCoordVbo;
                 obj.vertexCount = 4; // Quad has 4 vertices
-                // TODO: Load default sprite texture
+
+                // 2D 스프라이트의 초기 MVP 매트릭스 계산
+                this._updateSpriteMvpMatrix(obj); // Added this line
                 break;
             default:
                 this.showError(`알 수 없는 오브젝트 유형: ${objectType}`);
@@ -784,6 +794,38 @@ void main() {
 
     _isPowerOf2(value) {
         return (value & (value - 1)) === 0;
+    }
+
+    // 2D 스프라이트의 MVP 매트릭스를 계산하고 업데이트하는 헬퍼 함수
+    _updateSpriteMvpMatrix(obj) {
+        if (!this.gl || obj.type !== '2d_sprite') return;
+
+        // 뷰포트 크기를 얻습니다.
+        const viewportWidth = this.canvas.width;
+        const viewportHeight = this.canvas.height;
+
+        // 투영 행렬 (정사영 투영)
+        // 화면 좌표계 (0,0이 왼쪽 위, width,height가 오른쪽 아래)를 GL 좌표계로 변환
+        const projectionMatrix = mat4.create();
+        // NDC (-1 to 1)로 매핑되도록 투영 행렬을 설정합니다.
+        // 여기서는 직접 화면 픽셀 좌표를 사용하므로, 0,0이 왼쪽 위, width,height가 오른쪽 아래가 됩니다.
+        mat4.ortho(projectionMatrix, 0, viewportWidth, viewportHeight, 0, -1, 1);
+
+        // 모델 행렬 (이동, 스케일, 회전)
+        const modelMatrix = mat4.create();
+        mat4.identity(modelMatrix);
+
+        // 중심을 기준으로 회전하고, 크기를 조절한 후, 최종 위치로 이동합니다.
+        // 1. 오브젝트의 중심점 (obj.x + obj.width/2, obj.y + obj.height/2)으로 이동
+        mat4.translate(modelMatrix, modelMatrix, vec3.fromValues(obj.x + obj.width / 2, obj.y + obj.height / 2, 0));
+        // 2. 회전
+        mat4.rotateZ(modelMatrix, modelMatrix, obj.rotation);
+        // 3. 스케일 (스프라이트 크기에 맞게)
+        // 기본 쿼드는 -1에서 1까지의 범위이므로, obj.width / 2, obj.height / 2를 곱해야 합니다.
+        mat4.scale(modelMatrix, modelMatrix, vec3.fromValues(obj.width * obj.scaleX / 2, obj.height * obj.scaleY / 2, 1));
+        
+        // 투영 * 모델 행렬 (View 행렬은 2D에서 보통 항등 행렬을 사용하거나 Projection에 통합)
+        mat4.multiply(obj.mvpMatrix, projectionMatrix, modelMatrix);
     }
     
     // UBO 설정 함수 - now takes the object to store UBO on it
