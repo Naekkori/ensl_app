@@ -459,6 +459,7 @@ const addObject = async () => {
     }
 
     switchObject(newId);
+    runCode(); // 이 부분을 추가합니다.
 };
 
 const renameObject = async (objectId) => {
