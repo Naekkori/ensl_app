@@ -71,9 +71,47 @@ const ws = Blockly.inject(blocklyDiv, {
 // =========================================================
 // 3. 새 프로젝트 데이터 관리 로직
 // =========================================================
-const getInitialWorkspace = (type) => {
-    // 1. 하얀색 사각형 템플릿
+// =========================================================
+// 3. 새 프로젝트 데이터 관리 로직
+// =========================================================
+const getInitialWorkspace = (type, creationType = 'empty') => {
+    
+    // 2D 스프라이트인 경우 처리
     if (type === OBJECT_TYPE_2D_SPRITE) {
+        // 1. 이미지 불러오기인 경우 (더 구체적인 조건을 먼저 체크)
+        if (creationType === 'user_image') {
+            return {
+                "blocks": {
+                    "languageVersion": 0,
+                    "blocks": [
+                        { "type": "global_variable", "x": 10, "y": 10, "fields": { "QUALIFIER": "Out", "DATA_TYPE": "Vec4", "NAME": "_k_out_color" } },
+                        { "type": "global_variable", "x": 10, "y": 80, "fields": { "QUALIFIER": "Uniform", "DATA_TYPE": "Sampler2D", "NAME": "u_textureSampler" } },
+                        { "type": "global_variable", "x": 10, "y": 150, "fields": { "QUALIFIER": "In", "DATA_TYPE": "Vec2", "NAME": "v_texCoord" } },
+                        {
+                            "type": "main_function", "x": 10, "y": 220,
+                            "fields": { "SHADER_TYPE": "Fragment" },
+                            "inputs": {
+                                "BODY": {
+                                    "block": {
+                                        "type": "glsl_set_fragcolor_texture",
+                                        "inputs": {
+                                            "TEXTURE_SAMPLER": {
+                                                "block": {
+                                                    "type": "glsl_texture_sampler_2d",
+                                                    "fields": { "SAMPLER_NAME": "u_textureSampler", "TEX_COORD": "v_texCoord" }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    ]
+                }
+            };
+        } 
+        
+        // 2. 하얀색 사각형 또는 기타 2D 스프라이트 기본값
         return {
             "blocks": {
                 "languageVersion": 0,
@@ -109,40 +147,7 @@ const getInitialWorkspace = (type) => {
         };
     }
 
-    // 2. 이미지 불러오기 템플릿
-    if (type === OBJECT_TYPE_2D_SPRITE) {
-        return {
-            "blocks": {
-                "languageVersion": 0,
-                "blocks": [
-                    { "type": "global_variable", "x": 10, "y": 10, "fields": { "QUALIFIER": "Out", "DATA_TYPE": "Vec4", "NAME": "_k_out_color" } },
-                    { "type": "global_variable", "x": 10, "y": 80, "fields": { "QUALIFIER": "Uniform", "DATA_TYPE": "Sampler2D", "NAME": "u_textureSampler" } },
-                    { "type": "global_variable", "x": 10, "y": 150, "fields": { "QUALIFIER": "In", "DATA_TYPE": "Vec2", "NAME": "v_texCoord" } },
-                    {
-                        "type": "main_function", "x": 10, "y": 220,
-                        "fields": { "SHADER_TYPE": "Fragment" },
-                        "inputs": {
-                            "BODY": {
-                                "block": {
-                                    "type": "glsl_set_fragcolor_texture",
-                                    "inputs": {
-                                        "TEXTURE_SAMPLER": {
-                                            "block": {
-                                                "type": "glsl_texture_sampler_2d",
-                                                "fields": { "SAMPLER_NAME": "u_textureSampler", "TEX_COORD": "v_texCoord" }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                ]
-            }
-        };
-    }
-
-    // 기본값: 빈 메인 함수
+    // 3. 기본값: 빈 메인 함수 (Fragment Shader 등)
     return {
         "blocks": { "languageVersion": 0, "blocks": [{ "type": "main_function", "x": 10, "y": 10, "fields": { "SHADER_TYPE": "Fragment" } }] }
     };
@@ -410,7 +415,7 @@ const addObject = async () => {
     const objectType = await showObjectTypeSelectionPopup();
     if (!objectType) return; // User cancelled type selection
 
-    let spriteCreationType = null;
+    let spriteCreationType = 'empty';
     if (objectType === OBJECT_TYPE_2D_SPRITE) {
         spriteCreationType = await spaMenuView("스프라이트 생성 방식 선택", [
             { text: "하얀색 100x100 사각형 생성", value: "white_square" },
@@ -425,8 +430,10 @@ const addObject = async () => {
 
     const newId = `obj_${new Date().getTime()}`;
     projectState.objects.push({ id: newId, name: name, type: objectType, visible: true }); // Add visible property
-    projectState.workspaces[newId] = getInitialWorkspace(objectType);
-
+    projectState.workspaces[newId] = getInitialWorkspace(objectType,spriteCreationType);
+    
+    switchObject(newId);
+    runCode();
     // spriteCreationType에 따른 추가 로직
     if (objectType === OBJECT_TYPE_2D_SPRITE) {
         if (spriteCreationType === "white_square") {
@@ -452,9 +459,6 @@ const addObject = async () => {
             }
         }
     }
-
-    switchObject(newId);
-    runCode(); // 이 부분을 추가합니다.
 };
 
 const renameObject = async (objectId) => {
