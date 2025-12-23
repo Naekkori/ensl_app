@@ -178,68 +178,35 @@ async function showInputPopup(title, defaultValue = '') {
     }
     return null;
 }
-async function spaMenuView(menuTitle, menus = []) {
-    return new Promise((resolve) => {
-        const content = document.createElement('div');
-        const btnHbox = document.createElement('div');
-        btnHbox.style.display = 'flex';
-        btnHbox.style.flexDirection = 'column'; // 버튼들을 세로로 나열
-        btnHbox.style.gap = '10px'; // 버튼 사이 간격
-        btnHbox.style.padding = '10px'; // 내부 여백
-        btnHbox.style.maxHeight = '300px'; // 최대 높이 설정 (조절 가능)
-        btnHbox.style.overflowY = 'auto'; // 내용이 넘칠 경우 스크롤바 생성
+async function spaMenuView(menuTitle, menus = []) { // async 함수로 유지
+    const content = document.createElement('div');
+    
+    // 이전에 btnHbox를 만들고 버튼을 추가하는 로직은 PopupMsg의 buttons 옵션으로 대체됩니다.
+    // 따라서 btnHbox와 관련된 코드를 제거합니다.
 
-        const titleEl = document.createElement('h3'); // 변수명 충돌 방지: menuTitle 대신 titleEl
-        titleEl.style = "text-align:center;";
-        titleEl.textContent = menuTitle;
-        content.appendChild(titleEl); // 수정: titleEl을 추가
-        content.appendChild(btnHbox);
+    const titleEl = document.createElement('h3');
+    titleEl.style = "text-align:center;";
+    titleEl.textContent = menuTitle;
+    content.appendChild(titleEl); // content에 제목만 추가합니다.
 
-        // PopupMsg 인스턴스를 미리 생성하여 버튼 클릭 시 접근할 수 있도록 합니다.
-        // 이 팝업은 자체적인 '확인', '취소' 버튼 없이 content만 보여줄 예정이므로 buttons 옵션을 비웁니다.
-        const dialog = new PopupMsg(menuTitle, content, {
-            buttons: [], // PopupMsg가 자체 버튼을 만들지 않도록
-            showCloseButton: true,
-            closeOnOverlayClick: false,
-        });
+    // PopupMsg에 전달할 버튼 옵션을 구성
+    // 각 메뉴 항목을 PopupMsg의 버튼으로 변환합니다.
+    const popupButtons = menus.map(menu => ({
+        text: menu.text,
+        value: menu.value,
+        isPrimary: menu.isPrimary || false,
+        onClick: menu.onClick // PopupMsg가 onClick을 처리하는 경우
+    }));
 
-        // 팝업이 닫힐 때 Promise를 resolve(null) 하도록 추가 (사용자가 닫기 버튼을 누르거나 오버레이 클릭 시)
-        // PopupMsg에 isResolvedByButton 플래그를 추가하여 버튼 클릭 여부를 추적합니다.
-        dialog.isResolvedByButton = false;
-        dialog.show().then(result => {
-            if (!dialog.isResolvedByButton) { // 버튼 클릭이 아닌 다른 방식으로 닫힌 경우
-                resolve(null);
-            }
-        });
+    const dialog = new PopupMsg(menuTitle, content, {
+        buttons: popupButtons, // PopupMsg의 buttons 옵션 사용
+        showCloseButton: true,
+        closeOnOverlayClick: false,
+    });
 
-        menus.forEach((menu) => {
-            const btn = document.createElement('button'); // div 대신 button 태그 사용 권장
-            btn.className = "menu-big-btn";
-            btn.textContent = menu.text;
-            btn.style.padding = '10px 20px';
-            btn.style.fontSize = '1.2em';
-            btn.style.cursor = 'pointer';
-            btn.style.border = '1px solid #ccc';
-            btn.style.borderRadius = '5px';
-            btn.style.backgroundColor = '#f0f0f0';
-            btn.style.color = '#333';
-
-            // 버튼 클릭 이벤트 리스너: Promise를 resolve합니다.
-            btn.addEventListener('click', () => {
-                // 이벤트를 resolve하기 전에 원래 menu.onClick 함수가 있다면 호출합니다.
-                if (menu.onClick) {
-                    menu.onClick(menu.value);
-                }
-                dialog.close(menu.value); // 팝업을 닫고 Promise를 resolve합니다.
-            });
-            btnHbox.appendChild(btn);
-        });
-
-        // 팝업 표시
-        dialog.show(); // dialog.show()의 then 체인은 spaMenuView의 Promise 로직과 충돌하므로, 여기서는 단순히 팝업을 표시만 합니다.
-        // 팝업이 닫힐 때 resolve(null)을 처리하는 로직은 PopupMsg의 close() 메서드에 맡깁니다.
-    }); // new Promise 끝
-} // spaMenuView 함수의 끝
+    const result = await dialog.show(); // PopupMsg의 Promise 결과를 await 합니다.
+    return result; // 결과값을 반환합니다.
+}
 
 // IndexedDB 관련 상수 및 헬퍼 함수
 const DB_NAME = 'EnslImageDB';
