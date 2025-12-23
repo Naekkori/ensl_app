@@ -71,42 +71,55 @@ const ws = Blockly.inject(blocklyDiv, {
 // =========================================================
 // 3. 새 프로젝트 데이터 관리 로직
 // =========================================================
-const getInitialWorkspace = (type = OBJECT_TYPE_FRAGMENT_SHADER) => {
-    let workspaceConfig = {
-        "blocks": {
-            "languageVersion": 0,
-            "blocks": [{
-                "type": "main_function", "id": "initial", "x": 0, "y": 0,
-                "fields": { "SHADER_TYPE": "Fragment" },
-                "inputs": { "BODY": {} }
-            }]
-        }
-    };
-
+const getInitialWorkspace = (type) => {
+    // 1. 하얀색 사각형 템플릿
     if (type === OBJECT_TYPE_2D_SPRITE) {
-        // 2D 스프라이트용 기본 셰이더 (텍스처를 샘플링)
-        workspaceConfig = {
+        return {
             "blocks": {
                 "languageVersion": 0,
                 "blocks": [
                     {
-                        "type": "global_variable",
-                        "x": 10, "y": 10,
-                        "fields": { "QUALIFIER": "Out", "PRECISION": "Default", "DATA_TYPE": "Vec4", "NAME": "_k_out_color" }
+                        "type": "global_variable", "x": 10, "y": 10,
+                        "fields": { "QUALIFIER": "Out", "DATA_TYPE": "Vec4", "NAME": "_k_out_color" }
                     },
                     {
-                        "type": "global_variable",
-                        "x": 10, "y": 90,
-                        "fields": { "QUALIFIER": "Uniform", "PRECISION": "Default", "DATA_TYPE": "Sampler2D", "NAME": "u_textureSampler" }
-                    },
+                        "type": "main_function", "x": 10, "y": 90,
+                        "fields": { "SHADER_TYPE": "Fragment" },
+                        "inputs": {
+                            "BODY": {
+                                "block": {
+                                    "type": "assignment",
+                                    "inputs": {
+                                        "TARGET": { "block": { "type": "variable_getter", "fields": { "VAR_NAME": "_k_out_color" } } },
+                                        "VALUE": { "block": { "type": "vec4_constructor", 
+                                            "inputs": { 
+                                                "X": { "block": { "type": "literal_float", "fields": { "NUM": "1" } } },
+                                                "Y": { "block": { "type": "literal_float", "fields": { "NUM": "1" } } },
+                                                "Z": { "block": { "type": "literal_float", "fields": { "NUM": "1" } } },
+                                                "W": { "block": { "type": "literal_float", "fields": { "NUM": "1" } } }
+                                            }
+                                        } }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                ]
+            }
+        };
+    }
+
+    // 2. 이미지 불러오기 템플릿
+    if (type === OBJECT_TYPE_2D_SPRITE) {
+        return {
+            "blocks": {
+                "languageVersion": 0,
+                "blocks": [
+                    { "type": "global_variable", "x": 10, "y": 10, "fields": { "QUALIFIER": "Out", "DATA_TYPE": "Vec4", "NAME": "_k_out_color" } },
+                    { "type": "global_variable", "x": 10, "y": 80, "fields": { "QUALIFIER": "Uniform", "DATA_TYPE": "Sampler2D", "NAME": "u_textureSampler" } },
+                    { "type": "global_variable", "x": 10, "y": 150, "fields": { "QUALIFIER": "In", "DATA_TYPE": "Vec2", "NAME": "v_texCoord" } },
                     {
-                        "type": "global_variable",
-                        "x": 10, "y": 170,
-                        "fields": { "QUALIFIER": "In", "PRECISION": "Default", "DATA_TYPE": "Vec2", "NAME": "v_texCoord" }
-                    },
-                    {
-                        "type": "main_function",
-                        "x": 10, "y": 250,
+                        "type": "main_function", "x": 10, "y": 220,
                         "fields": { "SHADER_TYPE": "Fragment" },
                         "inputs": {
                             "BODY": {
@@ -128,7 +141,11 @@ const getInitialWorkspace = (type = OBJECT_TYPE_FRAGMENT_SHADER) => {
             }
         };
     }
-    return workspaceConfig;
+
+    // 기본값: 빈 메인 함수
+    return {
+        "blocks": { "languageVersion": 0, "blocks": [{ "type": "main_function", "x": 10, "y": 10, "fields": { "SHADER_TYPE": "Fragment" } }] }
+    };
 };
 
 const getDefaultProject = () => ({

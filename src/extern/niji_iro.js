@@ -185,7 +185,7 @@ export default class Nijiiro {
             SYSTEM_METRICS.GPUVENDOR = this.gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL);
             this.gpuDisplayElement.textContent = `GPU: ${SYSTEM_METRICS.GPUVENDOR}`;
         }
-        
+
         // Setup a default camera
         this.camera = {
             position: vec3.fromValues(0, 0, 3), // Initial camera position
@@ -197,7 +197,7 @@ export default class Nijiiro {
             viewMatrix: mat4.create(),
             projectionMatrix: mat4.create(),
             viewProjectionMatrix: mat4.create(),
-            update: function(aspectRatio) {
+            update: function (aspectRatio) {
                 mat4.lookAt(this.viewMatrix, this.position, this.lookAt, this.up);
                 mat4.perspective(this.projectionMatrix, this.fov, aspectRatio, this.near, this.far);
                 mat4.multiply(this.viewProjectionMatrix, this.projectionMatrix, this.viewMatrix);
@@ -242,7 +242,7 @@ export default class Nijiiro {
                 this.gl.bufferSubData(this.gl.UNIFORM_BUFFER, 0, data);
                 this.gl.bindBuffer(this.gl.UNIFORM_BUFFER, null);
             }
-            
+
             // Bind VAO/VBO for the object
             if (obj.vao) {
                 this.gl.bindVertexArray(obj.vao);
@@ -331,16 +331,16 @@ export default class Nijiiro {
         this.gl.clearColor(r, g, b, a);
         this.gl.clear(this.gl.COLOR_BUFFER_BIT | this.gl.DEPTH_BUFFER_BIT);
     }
-    
+
     // Helper to setup a fullscreen quad VAO/VBO for fragment shaders and sprites
     _setupFullscreenQuad() {
         if (!this.gl) return { vao: null, vbo: null };
 
         const positions = new Float32Array([
-            -1.0,  1.0, // Top-left
-             1.0,  1.0, // Top-right
+            -1.0, 1.0, // Top-left
+            1.0, 1.0, // Top-right
             -1.0, -1.0, // Bottom-left
-             1.0, -1.0, // Bottom-right
+            1.0, -1.0, // Bottom-right
         ]);
         // Also include texture coordinates for sprites
         const texCoords = new Float32Array([
@@ -367,7 +367,7 @@ export default class Nijiiro {
 
         this.gl.bindVertexArray(null); // Unbind VAO
         this.gl.bindBuffer(this.gl.ARRAY_BUFFER, null); // Unbind VBO
-        
+
         return { vao, vbo: positionBuffer, texCoordVbo: texCoordBuffer };
     }
 
@@ -378,84 +378,84 @@ export default class Nijiiro {
         // prettier-ignore
         const positions = new Float32Array([
             // Front face
-            -1.0, -1.0,  1.0,  1.0, -1.0,  1.0,  1.0,  1.0,  1.0,
-             1.0,  1.0,  1.0, -1.0,  1.0,  1.0, -1.0, -1.0,  1.0,
+            -1.0, -1.0, 1.0, 1.0, -1.0, 1.0, 1.0, 1.0, 1.0,
+            1.0, 1.0, 1.0, -1.0, 1.0, 1.0, -1.0, -1.0, 1.0,
 
             // Back face
-            -1.0, -1.0, -1.0, -1.0,  1.0, -1.0,  1.0,  1.0, -1.0,
-             1.0,  1.0, -1.0,  1.0, -1.0, -1.0, -1.0, -1.0, -1.0,
+            -1.0, -1.0, -1.0, -1.0, 1.0, -1.0, 1.0, 1.0, -1.0,
+            1.0, 1.0, -1.0, 1.0, -1.0, -1.0, -1.0, -1.0, -1.0,
 
             // Top face
-            -1.0,  1.0, -1.0, -1.0,  1.0,  1.0,  1.0,  1.0,  1.0,
-             1.0,  1.0,  1.0,  1.0,  1.0, -1.0, -1.0,  1.0, -1.0,
+            -1.0, 1.0, -1.0, -1.0, 1.0, 1.0, 1.0, 1.0, 1.0,
+            1.0, 1.0, 1.0, 1.0, 1.0, -1.0, -1.0, 1.0, -1.0,
 
             // Bottom face
-            -1.0, -1.0, -1.0,  1.0, -1.0, -1.0,  1.0, -1.0,  1.0,
-             1.0, -1.0,  1.0, -1.0, -1.0,  1.0, -1.0, -1.0, -1.0,
+            -1.0, -1.0, -1.0, 1.0, -1.0, -1.0, 1.0, -1.0, 1.0,
+            1.0, -1.0, 1.0, -1.0, -1.0, 1.0, -1.0, -1.0, -1.0,
 
             // Right face
-             1.0, -1.0, -1.0,  1.0,  1.0, -1.0,  1.0,  1.0,  1.0,
-             1.0,  1.0,  1.0,  1.0, -1.0,  1.0,  1.0, -1.0, -1.0,
+            1.0, -1.0, -1.0, 1.0, 1.0, -1.0, 1.0, 1.0, 1.0,
+            1.0, 1.0, 1.0, 1.0, -1.0, 1.0, 1.0, -1.0, -1.0,
 
             // Left face
-            -1.0, -1.0, -1.0, -1.0, -1.0,  1.0, -1.0,  1.0,  1.0,
-            -1.0,  1.0,  1.0, -1.0,  1.0, -1.0, -1.0, -1.0, -1.0,
+            -1.0, -1.0, -1.0, -1.0, -1.0, 1.0, -1.0, 1.0, 1.0,
+            -1.0, 1.0, 1.0, -1.0, 1.0, -1.0, -1.0, -1.0, -1.0,
         ]);
 
         // prettier-ignore
         const normals = new Float32Array([
             // Front
-             0.0,  0.0,  1.0,  0.0,  0.0,  1.0,  0.0,  0.0,  1.0,
-             0.0,  0.0,  1.0,  0.0,  0.0,  1.0,  0.0,  0.0,  1.0,
+            0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0,
+            0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0,
 
             // Back
-             0.0,  0.0, -1.0,  0.0,  0.0, -1.0,  0.0,  0.0, -1.0,
-             0.0,  0.0, -1.0,  0.0,  0.0, -1.0,  0.0,  0.0, -1.0,
+            0.0, 0.0, -1.0, 0.0, 0.0, -1.0, 0.0, 0.0, -1.0,
+            0.0, 0.0, -1.0, 0.0, 0.0, -1.0, 0.0, 0.0, -1.0,
 
             // Top
-             0.0,  1.0,  0.0,  0.0,  1.0,  0.0,  0.0,  1.0,  0.0,
-             0.0,  1.0,  0.0,  0.0,  1.0,  0.0,  0.0,  1.0,  0.0,
+            0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0,
+            0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0,
 
             // Bottom
-             0.0, -1.0,  0.0,  0.0, -1.0,  0.0,  0.0, -1.0,  0.0,
-             0.0, -1.0,  0.0,  0.0, -1.0,  0.0,  0.0, -1.0,  0.0,
+            0.0, -1.0, 0.0, 0.0, -1.0, 0.0, 0.0, -1.0, 0.0,
+            0.0, -1.0, 0.0, 0.0, -1.0, 0.0, 0.0, -1.0, 0.0,
 
             // Right
-             1.0,  0.0,  0.0,  1.0,  0.0,  0.0,  1.0,  0.0,  0.0,
-             1.0,  0.0,  0.0,  1.0,  0.0,  0.0,  1.0,  0.0,  0.0,
+            1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0,
+            1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0,
 
             // Left
-            -1.0,  0.0,  0.0, -1.0,  0.0,  0.0, -1.0,  0.0,  0.0,
-            -1.0,  0.0,  0.0, -1.0,  0.0,  0.0, -1.0,  0.0,  0.0,
+            -1.0, 0.0, 0.0, -1.0, 0.0, 0.0, -1.0, 0.0, 0.0,
+            -1.0, 0.0, 0.0, -1.0, 0.0, 0.0, -1.0, 0.0, 0.0,
         ]);
 
         // prettier-ignore
         const texCoords = new Float32Array([
             // Front
-            0.0, 0.0,  1.0, 0.0,  1.0, 1.0,
-            1.0, 1.0,  0.0, 1.0,  0.0, 0.0,
+            0.0, 0.0, 1.0, 0.0, 1.0, 1.0,
+            1.0, 1.0, 0.0, 1.0, 0.0, 0.0,
 
             // Back
-            1.0, 0.0,  1.0, 1.0,  0.0, 1.0,
-            0.0, 1.0,  0.0, 0.0,  1.0, 0.0,
+            1.0, 0.0, 1.0, 1.0, 0.0, 1.0,
+            0.0, 1.0, 0.0, 0.0, 1.0, 0.0,
 
             // Top
-            0.0, 1.0,  0.0, 0.0,  1.0, 0.0,
-            1.0, 0.0,  1.0, 1.0,  0.0, 1.0,
+            0.0, 1.0, 0.0, 0.0, 1.0, 0.0,
+            1.0, 0.0, 1.0, 1.0, 0.0, 1.0,
 
             // Bottom
-            1.0, 1.0,  0.0, 1.0,  0.0, 0.0,
-            0.0, 0.0,  1.0, 0.0,  1.0, 1.0,
+            1.0, 1.0, 0.0, 1.0, 0.0, 0.0,
+            0.0, 0.0, 1.0, 0.0, 1.0, 1.0,
 
             // Right
-            1.0, 0.0,  1.0, 1.0,  0.0, 1.0,
-            0.0, 1.0,  0.0, 0.0,  1.0, 0.0,
+            1.0, 0.0, 1.0, 1.0, 0.0, 1.0,
+            0.0, 1.0, 0.0, 0.0, 1.0, 0.0,
 
             // Left
-            0.0, 0.0,  1.0, 0.0,  1.0, 1.0,
-            1.0, 1.0,  0.0, 1.0,  0.0, 0.0,
+            0.0, 0.0, 1.0, 0.0, 1.0, 1.0,
+            1.0, 1.0, 0.0, 1.0, 0.0, 0.0,
         ]);
-        
+
         const vao = this.gl.createVertexArray();
         this.gl.bindVertexArray(vao);
 
@@ -499,7 +499,7 @@ export default class Nijiiro {
             uTimeLoc: null,
             uResolutionLoc: null,
             // 3D/2D specific transforms
-            modelMatrix: mat4.create(), 
+            modelMatrix: mat4.create(),
             uModelMatrixLoc: null,
             uViewProjectionMatrixLoc: null,
             mvpMatrix: mat4.create(), // For 2D sprites
@@ -519,11 +519,11 @@ export default class Nijiiro {
             scaleY: 1,
             rotation: 0, // 회전 각도 (라디안)
         };
-        
+
         let vertexShaderSource;
         let positionAttribLocation = 0; // Default position attribute location
 
-        switch(objectType) {
+        switch (objectType) {
             case 'fragment_shader':
             case 'framebuffer':
                 vertexShaderSource = `#version 300 es
@@ -633,7 +633,7 @@ void main() {
             // Get uniform locations for this object's program
             obj.uTimeLoc = this.gl.getUniformLocation(obj.program, "u_time");
             obj.uResolutionLoc = this.gl.getUniformLocation(obj.program, "u_resolution");
-            
+
             // Type-specific uniform locations
             if (objectType === '3d_model') {
                 obj.uModelMatrixLoc = this.gl.getUniformLocation(obj.program, "u_modelMatrix");
@@ -643,8 +643,8 @@ void main() {
                 obj.uTextureSamplerLoc = this.gl.getUniformLocation(obj.program, "u_textureSampler");
             }
 
-            this._setupUniformBlocksForObject(obj.program, obj); 
-            
+            this._setupUniformBlocksForObject(obj.program, obj);
+
             // Setup vertex attribute pointers for this object's VAO
             if (obj.vao) {
                 this.gl.bindVertexArray(obj.vao);
@@ -661,7 +661,7 @@ void main() {
                         this.gl.vertexAttribPointer(positionLocation, 2, this.gl.FLOAT, false, 0, 0);
                     }
                 }
-                
+
                 // For 3D models and 2D sprites, we might have more attributes
                 if (objectType === '3d_model') {
                     const normalLocation = this.gl.getAttribLocation(obj.program, "a_normal");
@@ -733,10 +733,10 @@ void main() {
     createWhiteSquareSprite(objectId) {
         const whiteFragmentShader = `#version 300 es
 precision highp float;
-out vec4 FragColor;
+out vec4 _k_out_color;
 
 void main() {
-    FragColor = vec4(1.0, 1.0, 1.0, 1.0); // 하얀색 불투명 사각형
+    _k_out_color = vec4(1.0, 1.0, 1.0, 1.0); // 하얀색 불투명 사각형
 }`;
         // objectType은 2d_sprite로 고정하고, objectId를 전달하여 로드
         this.loadShader(whiteFragmentShader, '2d_sprite', objectId);
@@ -823,11 +823,11 @@ void main() {
         // 3. 스케일 (스프라이트 크기에 맞게)
         // 기본 쿼드는 -1에서 1까지의 범위이므로, obj.width / 2, obj.height / 2를 곱해야 합니다.
         mat4.scale(modelMatrix, modelMatrix, vec3.fromValues(obj.width * obj.scaleX / 2, obj.height * obj.scaleY / 2, 1));
-        
+
         // 투영 * 모델 행렬 (View 행렬은 2D에서 보통 항등 행렬을 사용하거나 Projection에 통합)
         mat4.multiply(obj.mvpMatrix, projectionMatrix, modelMatrix);
     }
-    
+
     // UBO 설정 함수 - now takes the object to store UBO on it
     _setupUniformBlocksForObject(program, obj) {
         // "SceneData" 라는 이름의 유니폼 블록 인덱스를 찾습니다.
