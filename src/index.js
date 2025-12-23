@@ -6,6 +6,7 @@ import { blocks as builtinBlocks } from './blocks/builtins.js';
 import { blocks as flowBlocks } from './blocks/flow.js';
 import { blocks as judgeBlocks } from './blocks/judgements.js';
 import { blocks as drawingBlocks } from './blocks/drawing.js'
+import { blocks as textureBlocks } from './blocks/textures.js'; // Added this line
 import init, { generate_shader_from_json, output_info } from './extern/pkg/code_kagami.js';
 import { evaluateBlock, CANT_EVALUATE } from './evaluator.js';
 import { PopupMsg } from './extern/popup.js';
@@ -49,6 +50,7 @@ Blockly.common.defineBlocks(builtinBlocks);
 Blockly.common.defineBlocks(flowBlocks);
 Blockly.common.defineBlocks(judgeBlocks);
 Blockly.common.defineBlocks(drawingBlocks);
+Blockly.common.defineBlocks(textureBlocks); // Added this line
 hljs.registerLanguage('glsl', glsl);
 
 // =========================================================
@@ -80,6 +82,37 @@ const getInitialWorkspace = (type = OBJECT_TYPE_FRAGMENT_SHADER) => {
             }]
         }
     };
+
+    if (type === OBJECT_TYPE_2D_SPRITE) {
+        // 2D 스프라이트용 기본 셰이더 (텍스처를 샘플링)
+        workspaceConfig = {
+            "blocks": {
+                "languageVersion": 0,
+                "blocks": [{
+                    "type": "main_function", "id": "initial_sprite", "x": 0, "y": 0,
+                    "fields": { "SHADER_TYPE": "Fragment" },
+                    "inputs": {
+                        "BODY": {
+                            "block": {
+                                "type": "glsl_set_fragcolor_texture", // 텍스처를 샘플링하는 블록 (가상의 블록 타입)
+                                "inputs": {
+                                    "TEXTURE_SAMPLER": {
+                                        "block": {
+                                            "type": "glsl_texture_sampler_2d", // 텍스처 샘플러 블록 (가상의 블록 타입)
+                                            "fields": {
+                                                "SAMPLER_NAME": "u_textureSampler", // u_textureSampler 유니폼 이름
+                                                "TEX_COORD": "v_texCoord" // v_texCoord 변수 이름
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }]
+            }
+        };
+    }
     return workspaceConfig;
 };
 
@@ -197,10 +230,103 @@ async function spaMenuView(menuTitle, menus = []) {
                 }
                 dialog.isResolvedByButton = true; // 버튼 클릭으로 resolve됨을 표시
                 dialog.close(); // 팝업을 닫습니다.
-                resolve(menu.value); // 클릭된 메뉴의 value를 Promise 외부로 반환합니다.
-            });
-            btnHbox.appendChild(btn);
+        dialog.show();
+    });
+}
+
+// IndexedDB 관련 상수 및 헬퍼 함수
+const DB_NAME = 'EnslImageDB';
+const STORE_NAME = 'images';
+
+async function openIndexedDB() {
+    return new Promise((resolve, reject) => {
+        const request = indexedDB.open(DB_NAME, 1);
+
+        request.onupgradeneeded = (event) => {
+            const db = event.target.result;
+            if (!db.objectStoreNames.contains(STORE_NAME)) {
+                db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+            }
+        };
+
+        request.onsuccess = (event) => {
+            resolve(event.target.result);
+        };
+
+        request.onerror = (event) => {
+            console.error("IndexedDB error:", event.target.errorCode);
+            reject("IndexedDB 열기 실패");
+        };
+    });
+}
+
+async function saveImageToIndexedDB(id, dataUrl) {
+    const db = await openIndexedDB();
+    return new Promise((resolve, reject) => {
+        const transaction = db.transaction([STORE_NAME], 'readwrite');
+        const store = transaction.objectStore(STORE_NAME);
+        const request = store.put({ id: id, dataUrl: dataUrl });
+
+        request.onsuccess = () => {
+            resolve();
+        };
+
+        request.onerror = (event) => {
+            console.error("IndexedDB 저장 실패:", event.target.errorCode);
+            reject("이미지 저장 실패");
+        };
+    });
+}
+
+async function loadImageFromIndexedDB(id) {
+    const db = await openIndexedDB();
+    return new Promise((resolve, reject) => {
+        const transaction = db.transaction([STORE_NAME], 'readonly');
+        const store = transaction.objectStore(STORE_NAME);
+        const request = store.get(id);
+
+        request.onsuccess = (event) => {
+            resolve(event.target.result ? event.target.result.dataUrl : null);
+        };
+
+        request.onerror = (event) => {
+            console.error("IndexedDB 로드 실패:", event.target.errorCode);
+            reject("이미지 로드 실패");
+        };
+    });
+}
+
+// 파일 선택 다이얼로그를 띄우고 이미지 Data URL을 반환하는 함수
+async function openImageFileDialog() {
+    return new Promise((resolve, reject) => {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = 'image/*';
+        input.style.display = 'none';
+
+        input.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    resolve(e.target.result); // Data URL 반환
+                };
+                reader.onerror = (e) => {
+                    reject("파일 읽기 실패");
+                };
+                reader.readAsDataURL(file);
+            } else {
+                resolve(null); // 파일 선택 취소
+            }
+            document.body.removeChild(input); // 사용 후 input 요소 제거
         });
+
+        // 사용자가 취소할 경우를 대비하여 input 요소가 DOM에 추가된 후 일정 시간 뒤 resolve(null) 처리
+        // (실제 파일 다이얼로그 취소 이벤트를 직접 감지하기 어려움)
+        // input.addEventListener('cancel', () => resolve(null)); // 'cancel' 이벤트는 잘 동작하지 않을 수 있음
+        
+        document.body.appendChild(input);
+        input.click(); // 파일 선택 다이얼로그 띄우기
     });
 }
 const renderObjectList = () => {
@@ -296,17 +422,32 @@ const addObject = async () => {
     projectState.objects.push({ id: newId, name: name, type: objectType, visible: true }); // Add visible property
     projectState.workspaces[newId] = getInitialWorkspace(objectType);
     
-    // spriteCreationType에 따른 추가 로직 (나중에 구현)
+    // spriteCreationType에 따른 추가 로직
     if (objectType === OBJECT_TYPE_2D_SPRITE) {
         if (spriteCreationType === "white_square") {
             // 하얀색 사각형 스프라이트 생성 로직
-            // 예: getInitialWorkspace(objectType) 대신 특정 워크스페이스 데이터를 로드
-            // 또는, 셰이더 코드 자체를 변경하여 하얀색 사각형을 그리도록 설정
-            // projectState.workspaces[newId] = getWhiteSquareWorkspace();
+            nijiApp.createWhiteSquareSprite(newId); // Added this line
         } else if (spriteCreationType === "user_image") {
             // 사용자 이미지 불러오기 로직
-            // 예: 파일 선택 다이얼로그를 띄우고, 이미지를 로드하여 텍스처로 사용하는 블록리 워크스페이스를 생성
-            // projectState.workspaces[newId] = getUserImageWorkspace(imageUrl);
+            const imageDataUrl = await openImageFileDialog();
+            if (imageDataUrl) {
+                // 이미지를 IndexedDB에 저장 (오브젝트 ID와 연결)
+                await saveImageToIndexedDB(newId, imageDataUrl);
+                // NijiIro 앱에 이미지 텍스처 로드
+                nijiApp.loadImageTexture(newId, imageDataUrl);
+
+                // 이미지 로드용 기본 셰이더를 워크스페이스에 설정 (나중에 사용자 정의 블록으로 대체 가능)
+                projectState.workspaces[newId] = getInitialWorkspace(objectType); // 기본 워크스페이스 로드
+                // 이미지 텍스처를 사용하는 셰이더 코드를 getInitialWorkspace가 반환하도록 수정해야 할 수도 있습니다.
+                // 임시로 기본 셰이더를 사용하고 나중에 텍스처 블록을 추가하도록 가정합니다.
+            } else {
+                // 이미지 선택이 취소된 경우, 추가된 오브젝트를 제거 (선택 사항)
+                projectState.objects = projectState.objects.filter(obj => obj.id !== newId);
+                delete projectState.workspaces[newId];
+                renderObjectList();
+                saveProject();
+                return;
+            }
         }
     }
 

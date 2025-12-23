@@ -718,6 +718,73 @@ void main() {
             obj.visible = visible;
         }
     }
+
+    // 하얀색 사각형 스프라이트를 생성하는 메서드
+    createWhiteSquareSprite(objectId) {
+        const whiteFragmentShader = `#version 300 es
+precision highp float;
+out vec4 FragColor;
+
+void main() {
+    FragColor = vec4(1.0, 1.0, 1.0, 1.0); // 하얀색 불투명 사각형
+}`;
+        // objectType은 2d_sprite로 고정하고, objectId를 전달하여 로드
+        this.loadShader(whiteFragmentShader, '2d_sprite', objectId);
+    }
+
+    // 이미지 Data URL을 받아 WebGL 텍스처를 생성하고 오브젝트에 바인딩
+    async loadImageTexture(objectId, imageUrl) {
+        if (!this.gl) return;
+
+        const obj = this.renderableObjects.find(o => o.id === objectId);
+        if (!obj) {
+            console.error("loadImageTexture: Object not found for ID", objectId);
+            return;
+        }
+
+        const image = new Image();
+        image.src = imageUrl;
+
+        await new Promise(resolve => {
+            image.onload = resolve;
+            image.onerror = () => {
+                console.error("Failed to load image for texture:", imageUrl);
+                resolve(); // 이미지 로드 실패해도 Promise는 resolve
+            };
+        });
+
+        if (!image.complete || image.naturalWidth === 0) {
+            console.error("Image failed to load or is empty:", imageUrl);
+            return;
+        }
+
+        const texture = this.gl.createTexture();
+        this.gl.bindTexture(this.gl.TEXTURE_2D, texture);
+
+        // 이미지를 텍스처로 업로드합니다.
+        this.gl.texImage2D(this.gl.TEXTURE_2D, 0, this.gl.RGBA, this.gl.RGBA, this.gl.UNSIGNED_BYTE, image);
+
+        // 텍스처 파라미터 설정
+        if (this._isPowerOf2(image.width) && this._isPowerOf2(image.height)) {
+            // 이미지 크기가 2의 거듭제곱인 경우 밉맵을 생성할 수 있습니다.
+            this.gl.generateMipmap(this.gl.TEXTURE_2D);
+            this.gl.texParameteri(this.gl.TEXTURE_2D, this.gl.TEXTURE_MIN_FILTER, this.gl.LINEAR_MIPMAP_LINEAR);
+            this.gl.texParameteri(this.gl.TEXTURE_2D, this.gl.TEXTURE_MAG_FILTER, this.gl.LINEAR);
+        } else {
+            // 2의 거듭제곱이 아닌 경우 밉맵을 사용할 수 없습니다.
+            // 텍스처 반복을 CLAMP_TO_EDGE로 설정합니다.
+            this.gl.texParameteri(this.gl.TEXTURE_2D, this.gl.TEXTURE_WRAP_S, this.gl.CLAMP_TO_EDGE);
+            this.gl.texParameteri(this.gl.TEXTURE_2D, this.gl.TEXTURE_WRAP_T, this.gl.CLAMP_TO_EDGE);
+            this.gl.texParameteri(this.gl.TEXTURE_2D, this.gl.TEXTURE_MIN_FILTER, this.gl.LINEAR);
+            this.gl.texParameteri(this.gl.TEXTURE_2D, this.gl.TEXTURE_MAG_FILTER, this.gl.LINEAR);
+        }
+
+        obj.texture = texture; // 오브젝트에 텍스처 할당
+    }
+
+    _isPowerOf2(value) {
+        return (value & (value - 1)) === 0;
+    }
     
     // UBO 설정 함수 - now takes the object to store UBO on it
     _setupUniformBlocksForObject(program, obj) {

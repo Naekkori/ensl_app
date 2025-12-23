@@ -966,7 +966,24 @@ Object.assign(enslGenerator.forBlock, {
     'func_param_getter': func_param_getter,
     'function_return':function_return,
     'texture_sampler':texture_sampler,
-    'get_texture':get_texture
+    'get_texture':get_texture,
+    // glsl_set_fragcolor_texture 블록용 코드 생성
+    'glsl_set_fragcolor_texture': function(block, generator) {
+        const textureSampler = generator.valueToCode(block, 'TEXTURE_SAMPLER', Blockly.JavaScript.ORDER_NONE) || 'vec4(1.0)';
+        // gl_FragColor는 WebGL1에서 사용되었으며, WebGL2에서는 gl_FragColor 대신 'out vec4 FragColor'를 사용합니다.
+        // getInitialWorkspace에서 이미 #version 300 es를 사용하고 있으므로, FragColor를 사용합니다.
+        const code = `FragColor = ${textureSampler};\n`;
+        return code;
+    },
+
+    // glsl_texture_sampler_2d 블록용 코드 생성
+    'glsl_texture_sampler_2d': function(block, generator) {
+        const samplerName = block.getFieldValue('SAMPLER_NAME');
+        const texCoord = block.getFieldValue('TEX_COORD');
+        // sampler2D는 GLSL ES 3.0에서 texture() 함수를 사용합니다.
+        const code = `texture(${samplerName}, ${texCoord})`;
+        return [code, Blockly.JavaScript.ORDER_ATOMIC];
+    },
 });
 
 export { enslGenerator };
