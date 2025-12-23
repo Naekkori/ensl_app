@@ -79,10 +79,10 @@ function variable_declaration(block, generator) {
         // 초기값이 Literal Float/Int 인 경우 확인
         if (initializer.type === 'Literal' && (initializer.Float !== undefined || initializer.Int !== undefined)) {
             // 예: vec4 outcolor = 0.0; -> vec4 outcolor = vec4(0.0);
-            
+
             // 데이터 타입 소문자로 변환 (Vec4 -> vec4)
-            const funcName = dataType.toLowerCase(); 
-            
+            const funcName = dataType.toLowerCase();
+
             initializer = {
                 type: "FunctionCall",
                 function_name: funcName,
@@ -703,7 +703,7 @@ function logic_operation(block, generator) {
 function custom_function_def(block, generator) {
     const name = block.getFieldValue('NAME');
     const returnType = block.getFieldValue('RETURN_TYPE');
-    
+
     // params_ 복원
     const paramsList = block.params_ || [];
     // [["Type", "Name"], ...] 형태로 변환
@@ -779,10 +779,10 @@ function function_return(block, generator) {
         type: "Return",
         value: JSON.parse(value)
     };
-    
+
     return JSON.stringify(stmt);
 }
-function texture_sampler(block,generator) {
+function texture_sampler(block, generator) {
     let sampler = generator.valueToCode(block, 'SAMPLER', 0) || DEFAULT_FLOAT_JSON;
     let uv = generator.valueToCode(block, 'UV', 0) || DEFAULT_FLOAT_JSON;
 
@@ -797,7 +797,7 @@ function texture_sampler(block,generator) {
     return [JSON.stringify(code), 0];
 }
 
-function get_texture(block,generator) {
+function get_texture(block, generator) {
     const textName = block.getFieldValue('TEXTURE_NAME');
     const code = {
         type: "Variable",
@@ -820,6 +820,8 @@ class EnslGenerator extends Blockly.Generator {
     constructor() {
         super('ENSL');
         this.forBlock = {};
+        this.ORDER_ATOMIC = 0;
+        this.ORDER_NONE = 99;
     }
 
     scrub_(block, code, thisOnly) {
@@ -964,25 +966,40 @@ Object.assign(enslGenerator.forBlock, {
     'custom_function_call': custom_function_call,
     'custom_function_call_void': custom_function_call_void,
     'func_param_getter': func_param_getter,
-    'function_return':function_return,
-    'texture_sampler':texture_sampler,
-    'get_texture':get_texture,
+    'function_return': function_return,
+    'texture_sampler': texture_sampler,
+    'get_texture': get_texture,
     // glsl_set_fragcolor_texture 블록용 코드 생성
-    'glsl_set_fragcolor_texture': function(block, generator) {
-        const textureSampler = generator.valueToCode(block, 'TEXTURE_SAMPLER', generator.ORDER_NONE) || 'vec4(1.0)';
-        // gl_FragColor는 WebGL1에서 사용되었으며, WebGL2에서는 gl_FragColor 대신 'out vec4 FragColor'를 사용합니다.
-        // getInitialWorkspace에서 이미 #version 300 es를 사용하고 있으므로, FragColor를 사용합니다.
-        const code = `FragColor = ${textureSampler};\n`;
-        return code;
+    'glsl_set_fragcolor_texture': function (block, generator) {
+        // [수정] generator.ORDER_NONE 대신 generator.ORDER_ATOMIC 사용
+        let textureSampler = generator.valueToCode(block, 'TEXTURE_SAMPLER', generator.ORDER_ATOMIC) || DEFAULT_FLOAT_JSON;
+
+        textureSampler = stripParens(textureSampler);
+
+        const statement = {
+            type: "Assignment",
+            target: { type: "Variable", name: "_k_out_color" }, 
+            expression: JSON.parse(textureSampler),
+        };
+        return JSON.stringify(statement);
     },
 
     // glsl_texture_sampler_2d 블록용 코드 생성
-    'glsl_texture_sampler_2d': function(block, generator) {
+    'glsl_texture_sampler_2d': function (block, generator) {
         const samplerName = block.getFieldValue('SAMPLER_NAME');
         const texCoord = block.getFieldValue('TEX_COORD');
-        // sampler2D는 GLSL ES 3.0에서 texture() 함수를 사용합니다.
-        const code = `texture(${samplerName}, ${texCoord})`;
-        return [code, generator.ORDER_ATOMIC];
+
+        // [핵심 수정] BuiltInCall (Texture)을 사용하여 JSON 구조 생성
+        const expression = {
+            type: "BuiltInCall",
+            function: "Texture", // Rust/Wasm 백엔드 명세에 맞춰 "Texture" 또는 "texture" 사용
+            arguments: [
+                { type: "Variable", name: samplerName },
+                { type: "Variable", name: texCoord }
+            ]
+        };
+        // [수정] 튜플 형태로 반환할 때 상수 사용
+        return [JSON.stringify(expression), generator.ORDER_ATOMIC];
     },
 });
 

@@ -88,20 +88,35 @@ const getInitialWorkspace = (type = OBJECT_TYPE_FRAGMENT_SHADER) => {
         workspaceConfig = {
             "blocks": {
                 "languageVersion": 0,
-                "blocks": [{
-                    "type": "main_function", "id": "initial_sprite", "x": 0, "y": 0,
-                    "fields": { "SHADER_TYPE": "Fragment" },
-                    "inputs": {
-                        "BODY": {
-                            "block": {
-                                "type": "glsl_set_fragcolor_texture", // 텍스처를 샘플링하는 블록 (가상의 블록 타입)
-                                "inputs": {
-                                    "TEXTURE_SAMPLER": {
-                                        "block": {
-                                            "type": "glsl_texture_sampler_2d", // 텍스처 샘플러 블록 (가상의 블록 타입)
-                                            "fields": {
-                                                "SAMPLER_NAME": "u_textureSampler", // u_textureSampler 유니폼 이름
-                                                "TEX_COORD": "v_texCoord" // v_texCoord 변수 이름
+                "blocks": [
+                    {
+                        "type": "global_variable",
+                        "x": 10, "y": 10,
+                        "fields": { "QUALIFIER": "Out", "PRECISION": "Default", "DATA_TYPE": "Vec4", "NAME": "_k_out_color" }
+                    },
+                    {
+                        "type": "global_variable",
+                        "x": 10, "y": 90,
+                        "fields": { "QUALIFIER": "Uniform", "PRECISION": "Default", "DATA_TYPE": "Sampler2D", "NAME": "u_textureSampler" }
+                    },
+                    {
+                        "type": "global_variable",
+                        "x": 10, "y": 170,
+                        "fields": { "QUALIFIER": "In", "PRECISION": "Default", "DATA_TYPE": "Vec2", "NAME": "v_texCoord" }
+                    },
+                    {
+                        "type": "main_function",
+                        "x": 10, "y": 250,
+                        "fields": { "SHADER_TYPE": "Fragment" },
+                        "inputs": {
+                            "BODY": {
+                                "block": {
+                                    "type": "glsl_set_fragcolor_texture",
+                                    "inputs": {
+                                        "TEXTURE_SAMPLER": {
+                                            "block": {
+                                                "type": "glsl_texture_sampler_2d",
+                                                "fields": { "SAMPLER_NAME": "u_textureSampler", "TEX_COORD": "v_texCoord" }
                                             }
                                         }
                                     }
@@ -109,7 +124,7 @@ const getInitialWorkspace = (type = OBJECT_TYPE_FRAGMENT_SHADER) => {
                             }
                         }
                     }
-                }]
+                ]
             }
         };
     }
@@ -180,7 +195,7 @@ async function showInputPopup(title, defaultValue = '') {
 }
 async function spaMenuView(menuTitle, menus = []) { // async 함수로 유지
     const content = document.createElement('div');
-    
+
     // 이전에 btnHbox를 만들고 버튼을 추가하는 로직은 PopupMsg의 buttons 옵션으로 대체됩니다.
     // 따라서 btnHbox와 관련된 코드를 제거합니다.
 
@@ -297,7 +312,7 @@ async function openImageFileDialog() {
         // 사용자가 취소할 경우를 대비하여 input 요소가 DOM에 추가된 후 일정 시간 뒤 resolve(null) 처리
         // (실제 파일 다이얼로그 취소 이벤트를 직접 감지하기 어려움)
         // input.addEventListener('cancel', () => resolve(null)); // 'cancel' 이벤트는 잘 동작하지 않을 수 있음
-        
+
         document.body.appendChild(input);
         input.click(); // 파일 선택 다이얼로그 띄우기
     });
@@ -394,7 +409,7 @@ const addObject = async () => {
     const newId = `obj_${new Date().getTime()}`;
     projectState.objects.push({ id: newId, name: name, type: objectType, visible: true }); // Add visible property
     projectState.workspaces[newId] = getInitialWorkspace(objectType);
-    
+
     // spriteCreationType에 따른 추가 로직
     if (objectType === OBJECT_TYPE_2D_SPRITE) {
         if (spriteCreationType === "white_square") {
@@ -457,10 +472,12 @@ const deleteObject = (objectId) => {
         return;
     }
     const obj = projectState.objects.find(o => o.id === objectId);
-    const confirmpopup = new PopupMsg("오브젝트 삭제", `'${obj.name}' 오브젝트를 삭제하시겠습니까?`,{buttons:[
-        {text: '취소', value: 'cancel'},
-        {text: '확인', value: 'ok', isPrimary: true}
-    ]});
+    const confirmpopup = new PopupMsg("오브젝트 삭제", `'${obj.name}' 오브젝트를 삭제하시겠습니까?`, {
+        buttons: [
+            { text: '취소', value: 'cancel' },
+            { text: '확인', value: 'ok', isPrimary: true }
+        ]
+    });
     confirmpopup.show().then((result) => {
         if (result === 'ok') {
             projectState.objects = projectState.objects.filter(o => o.id !== objectId);
