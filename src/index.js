@@ -200,7 +200,6 @@ async function spaMenuView(menuTitle, menus = []) { // async 함수로 유지
 
     const dialog = new PopupMsg(menuTitle, content, {
         buttons: popupButtons, // PopupMsg의 buttons 옵션 사용
-        showCloseButton: true,
         closeOnOverlayClick: false,
     });
 
@@ -399,7 +398,6 @@ const addObject = async () => {
     // spriteCreationType에 따른 추가 로직
     if (objectType === OBJECT_TYPE_2D_SPRITE) {
         if (spriteCreationType === "white_square") {
-            // 하얀색 사각형 스프라이트 생성 로직
             nijiApp.createWhiteSquareSprite(newId); // Added this line
         } else if (spriteCreationType === "user_image") {
             // 사용자 이미지 불러오기 로직
@@ -412,8 +410,6 @@ const addObject = async () => {
 
                 // 이미지 로드용 기본 셰이더를 워크스페이스에 설정 (나중에 사용자 정의 블록으로 대체 가능)
                 projectState.workspaces[newId] = getInitialWorkspace(objectType); // 기본 워크스페이스 로드
-                // 이미지 텍스처를 사용하는 셰이더 코드를 getInitialWorkspace가 반환하도록 수정해야 할 수도 있습니다.
-                // 임시로 기본 셰이더를 사용하고 나중에 텍스처 블록을 추가하도록 가정합니다.
             } else {
                 // 이미지 선택이 취소된 경우, 추가된 오브젝트를 제거 (선택 사항)
                 projectState.objects = projectState.objects.filter(obj => obj.id !== newId);
