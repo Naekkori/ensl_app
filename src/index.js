@@ -196,7 +196,7 @@ const switchObject = (objectId) => {
     }
     renderObjectList();
     saveProject();
-    runCode();
+    // runCode(); // 이 라인을 제거합니다.
 };
 
 async function showObjectTypeSelectionPopup() {
@@ -464,13 +464,35 @@ const runCode = () => {
     const errorPopup = document.querySelector('.popup_layer');
     if (errorPopup) errorPopup.remove();
 
-    const activeObject = projectState.objects.find(obj => obj.id === projectState.activeObjectId);
-    const currentObjectType = activeObject ? activeObject.type : OBJECT_TYPE_FRAGMENT_SHADER;
+    // projectState.objects의 모든 오브젝트에 대해 셰이더를 로드합니다.
+    projectState.objects.forEach(obj => {
+        const workspaceData = projectState.workspaces[obj.id];
+        if (workspaceData) {
+            // 임시 워크스페이스를 만들거나, 현재 ws를 사용하여 코드를 생성
+            // 여기서는 임시 워크스페이스를 사용하는 것이 더 안전합니다.
+            const tempWorkspace = new Blockly.Workspace();
+            Blockly.serialization.workspaces.load(workspaceData, tempWorkspace);
+            const code = enslGenerator.workspaceToCode(tempWorkspace);
+            tempWorkspace.dispose(); // 사용 후 임시 워크스페이스 해제
 
-    const code = enslGenerator.workspaceToCode(ws);
-    let convertedCode = generate_shader_from_json(code);
-    CONVERTED_CODE = convertedCode;
-    nijiApp.loadShader(CONVERTED_CODE, currentObjectType);
+            const convertedCode = generate_shader_from_json(code);
+            // CONVERTED_CODE = convertedCode; // 전체 씬 렌더링이므로 전역 변수에 저장할 필요가 없음
+
+            // nijiApp에 해당 오브젝트의 셰이더를 로드합니다.
+            nijiApp.loadShader(convertedCode, obj.type, obj.id);
+        }
+    });
+
+    // 현재 활성화된 오브젝트의 코드를 `CONVERTED_CODE` 전역 변수에 저장 (코드 보기 기능을 위해)
+    const activeObject = projectState.objects.find(obj => obj.id === projectState.activeObjectId);
+    if (activeObject) {
+        const activeWorkspaceData = projectState.workspaces[activeObject.id];
+        const tempWorkspace = new Blockly.Workspace();
+        Blockly.serialization.workspaces.load(activeWorkspaceData, tempWorkspace);
+        const code = enslGenerator.workspaceToCode(tempWorkspace);
+        tempWorkspace.dispose();
+        CONVERTED_CODE = generate_shader_from_json(code);
+    }
 };
 
 // =========================================================
