@@ -13,6 +13,7 @@ class Dialog {
         this.content = content;
         this.g_selector = document.querySelector("#overlay");
         this.skeleton = null;
+        this._currentResolve = null; // show() 메서드의 resolve 함수를 저장하기 위한 변수 추가
 
         // 기본 옵션 설정
         const defaultOptions = {
@@ -40,7 +41,9 @@ class Dialog {
      */
     show() {
         return new Promise((resolve) => {
-            this._buildSkeleton(resolve);
+            this._currentResolve = resolve; // resolve 함수를 저장
+
+            this._buildSkeleton(); // _buildSkeleton은 이제 resolve를 직접 받지 않음
 
             this.g_selector.appendChild(this.skeleton);
             this.g_selector.classList.remove("hide");
@@ -48,7 +51,7 @@ class Dialog {
             if (this.options.closeOnOverlayClick) {
                 const closeHandler = (event) => {
                     if (event.target === this.g_selector) {
-                        this._close(null, resolve);
+                        this.close(null); // this._currentResolve를 사용
                         this.g_selector.removeEventListener('click', closeHandler);
                     }
                 };
@@ -58,10 +61,20 @@ class Dialog {
     }
 
     /**
-     * 다이얼로그의 DOM 구조를 생성합니다.
-     * @param {Function} resolve - Promise의 resolve 함수
+     * 팝업을 닫는 공개 메서드
+     * @param {string|null} result - 팝업이 닫힐 때 resolve될 값
      */
-    _buildSkeleton(resolve) {
+    close(result = null) {
+        if (this._currentResolve) {
+            this._internalClose(result);
+            this._currentResolve = null; // resolve 후 초기화
+        }
+    }
+
+    /**
+     * 다이얼로그의 DOM 구조를 생성합니다.
+     */
+    _buildSkeleton() {
         this.skeleton = document.createElement("div");
         this.skeleton.id = "dialog_skeleton";
         this.skeleton.classList.add("popup");
@@ -96,7 +109,7 @@ class Dialog {
                 justify-content: center;
             `;
             closeBtn.innerHTML = `<img src="images/close.svg" alt="close" style="width: 24px; height: 24px;">`;
-            closeBtn.addEventListener('click', () => this._close('close', resolve));
+            closeBtn.addEventListener('click', () => this.close('close')); // this._close 대신 this.close 호출
             skeleton_title.appendChild(closeBtn);
         }
 
@@ -129,7 +142,7 @@ class Dialog {
             `;
 
             this.options.buttons.forEach(btnInfo => {
-                const btn = this._createButton(btnInfo, resolve);
+                const btn = this._createButton(btnInfo);
                 btn_container.appendChild(btn);
             });
             this.skeleton.appendChild(btn_container);
@@ -140,7 +153,7 @@ class Dialog {
         });
     }
 
-    _createButton(btnInfo, resolve) {
+    _createButton(btnInfo) { // resolve 인자 제거
         const btn = document.createElement("button");
         btn.innerText = btnInfo.text;
         btn.classList.add("popup-btn");
@@ -155,19 +168,21 @@ class Dialog {
             if (btnInfo.onClick) {
                 await btnInfo.onClick();
             }
-            this._close(btnInfo.value, resolve);
+            this.close(btnInfo.value); // this._close 대신 this.close 호출
         });
         return btn;
     }
 
-    _close(result, resolve) {
+    _internalClose(result) { // _close를 _internalClose로 이름 변경하고 resolve 인자 제거
         if (this.g_selector && this.skeleton && this.g_selector.contains(this.skeleton)) {
             this.g_selector.removeChild(this.skeleton);
             if (this.g_selector.childElementCount === 0) {
                  this.g_selector.classList.add("hide");
             }
         }
-        resolve(result);
+        if (this._currentResolve) {
+            this._currentResolve(result);
+        }
     }
 }
 

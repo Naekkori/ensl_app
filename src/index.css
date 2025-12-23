@@ -238,7 +238,11 @@ code {
 .status-popup p:last-child {
     margin-bottom: 0;
 }
-
+.menu-big-btn{
+  width: 300px;
+  height: 400px;
+  background-color: var(--primary-bg-color);
+}
 #blocklyDiv {
   /*background-image: url(); 배경 커스텀용*/
   flex: 1;

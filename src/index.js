@@ -145,7 +145,64 @@ async function showInputPopup(title, defaultValue = '') {
     }
     return null;
 }
+async function spaMenuView(menuTitle, menus = []) {
+    return new Promise((resolve) => {
+        const content = document.createElement('div');
+        const btnHbox = document.createElement('div');
+        btnHbox.style.display = 'flex';
+        btnHbox.style.flexDirection = 'column'; // 버튼들을 세로로 나열
+        btnHbox.style.gap = '10px'; // 버튼 사이 간격
+        btnHbox.style.padding = '10px'; // 내부 여백
 
+        const titleEl = document.createElement('h3'); // 변수명 충돌 방지: menuTitle 대신 titleEl
+        titleEl.style = "text-align:center;";
+        titleEl.textContent = menuTitle;
+        content.appendChild(titleEl); // 수정: titleEl을 추가
+        content.appendChild(btnHbox);
+
+        // PopupMsg 인스턴스를 미리 생성하여 버튼 클릭 시 접근할 수 있도록 합니다.
+        // 이 팝업은 자체적인 '확인', '취소' 버튼 없이 content만 보여줄 예정이므로 buttons 옵션을 비웁니다.
+        const dialog = new PopupMsg(menuTitle, content, {
+            buttons: [], // PopupMsg가 자체 버튼을 만들지 않도록
+            showCloseButton: true,
+            closeOnOverlayClick: false,
+        });
+
+        // 팝업이 닫힐 때 Promise를 resolve(null) 하도록 추가 (사용자가 닫기 버튼을 누르거나 오버레이 클릭 시)
+        // PopupMsg에 isResolvedByButton 플래그를 추가하여 버튼 클릭 여부를 추적합니다.
+        dialog.isResolvedByButton = false;
+        dialog.show().then(result => {
+            if (!dialog.isResolvedByButton) { // 버튼 클릭이 아닌 다른 방식으로 닫힌 경우
+                resolve(null);
+            }
+        });
+
+        menus.forEach((menu) => {
+            const btn = document.createElement('button'); // div 대신 button 태그 사용 권장
+            btn.className = "menu-big-btn";
+            btn.textContent = menu.text;
+            btn.style.padding = '10px 20px';
+            btn.style.fontSize = '1.2em';
+            btn.style.cursor = 'pointer';
+            btn.style.border = '1px solid #ccc';
+            btn.style.borderRadius = '5px';
+            btn.style.backgroundColor = '#f0f0f0';
+            btn.style.color = '#333';
+
+            // 버튼 클릭 이벤트 리스너: Promise를 resolve합니다.
+            btn.addEventListener('click', () => {
+                // 이벤트를 resolve하기 전에 원래 menu.onClick 함수가 있다면 호출합니다.
+                if (menu.onClick) {
+                    menu.onClick(menu.value);
+                }
+                dialog.isResolvedByButton = true; // 버튼 클릭으로 resolve됨을 표시
+                dialog.close(); // 팝업을 닫습니다.
+                resolve(menu.value); // 클릭된 메뉴의 value를 Promise 외부로 반환합니다.
+            });
+            btnHbox.appendChild(btn);
+        });
+    });
+}
 const renderObjectList = () => {
     if (!objectListEl) return;
     objectListEl.innerHTML = ''; // 목록 초기화
@@ -222,13 +279,38 @@ const addObject = async () => {
     const objectType = await showObjectTypeSelectionPopup();
     if (!objectType) return; // User cancelled type selection
 
-    const name = await showInputPopup("새 오브젝트 이름", `Object${projectState.objects.length + 1}`);
-    if (name) {
-        const newId = `obj_${new Date().getTime()}`;
-        projectState.objects.push({ id: newId, name: name, type: objectType, visible: true }); // Add visible property
-        projectState.workspaces[newId] = getInitialWorkspace(objectType);
-        switchObject(newId);
+    let spriteCreationType = null;
+    if (objectType === OBJECT_TYPE_2D_SPRITE) {
+        spriteCreationType = await spaMenuView("스프라이트 생성 방식 선택", [
+            { text: "하얀색 100x100 사각형 생성", value: "white_square" },
+            { text: "사용자 이미지 불러오기", value: "user_image" },
+            { text: "취소", value: "cancel" } // 메뉴에 취소 버튼 추가
+        ]);
+        if (!spriteCreationType || spriteCreationType === "cancel") return; // 사용자가 메뉴에서 취소했을 경우
     }
+
+    const name = await showInputPopup("새 오브젝트 이름", `Object${projectState.objects.length + 1}`);
+    if (!name) return; // 사용자가 이름 입력에서 취소했을 경우
+
+    const newId = `obj_${new Date().getTime()}`;
+    projectState.objects.push({ id: newId, name: name, type: objectType, visible: true }); // Add visible property
+    projectState.workspaces[newId] = getInitialWorkspace(objectType);
+    
+    // spriteCreationType에 따른 추가 로직 (나중에 구현)
+    if (objectType === OBJECT_TYPE_2D_SPRITE) {
+        if (spriteCreationType === "white_square") {
+            // 하얀색 사각형 스프라이트 생성 로직
+            // 예: getInitialWorkspace(objectType) 대신 특정 워크스페이스 데이터를 로드
+            // 또는, 셰이더 코드 자체를 변경하여 하얀색 사각형을 그리도록 설정
+            // projectState.workspaces[newId] = getWhiteSquareWorkspace();
+        } else if (spriteCreationType === "user_image") {
+            // 사용자 이미지 불러오기 로직
+            // 예: 파일 선택 다이얼로그를 띄우고, 이미지를 로드하여 텍스처로 사용하는 블록리 워크스페이스를 생성
+            // projectState.workspaces[newId] = getUserImageWorkspace(imageUrl);
+        }
+    }
+
+    switchObject(newId);
 };
 
 const renameObject = async (objectId) => {
