@@ -98,7 +98,7 @@ const getInitialWorkspace = (type, creationType = 'empty') => {
                                             "TEXTURE_SAMPLER": {
                                                 "block": {
                                                     "type": "glsl_texture_sampler_2d",
-                                                    "fields": { "SAMPLER_NAME": "u_textureSampler", "TEX_COORD": "v_texCoord" }
+                                                    "fields": { "SAMPLER_NAME": "u_textureSampler", "TEX_COORD": "v_texCoord","output":"Expression" }
                                                 }
                                             }
                                         }
@@ -431,7 +431,7 @@ const addObject = async () => {
     const newId = `obj_${new Date().getTime()}`;
     projectState.objects.push({ id: newId, name: name, type: objectType, visible: true }); // Add visible property
     projectState.workspaces[newId] = getInitialWorkspace(objectType,spriteCreationType);
-    
+
     switchObject(newId);
     runCode();
     // spriteCreationType에 따른 추가 로직
