@@ -352,7 +352,7 @@ const renderObjectList = () => {
 
         const visibilityBtn = document.createElement('img');
         visibilityBtn.dataset.id = obj.id;
-        visibilityBtn.src = obj.visible ? 'images/visible_off.svg' : 'images/visible_on.svg';
+        visibilityBtn.src = obj.visible ? 'images/visible_on.svg' : 'images/visible_off.svg';
         visibilityBtn.className = 'toggle-visibility-img'; // 클래스 추가
         objectActions.appendChild(visibilityBtn);
 
@@ -756,6 +756,10 @@ style.innerHTML = `
         height: 24px;
         cursor: pointer;
         vertical-align: middle; /* 텍스트와 이미지의 세로 정렬 */
+        filter: invert(1); /* Light mode: white -> black */
+    }
+    body.dark-mode .toggle-visibility-img {
+        filter: none; /* Dark mode: white -> white */
     }
     .object-list .more-icon {
         position: static; /* absolute 대신 static */
