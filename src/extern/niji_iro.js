@@ -270,44 +270,90 @@ export default class Nijiiro {
         this.gl.bufferData(this.gl.ARRAY_BUFFER, new Float32Array(positions), this.gl.STATIC_DRAW);
     }
 
-    loadShader(fragmentShaderSource) {
+    loadShader(fragmentShaderSource, objectType) {
         if (!this.gl) return;
         this.statusBarManager.removeItem(this.errorButtonId);
 
-        const vertexShaderSource = `#version 300 es\nin vec2 a_position;\nvoid main() {\n    gl_Position = vec4(a_position, 0.0, 1.0);
+        // Clear previous program and UBOs if switching object types or reloading
+        if (this.program) {
+            this.gl.deleteProgram(this.program);
+            this.program = null;
+        }
+        if (this.sceneUBO) {
+            this.gl.deleteBuffer(this.sceneUBO);
+            this.sceneUBO = null;
+        }
+
+        switch (objectType) {
+            case 'fragment_shader':
+                const vertexShaderSource_fragment = `#version 300 es\nin vec2 a_position;\nvoid main() {\n    gl_Position = vec4(a_position, 0.0, 1.0);
 }`;
-        let finalFragmentSource = fragmentShaderSource.trim();
-        const versionIndex = finalFragmentSource.indexOf("#version");
-        if (versionIndex > 0) finalFragmentSource = finalFragmentSource.substring(versionIndex);
+                let finalFragmentSource = fragmentShaderSource.trim();
+                const versionIndex = finalFragmentSource.indexOf("#version");
+                if (versionIndex > 0) finalFragmentSource = finalFragmentSource.substring(versionIndex);
 
-        const vertexShader = this.createShader(this.gl.VERTEX_SHADER, vertexShaderSource.trim());
-        const fragmentShader = this.createShader(this.gl.FRAGMENT_SHADER, finalFragmentSource);
+                const vertexShader_fragment = this.createShader(this.gl.VERTEX_SHADER, vertexShaderSource_fragment.trim());
+                const fragmentShader_fragment = this.createShader(this.gl.FRAGMENT_SHADER, finalFragmentSource);
 
-        if (!vertexShader || !fragmentShader) return;
+                if (!vertexShader_fragment || !fragmentShader_fragment) return;
 
-        const program = this.createProgram(vertexShader, fragmentShader);
-        if (program) {
-            if (this.program) this.gl.deleteProgram(this.program);
+                const program_fragment = this.createProgram(vertexShader_fragment, fragmentShader_fragment);
+                if (program_fragment) {
+                    this.program = program_fragment;
+                    this.gl.useProgram(this.program);
 
-            // 기존 UBO가 있다면 삭제 (메모리 관리)
-            if (this.sceneUBO) {
-                this.gl.deleteBuffer(this.sceneUBO);
-                this.sceneUBO = null;
-            }
+                    this.uTimeLoc = this.gl.getUniformLocation(this.program, "u_time");
+                    this.uResolutionLoc = this.gl.getUniformLocation(this.program, "u_resolution");
+                    this.setupUniformBlocks(this.program);
 
-            this.program = program;
-            this.gl.useProgram(this.program);
+                    const positionLocation = this.gl.getAttribLocation(this.program, "a_position");
+                    this.gl.enableVertexAttribArray(positionLocation);
+                    this.gl.vertexAttribPointer(positionLocation, 2, this.gl.FLOAT, false, 0, 0);
+                }
+                break;
+            case '3d_model':
+                // TODO: Implement 3D model specific shader loading and setup
+                // This would involve loading vertex/fragment shaders for 3D, setting up VBOs,
+                // uniforms for model-view-projection matrices, etc.
+                console.warn("3D Model object type is not yet fully implemented in Nijiiro.");
+                this.showError("3D 모델 렌더링은 아직 구현되지 않았습니다.");
+                break;
+            case '2d_sprite':
+                // TODO: Implement 2D sprite specific shader loading and setup
+                // This would involve setting up shaders for textured quads,
+                // uniforms for position, scale, rotation, texture, etc.
+                console.warn("2D Sprite object type is not yet fully implemented in Nijiiro.");
+                this.showError("2D 스프라이트 렌더링은 아직 구현되지 않았습니다.");
+                break;
+            default:
+                console.warn(`Unknown object type: ${objectType}. Falling back to fragment shader.`);
+                this.showError(`알 수 없는 오브젝트 유형: ${objectType}`);
+                // Fallback to existing fragment shader logic
+                const vertexShaderSource_default = `#version 300 es\nin vec2 a_position;\nvoid main() {\n    gl_Position = vec4(a_position, 0.0, 1.0);
+}`;
+                let finalFragmentSource_default = fragmentShaderSource.trim();
+                const versionIndex_default = finalFragmentSource_default.indexOf("#version");
+                if (versionIndex_default > 0) finalFragmentSource_default = finalFragmentSource_default.substring(versionIndex_default);
 
-            // 기본 Uniform 위치 찾기
-            this.uTimeLoc = this.gl.getUniformLocation(this.program, "u_time");
-            this.uResolutionLoc = this.gl.getUniformLocation(this.program, "u_resolution");
+                const vertexShader_default = this.createShader(this.gl.VERTEX_SHADER, vertexShaderSource_default.trim());
+                const fragmentShader_default = this.createShader(this.gl.FRAGMENT_SHADER, finalFragmentSource_default);
 
-            // [추가] Uniform Block 설정 및 바인딩
-            this.setupUniformBlocks(this.program);
+                if (!vertexShader_default || !fragmentShader_default) return;
 
-            const positionLocation = this.gl.getAttribLocation(this.program, "a_position");
-            this.gl.enableVertexAttribArray(positionLocation);
-            this.gl.vertexAttribPointer(positionLocation, 2, this.gl.FLOAT, false, 0, 0);
+                const program_default = this.createProgram(vertexShader_default, fragmentShader_default);
+                if (program_default) {
+                    this.program = program_default;
+                    this.gl.useProgram(this.program);
+
+                    this.uTimeLoc = this.gl.getUniformLocation(this.program, "u_time");
+                    this.uResolutionLoc = this.gl.getUniformLocation(this.program, "u_resolution");
+                    this.setupUniformBlocks(this.program);
+
+                    const positionLocation = this.gl.getAttribLocation(this.program, "a_position");
+                    this.gl.enableVertexAttribArray(positionLocation);
+                    this.gl.vertexAttribPointer(positionLocation, 2, this.gl.FLOAT, false, 0, 0);
+                }
+                break;
         }
     }
     // UBO 설정 함수

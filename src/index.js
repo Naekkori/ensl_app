@@ -30,6 +30,11 @@ let wasmInitialized = false;
 let nijiApp = null; // Nijiiro 인스턴스
 let projectState = {}; // 새 프로젝트 구조
 
+// --- 오브젝트 타입 정의 ---
+const OBJECT_TYPE_FRAGMENT_SHADER = 'fragment_shader';
+const OBJECT_TYPE_3D_MODEL = '3d_model';
+const OBJECT_TYPE_2D_SPRITE = '2d_sprite';
+
 // =========================================================
 // 1. 블록 및 테마 설정
 // =========================================================
@@ -63,21 +68,24 @@ const ws = Blockly.inject(blocklyDiv, {
 // =========================================================
 // 3. 새 프로젝트 데이터 관리 로직
 // =========================================================
-const getInitialWorkspace = () => ({
-    "blocks": {
-        "languageVersion": 0,
-        "blocks": [{
-            "type": "main_function", "id": "initial", "x": 0, "y": 0,
-            "fields": { "SHADER_TYPE": "Fragment" },
-            "inputs": { "BODY": {} }
-        }]
-    }
-});
+const getInitialWorkspace = (type = OBJECT_TYPE_FRAGMENT_SHADER) => {
+    let workspaceConfig = {
+        "blocks": {
+            "languageVersion": 0,
+            "blocks": [{
+                "type": "main_function", "id": "initial", "x": 0, "y": 0,
+                "fields": { "SHADER_TYPE": "Fragment" },
+                "inputs": { "BODY": {} }
+            }]
+        }
+    };
+    return workspaceConfig;
+};
 
 const getDefaultProject = () => ({
     activeObjectId: 'scene_0',
-    objects: [{ id: 'scene_0', name: 'Scene' }],
-    workspaces: { 'scene_0': getInitialWorkspace() }
+    objects: [{ id: 'scene_0', name: 'Scene', type: OBJECT_TYPE_FRAGMENT_SHADER }],
+    workspaces: { 'scene_0': getInitialWorkspace(OBJECT_TYPE_FRAGMENT_SHADER) }
 });
 
 const saveProject = () => {
@@ -178,12 +186,34 @@ const switchObject = (objectId) => {
     runCode();
 };
 
+async function showObjectTypeSelectionPopup() {
+    const dialog = new PopupMsg("새 오브젝트 유형 선택", '생성할 오브젝트의 유형을 선택하세요.', {
+        buttons: [
+            { text: '3D 모델 (3D Model)', value: OBJECT_TYPE_3D_MODEL },
+            { text: '2D 스프라이트 (2D Sprite)', value: OBJECT_TYPE_2D_SPRITE },
+            { text: '프래그먼트 셰이더 (Fragment Shader)', value: OBJECT_TYPE_FRAGMENT_SHADER, isPrimary: true },
+            { text: '취소', value: 'cancel' }
+        ],
+        closeOnOverlayClick: false,
+    });
+
+    const result = await dialog.show();
+
+    if (result !== 'cancel' && result !== null) {
+        return result;
+    }
+    return null;
+}
+
 const addObject = async () => {
+    const objectType = await showObjectTypeSelectionPopup();
+    if (!objectType) return; // User cancelled type selection
+
     const name = await showInputPopup("새 오브젝트 이름", `Object${projectState.objects.length + 1}`);
     if (name) {
         const newId = `obj_${new Date().getTime()}`;
-        projectState.objects.push({ id: newId, name: name });
-        projectState.workspaces[newId] = getInitialWorkspace();
+        projectState.objects.push({ id: newId, name: name, type: objectType });
+        projectState.workspaces[newId] = getInitialWorkspace(objectType);
         switchObject(newId);
     }
 };
@@ -407,10 +437,14 @@ const runCode = () => {
     if (!wasmInitialized || !nijiApp) return;
     const errorPopup = document.querySelector('.popup_layer');
     if (errorPopup) errorPopup.remove();
+
+    const activeObject = projectState.objects.find(obj => obj.id === projectState.activeObjectId);
+    const currentObjectType = activeObject ? activeObject.type : OBJECT_TYPE_FRAGMENT_SHADER;
+
     const code = enslGenerator.workspaceToCode(ws);
     let convertedCode = generate_shader_from_json(code);
     CONVERTED_CODE = convertedCode;
-    nijiApp.loadShader(CONVERTED_CODE);
+    nijiApp.loadShader(CONVERTED_CODE, currentObjectType);
 };
 
 // =========================================================

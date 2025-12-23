@@ -842,7 +842,7 @@ class EnslGenerator extends Blockly.Generator {
             const val = mainBlock.getFieldValue('SHADER_TYPE');
             if (val) detectedShaderType = val;
         }
-        //정밀도
+
         const standardPrecision = [
             ["Float", "Medium"],
             ["Int", "Low"],
