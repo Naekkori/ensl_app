@@ -32,6 +32,7 @@ let projectState = {}; // 새 프로젝트 구조
 
 // --- 오브젝트 타입 정의 ---
 const OBJECT_TYPE_FRAGMENT_SHADER = 'fragment_shader';
+const OBJECT_TYPE_FRAMEBUFFER = 'framebuffer';
 const OBJECT_TYPE_3D_MODEL = '3d_model';
 const OBJECT_TYPE_2D_SPRITE = '2d_sprite';
 
@@ -84,7 +85,7 @@ const getInitialWorkspace = (type = OBJECT_TYPE_FRAGMENT_SHADER) => {
 
 const getDefaultProject = () => ({
     activeObjectId: 'scene_0',
-    objects: [{ id: 'scene_0', name: 'Scene', type: OBJECT_TYPE_FRAGMENT_SHADER }],
+    objects: [{ id: 'scene_0', name: 'Scene', type: OBJECT_TYPE_FRAGMENT_SHADER, visible: true }],
     workspaces: { 'scene_0': getInitialWorkspace(OBJECT_TYPE_FRAGMENT_SHADER) }
 });
 
@@ -152,6 +153,7 @@ const renderObjectList = () => {
         const li = document.createElement('li');
         li.dataset.id = obj.id;
         li.draggable = true;
+        li.classList.toggle('hidden-object', !obj.visible); // Add class for hidden objects
 
         const span = document.createElement('span');
         span.textContent = obj.name;
@@ -189,9 +191,9 @@ const switchObject = (objectId) => {
 async function showObjectTypeSelectionPopup() {
     const dialog = new PopupMsg("새 오브젝트 유형 선택", '생성할 오브젝트의 유형을 선택하세요.', {
         buttons: [
+            { text: '프레임버퍼 (Framebuffer)', value: OBJECT_TYPE_FRAMEBUFFER },
             { text: '3D 모델 (3D Model)', value: OBJECT_TYPE_3D_MODEL },
             { text: '2D 스프라이트 (2D Sprite)', value: OBJECT_TYPE_2D_SPRITE },
-            { text: '프래그먼트 셰이더 (Fragment Shader)', value: OBJECT_TYPE_FRAGMENT_SHADER, isPrimary: true },
             { text: '취소', value: 'cancel' }
         ],
         closeOnOverlayClick: false,
@@ -212,7 +214,7 @@ const addObject = async () => {
     const name = await showInputPopup("새 오브젝트 이름", `Object${projectState.objects.length + 1}`);
     if (name) {
         const newId = `obj_${new Date().getTime()}`;
-        projectState.objects.push({ id: newId, name: name, type: objectType });
+        projectState.objects.push({ id: newId, name: name, type: objectType, visible: true }); // Add visible property
         projectState.workspaces[newId] = getInitialWorkspace(objectType);
         switchObject(newId);
     }
@@ -235,7 +237,7 @@ const duplicateObject = (objectId) => {
 
     const newId = `obj_${new Date().getTime()}`;
     const newName = `${originalObj.name} 복사본`;
-    const newObj = { id: newId, name: newName };
+    const newObj = { ...originalObj, id: newId, name: newName }; // Copy all properties including type and visible
 
     projectState.objects.push(newObj);
     projectState.workspaces[newId] = JSON.parse(JSON.stringify(projectState.workspaces[objectId])); // Deep copy

@@ -1,4 +1,5 @@
 import { PopupMsg } from './popup.js';
+import { mat4, vec3 } from 'gl-matrix'; // For 3D/2D transforms
 
 /**
  * 니지이로 그래픽엔진 (WEBGL)
@@ -149,15 +150,8 @@ export default class Nijiiro {
         CANVAS_SELECTOR = canvasSelector;
         this.canvas = document.querySelector(canvasSelector);
         this.gl = null;
-        this.program = null;
-
-        // Locations
-        this.uTimeLoc = null;
-        this.uResolutionLoc = null;
-
-        // UBO Related
-        this.sceneUBO = null; // UBO 버퍼 객체 저장
-        this.BINDING_POINT_SCENE = 0; // SceneData는 0번 포트 고정
+        this.camera = null; // New: Camera object
+        this.renderableObjects = []; // New: Array to hold all renderable objects
 
         this.animationFrameId = null;
 
@@ -168,6 +162,7 @@ export default class Nijiiro {
         this.fpsDisplayElement = this.statusBarManager.elements.fpsElement;
         this.gpuDisplayElement = this.statusBarManager.elements.gpuElement;
         this.errorButtonId = 'shader-error-btn';
+        this.BINDING_POINT_SCENE = 0; // Uniform block binding point for SceneData
 
         this.renderLoop = this.renderLoop.bind(this);
         this.init();
@@ -179,7 +174,7 @@ export default class Nijiiro {
             this.showError('Canvas element not found.');
             return;
         }
-        this.gl = this.canvas.getContext("webgl2");
+        this.gl = this.canvas.getContext("webgl2", { antialias: true }); // Enable antialiasing
         if (!this.gl) {
             this.showError("WebGL2를 지원하지 않습니다.");
             return;
@@ -190,38 +185,100 @@ export default class Nijiiro {
             SYSTEM_METRICS.GPUVENDOR = this.gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL);
             this.gpuDisplayElement.textContent = `GPU: ${SYSTEM_METRICS.GPUVENDOR}`;
         }
+        
+        // Setup a default camera
+        this.camera = {
+            position: vec3.fromValues(0, 0, 3), // Initial camera position
+            lookAt: vec3.fromValues(0, 0, 0),   // Pointing at the origin
+            up: vec3.fromValues(0, 1, 0),       // Up direction
+            fov: Math.PI / 4,                   // 45 degrees field of view
+            near: 0.1,                          // Near clipping plane
+            far: 100,                           // Far clipping plane
+            viewMatrix: mat4.create(),
+            projectionMatrix: mat4.create(),
+            viewProjectionMatrix: mat4.create(),
+            update: function(aspectRatio) {
+                mat4.lookAt(this.viewMatrix, this.position, this.lookAt, this.up);
+                mat4.perspective(this.projectionMatrix, this.fov, aspectRatio, this.near, this.far);
+                mat4.multiply(this.viewProjectionMatrix, this.projectionMatrix, this.viewMatrix);
+            }
+        };
 
         this.resize();
-        this.setupBuffer();
         this.renderLoop();
     }
 
     renderLoop(currentTime) {
         if (!this.gl) return;
-        this.clear(0.1, 0.2, 0.3, 1.0);
+        this.clear(0.1, 0.2, 0.3, 1.0); // Clear the canvas
 
         const timeInSeconds = currentTime * 0.001;
+        const aspectRatio = this.canvas.clientWidth / this.canvas.clientHeight;
+        this.camera.update(aspectRatio);
 
-        if (this.program) {
-            this.gl.useProgram(this.program);
+        // Sort objects for rendering order: Framebuffers -> 3D Models -> 2D Sprites -> Fragment Shaders
+        // (This is a simplified order, a full scene graph would manage this more robustly)
+        const sortedObjects = [...this.renderableObjects].sort((a, b) => {
+            const order = { 'framebuffer': 0, '3d_model': 1, '2d_sprite': 2, 'fragment_shader': 3 };
+            return order[a.type] - order[b.type];
+        });
 
-            // 1. 기존 Uniform 업데이트
-            if (this.uTimeLoc) this.gl.uniform1f(this.uTimeLoc, timeInSeconds);
-            if (this.uResolutionLoc) this.gl.uniform2f(this.uResolutionLoc, this.canvas.width, this.canvas.height);
+        sortedObjects.forEach(obj => {
+            if (!obj.program) return;
 
-            // 2. [추가] UBO 데이터 업데이트 (SceneData)
-            // 만약 SceneData 블록이 있고 버퍼가 생성되었다면 시간을 업데이트합니다.
-            if (this.sceneUBO) {
-                this.gl.bindBuffer(this.gl.UNIFORM_BUFFER, this.sceneUBO);
-                // std140 레이아웃에서 float time은 첫 번째 위치(offset 0)라고 가정
-                // 필요한 데이터만큼 Float32Array로 만들어 덮어씁니다.
+            this.gl.useProgram(obj.program);
+
+            // Update common uniforms
+            if (obj.uTimeLoc) this.gl.uniform1f(obj.uTimeLoc, timeInSeconds);
+            if (obj.uResolutionLoc) this.gl.uniform2f(obj.uResolutionLoc, this.canvas.width, this.canvas.height);
+
+            // Update UBO (if present for this object)
+            if (obj.sceneUBO) {
+                this.gl.bindBuffer(this.gl.UNIFORM_BUFFER, obj.sceneUBO);
                 const data = new Float32Array([timeInSeconds]);
                 this.gl.bufferSubData(this.gl.UNIFORM_BUFFER, 0, data);
-                this.gl.bindBuffer(this.gl.UNIFORM_BUFFER, null); // Unbind
+                this.gl.bindBuffer(this.gl.UNIFORM_BUFFER, null);
+            }
+            
+            // Bind VAO/VBO for the object
+            if (obj.vao) {
+                this.gl.bindVertexArray(obj.vao);
             }
 
-            this.gl.drawArrays(this.gl.TRIANGLE_STRIP, 0, 4);
-        }
+            // Update type-specific uniforms and render
+            switch (obj.type) {
+                case 'fragment_shader':
+                case 'framebuffer': // Framebuffer rendering will often be a fullscreen pass too
+                    this.gl.drawArrays(this.gl.TRIANGLE_STRIP, 0, 4);
+                    break;
+                case '3d_model':
+                    // Reset model matrix to identity
+                    mat4.identity(obj.modelMatrix);
+                    // Example: Rotate the model over time
+                    mat4.rotateY(obj.modelMatrix, obj.modelMatrix, timeInSeconds * 0.5);
+                    mat4.rotateX(obj.modelMatrix, obj.modelMatrix, timeInSeconds * 0.3);
+
+                    if (obj.uModelMatrixLoc) this.gl.uniformMatrix4fv(obj.uModelMatrixLoc, false, obj.modelMatrix);
+                    if (obj.uViewProjectionMatrixLoc) this.gl.uniformMatrix4fv(obj.uViewProjectionMatrixLoc, false, this.camera.viewProjectionMatrix);
+                    this.gl.drawArrays(this.gl.TRIANGLES, 0, obj.vertexCount); // Assuming obj has vertexCount
+                    break;
+                case '2d_sprite':
+                    // TODO: Set 2D sprite specific uniforms (MVP matrix for 2D, texture)
+                    if (obj.uMvpMatrixLoc) this.gl.uniformMatrix4fv(obj.uMvpMatrixLoc, false, obj.mvpMatrix);
+                    if (obj.texture && obj.uTextureSamplerLoc) {
+                        this.gl.activeTexture(this.gl.TEXTURE0);
+                        this.gl.bindTexture(this.gl.TEXTURE_2D, obj.texture);
+                        this.gl.uniform1i(obj.uTextureSamplerLoc, 0);
+                    }
+                    this.gl.drawArrays(this.gl.TRIANGLE_STRIP, 0, 4); // Assuming quad for sprite
+                    break;
+            }
+
+            if (obj.vao) {
+                this.gl.bindVertexArray(null);
+            }
+        });
+
         this.updateFPS(currentTime);
         this.animationFrameId = requestAnimationFrame(this.renderLoop);
     }
@@ -241,7 +298,17 @@ export default class Nijiiro {
 
     destroy() {
         if (this.animationFrameId) cancelAnimationFrame(this.animationFrameId);
-        // Do not remove status bar elements, as it's managed by createStatusBar and persists.
+        // Clean up all renderable objects' resources
+        this.renderableObjects.forEach(obj => {
+            if (obj.program) this.gl.deleteProgram(obj.program);
+            if (obj.vao) this.gl.deleteVertexArray(obj.vao);
+            if (obj.vbo) this.gl.deleteBuffer(obj.vbo); // This is now positionVbo for 3D models
+            if (obj.normalVbo) this.gl.deleteBuffer(obj.normalVbo);
+            if (obj.texCoordVbo) this.gl.deleteBuffer(obj.texCoordVbo);
+            if (obj.sceneUBO) this.gl.deleteBuffer(obj.sceneUBO);
+            // TODO: Delete textures, framebuffers for obj.type 'framebuffer' or '2d_sprite'
+        });
+        this.renderableObjects = [];
         this.gl = null;
     }
 
@@ -261,125 +328,399 @@ export default class Nijiiro {
         this.gl.clearColor(r, g, b, a);
         this.gl.clear(this.gl.COLOR_BUFFER_BIT | this.gl.DEPTH_BUFFER_BIT);
     }
+    
+    // Helper to setup a fullscreen quad VAO/VBO for fragment shaders and sprites
+    _setupFullscreenQuad() {
+        if (!this.gl) return { vao: null, vbo: null };
 
-    setupBuffer() {
-        if (!this.gl) return;
-        const positions = [-1.0, 1.0, 1.0, 1.0, -1.0, -1.0, 1.0, -1.0];
+        const positions = new Float32Array([
+            -1.0,  1.0, // Top-left
+             1.0,  1.0, // Top-right
+            -1.0, -1.0, // Bottom-left
+             1.0, -1.0, // Bottom-right
+        ]);
+        // Also include texture coordinates for sprites
+        const texCoords = new Float32Array([
+            0.0, 1.0, // Top-left
+            1.0, 1.0, // Top-right
+            0.0, 0.0, // Bottom-left
+            1.0, 0.0, // Bottom-right
+        ]);
+
+        const vao = this.gl.createVertexArray();
+        this.gl.bindVertexArray(vao);
+
         const positionBuffer = this.gl.createBuffer();
         this.gl.bindBuffer(this.gl.ARRAY_BUFFER, positionBuffer);
-        this.gl.bufferData(this.gl.ARRAY_BUFFER, new Float32Array(positions), this.gl.STATIC_DRAW);
+        this.gl.bufferData(this.gl.ARRAY_BUFFER, positions, this.gl.STATIC_DRAW);
+        this.gl.enableVertexAttribArray(0); // Assuming a_position is layout(location = 0)
+        this.gl.vertexAttribPointer(0, 2, this.gl.FLOAT, false, 0, 0);
+
+        const texCoordBuffer = this.gl.createBuffer();
+        this.gl.bindBuffer(this.gl.ARRAY_BUFFER, texCoordBuffer);
+        this.gl.bufferData(this.gl.ARRAY_BUFFER, texCoords, this.gl.STATIC_DRAW);
+        this.gl.enableVertexAttribArray(1); // Assuming a_texCoord is layout(location = 1)
+        this.gl.vertexAttribPointer(1, 2, this.gl.FLOAT, false, 0, 0);
+
+        this.gl.bindVertexArray(null); // Unbind VAO
+        this.gl.bindBuffer(this.gl.ARRAY_BUFFER, null); // Unbind VBO
+        
+        return { vao, vbo: positionBuffer, texCoordVbo: texCoordBuffer };
     }
 
-    loadShader(fragmentShaderSource, objectType) {
-        if (!this.gl) return;
-        this.statusBarManager.removeItem(this.errorButtonId);
+    // Helper to setup a basic cube geometry
+    _setupCubeGeometry() {
+        if (!this.gl) return { vao: null, positionVbo: null, normalVbo: null, texCoordVbo: null, vertexCount: 0 };
 
-        // Clear previous program and UBOs if switching object types or reloading
-        if (this.program) {
-            this.gl.deleteProgram(this.program);
-            this.program = null;
-        }
-        if (this.sceneUBO) {
-            this.gl.deleteBuffer(this.sceneUBO);
-            this.sceneUBO = null;
-        }
+        // prettier-ignore
+        const positions = new Float32Array([
+            // Front face
+            -1.0, -1.0,  1.0,  1.0, -1.0,  1.0,  1.0,  1.0,  1.0,
+             1.0,  1.0,  1.0, -1.0,  1.0,  1.0, -1.0, -1.0,  1.0,
 
-        switch (objectType) {
+            // Back face
+            -1.0, -1.0, -1.0, -1.0,  1.0, -1.0,  1.0,  1.0, -1.0,
+             1.0,  1.0, -1.0,  1.0, -1.0, -1.0, -1.0, -1.0, -1.0,
+
+            // Top face
+            -1.0,  1.0, -1.0, -1.0,  1.0,  1.0,  1.0,  1.0,  1.0,
+             1.0,  1.0,  1.0,  1.0,  1.0, -1.0, -1.0,  1.0, -1.0,
+
+            // Bottom face
+            -1.0, -1.0, -1.0,  1.0, -1.0, -1.0,  1.0, -1.0,  1.0,
+             1.0, -1.0,  1.0, -1.0, -1.0,  1.0, -1.0, -1.0, -1.0,
+
+            // Right face
+             1.0, -1.0, -1.0,  1.0,  1.0, -1.0,  1.0,  1.0,  1.0,
+             1.0,  1.0,  1.0,  1.0, -1.0,  1.0,  1.0, -1.0, -1.0,
+
+            // Left face
+            -1.0, -1.0, -1.0, -1.0, -1.0,  1.0, -1.0,  1.0,  1.0,
+            -1.0,  1.0,  1.0, -1.0,  1.0, -1.0, -1.0, -1.0, -1.0,
+        ]);
+
+        // prettier-ignore
+        const normals = new Float32Array([
+            // Front
+             0.0,  0.0,  1.0,  0.0,  0.0,  1.0,  0.0,  0.0,  1.0,
+             0.0,  0.0,  1.0,  0.0,  0.0,  1.0,  0.0,  0.0,  1.0,
+
+            // Back
+             0.0,  0.0, -1.0,  0.0,  0.0, -1.0,  0.0,  0.0, -1.0,
+             0.0,  0.0, -1.0,  0.0,  0.0, -1.0,  0.0,  0.0, -1.0,
+
+            // Top
+             0.0,  1.0,  0.0,  0.0,  1.0,  0.0,  0.0,  1.0,  0.0,
+             0.0,  1.0,  0.0,  0.0,  1.0,  0.0,  0.0,  1.0,  0.0,
+
+            // Bottom
+             0.0, -1.0,  0.0,  0.0, -1.0,  0.0,  0.0, -1.0,  0.0,
+             0.0, -1.0,  0.0,  0.0, -1.0,  0.0,  0.0, -1.0,  0.0,
+
+            // Right
+             1.0,  0.0,  0.0,  1.0,  0.0,  0.0,  1.0,  0.0,  0.0,
+             1.0,  0.0,  0.0,  1.0,  0.0,  0.0,  1.0,  0.0,  0.0,
+
+            // Left
+            -1.0,  0.0,  0.0, -1.0,  0.0,  0.0, -1.0,  0.0,  0.0,
+            -1.0,  0.0,  0.0, -1.0,  0.0,  0.0, -1.0,  0.0,  0.0,
+        ]);
+
+        // prettier-ignore
+        const texCoords = new Float32Array([
+            // Front
+            0.0, 0.0,  1.0, 0.0,  1.0, 1.0,
+            1.0, 1.0,  0.0, 1.0,  0.0, 0.0,
+
+            // Back
+            1.0, 0.0,  1.0, 1.0,  0.0, 1.0,
+            0.0, 1.0,  0.0, 0.0,  1.0, 0.0,
+
+            // Top
+            0.0, 1.0,  0.0, 0.0,  1.0, 0.0,
+            1.0, 0.0,  1.0, 1.0,  0.0, 1.0,
+
+            // Bottom
+            1.0, 1.0,  0.0, 1.0,  0.0, 0.0,
+            0.0, 0.0,  1.0, 0.0,  1.0, 1.0,
+
+            // Right
+            1.0, 0.0,  1.0, 1.0,  0.0, 1.0,
+            0.0, 1.0,  0.0, 0.0,  1.0, 0.0,
+
+            // Left
+            0.0, 0.0,  1.0, 0.0,  1.0, 1.0,
+            1.0, 1.0,  0.0, 1.0,  0.0, 0.0,
+        ]);
+        
+        const vao = this.gl.createVertexArray();
+        this.gl.bindVertexArray(vao);
+
+        const positionVbo = this.gl.createBuffer();
+        this.gl.bindBuffer(this.gl.ARRAY_BUFFER, positionVbo);
+        this.gl.bufferData(this.gl.ARRAY_BUFFER, positions, this.gl.STATIC_DRAW);
+        this.gl.enableVertexAttribArray(0); // Assuming a_position is layout(location = 0)
+        this.gl.vertexAttribPointer(0, 3, this.gl.FLOAT, false, 0, 0);
+
+        const normalVbo = this.gl.createBuffer();
+        this.gl.bindBuffer(this.gl.ARRAY_BUFFER, normalVbo);
+        this.gl.bufferData(this.gl.ARRAY_BUFFER, normals, this.gl.STATIC_DRAW);
+        this.gl.enableVertexAttribArray(1); // Assuming a_normal is layout(location = 1)
+        this.gl.vertexAttribPointer(1, 3, this.gl.FLOAT, false, 0, 0);
+
+        const texCoordVbo = this.gl.createBuffer();
+        this.gl.bindBuffer(this.gl.ARRAY_BUFFER, texCoordVbo);
+        this.gl.bufferData(this.gl.ARRAY_BUFFER, texCoords, this.gl.STATIC_DRAW);
+        this.gl.enableVertexAttribArray(2); // Assuming a_texCoord is layout(location = 2)
+        this.gl.vertexAttribPointer(2, 2, this.gl.FLOAT, false, 0, 0);
+
+        this.gl.bindVertexArray(null); // Unbind VAO
+        this.gl.bindBuffer(this.gl.ARRAY_BUFFER, null); // Unbind VBO
+
+        return { vao, positionVbo, normalVbo, texCoordVbo, vertexCount: positions.length / 3 };
+    }
+
+    // New helper to create and configure a renderable object
+    _createRenderableObject(id, objectType, glslCode) {
+        if (!this.gl) return null;
+
+        const obj = {
+            id: id,
+            type: objectType,
+            program: null,
+            vao: null,
+            vbo: null, // For 2D sprites and fragment shaders, acts as positionVbo for 3D models
+            normalVbo: null, // For 3D models
+            texCoordVbo: null, // For sprites and 3D models
+            sceneUBO: null,
+            uTimeLoc: null,
+            uResolutionLoc: null,
+            // 3D/2D specific transforms
+            modelMatrix: mat4.create(), 
+            uModelMatrixLoc: null,
+            uViewProjectionMatrixLoc: null,
+            mvpMatrix: mat4.create(), // For 2D sprites
+            uMvpMatrixLoc: null,
+            uTextureSamplerLoc: null, // For sprites
+            texture: null, // For sprites or framebuffers
+            vertexCount: 4, // Default for quads
+            framebuffer: null, // For framebuffer objects
+            framebufferTexture: null, // For framebuffer objects
+        };
+        
+        let vertexShaderSource;
+        let positionAttribLocation = 0; // Default position attribute location
+
+        switch(objectType) {
             case 'fragment_shader':
-                const vertexShaderSource_fragment = `#version 300 es\nin vec2 a_position;\nvoid main() {\n    gl_Position = vec4(a_position, 0.0, 1.0);
+            case 'framebuffer':
+                vertexShaderSource = `#version 300 es
+layout (location = 0) in vec2 a_position;
+void main() {
+    gl_Position = vec4(a_position, 0.0, 1.0);
 }`;
-                let finalFragmentSource = fragmentShaderSource.trim();
-                const versionIndex = finalFragmentSource.indexOf("#version");
-                if (versionIndex > 0) finalFragmentSource = finalFragmentSource.substring(versionIndex);
+                const quadData = this._setupFullscreenQuad();
+                obj.vao = quadData.vao;
+                obj.vbo = quadData.vbo;
+                obj.texCoordVbo = quadData.texCoordVbo;
 
-                const vertexShader_fragment = this.createShader(this.gl.VERTEX_SHADER, vertexShaderSource_fragment.trim());
-                const fragmentShader_fragment = this.createShader(this.gl.FRAGMENT_SHADER, finalFragmentSource);
+                // For framebuffer objects, create an actual framebuffer
+                if (objectType === 'framebuffer') {
+                    // TODO: Make framebuffer dimensions configurable
+                    const fbWidth = this.canvas.width;
+                    const fbHeight = this.canvas.height;
+                    obj.framebuffer = this.gl.createFramebuffer();
+                    this.gl.bindFramebuffer(this.gl.FRAMEBUFFER, obj.framebuffer);
 
-                if (!vertexShader_fragment || !fragmentShader_fragment) return;
+                    obj.framebufferTexture = this.gl.createTexture();
+                    this.gl.bindTexture(this.gl.TEXTURE_2D, obj.framebufferTexture);
+                    this.gl.texImage2D(this.gl.TEXTURE_2D, 0, this.gl.RGBA, fbWidth, fbHeight, 0, this.gl.RGBA, this.gl.UNSIGNED_BYTE, null);
+                    this.gl.texParameteri(this.gl.TEXTURE_2D, this.gl.TEXTURE_MIN_FILTER, this.gl.LINEAR);
+                    this.gl.texParameteri(this.gl.TEXTURE_2D, this.gl.TEXTURE_MAG_FILTER, this.gl.LINEAR);
+                    this.gl.texParameteri(this.gl.TEXTURE_2D, this.gl.TEXTURE_WRAP_S, this.gl.CLAMP_TO_EDGE);
+                    this.gl.texParameteri(this.gl.TEXTURE_2D, this.gl.TEXTURE_WRAP_T, this.gl.CLAMP_TO_EDGE);
 
-                const program_fragment = this.createProgram(vertexShader_fragment, fragmentShader_fragment);
-                if (program_fragment) {
-                    this.program = program_fragment;
-                    this.gl.useProgram(this.program);
+                    this.gl.framebufferTexture2D(this.gl.FRAMEBUFFER, this.gl.COLOR_ATTACHMENT0, this.gl.TEXTURE_2D, obj.framebufferTexture, 0);
 
-                    this.uTimeLoc = this.gl.getUniformLocation(this.program, "u_time");
-                    this.uResolutionLoc = this.gl.getUniformLocation(this.program, "u_resolution");
-                    this.setupUniformBlocks(this.program);
-
-                    const positionLocation = this.gl.getAttribLocation(this.program, "a_position");
-                    this.gl.enableVertexAttribArray(positionLocation);
-                    this.gl.vertexAttribPointer(positionLocation, 2, this.gl.FLOAT, false, 0, 0);
+                    // Check for framebuffer completeness
+                    if (this.gl.checkFramebufferStatus(this.gl.FRAMEBUFFER) !== this.gl.FRAMEBUFFER_COMPLETE) {
+                        console.error("Framebuffer not complete!");
+                        this.showError("프레임버퍼 생성 실패!");
+                        this.gl.bindFramebuffer(this.gl.FRAMEBUFFER, null);
+                        return null;
+                    }
+                    this.gl.bindFramebuffer(this.gl.FRAMEBUFFER, null); // Unbind
                 }
                 break;
             case '3d_model':
-                // TODO: Implement 3D model specific shader loading and setup
-                // This would involve loading vertex/fragment shaders for 3D, setting up VBOs,
-                // uniforms for model-view-projection matrices, etc.
-                console.warn("3D Model object type is not yet fully implemented in Nijiiro.");
-                this.showError("3D 모델 렌더링은 아직 구현되지 않았습니다.");
+                // Default 3D vertex shader
+                vertexShaderSource = `#version 300 es
+layout (location = 0) in vec4 a_position;
+layout (location = 1) in vec3 a_normal; // Assuming normals for basic lighting
+layout (location = 2) in vec2 a_texCoord; // Assuming texture coords
+
+uniform mat4 u_modelMatrix;
+uniform mat4 u_viewProjectionMatrix;
+
+out vec3 v_normal;
+out vec2 v_texCoord;
+
+void main() {
+    gl_Position = u_viewProjectionMatrix * u_modelMatrix * a_position;
+    v_normal = mat3(u_modelMatrix) * a_normal; // Transform normal
+    v_texCoord = a_texCoord;
+}`;
+                const cubeData = this._setupCubeGeometry();
+                obj.vao = cubeData.vao;
+                obj.vbo = cubeData.positionVbo; // Renamed from vbo to positionVbo
+                obj.normalVbo = cubeData.normalVbo;
+                obj.texCoordVbo = cubeData.texCoordVbo;
+                obj.vertexCount = cubeData.vertexCount;
                 break;
             case '2d_sprite':
-                // TODO: Implement 2D sprite specific shader loading and setup
-                // This would involve setting up shaders for textured quads,
-                // uniforms for position, scale, rotation, texture, etc.
-                console.warn("2D Sprite object type is not yet fully implemented in Nijiiro.");
-                this.showError("2D 스프라이트 렌더링은 아직 구현되지 않았습니다.");
+                // Default 2D sprite vertex shader
+                vertexShaderSource = `#version 300 es
+layout (location = 0) in vec2 a_position;
+layout (location = 1) in vec2 a_texCoord;
+
+uniform mat4 u_mvpMatrix; // Model-View-Projection matrix for 2D
+out vec2 v_texCoord;
+
+void main() {
+    gl_Position = u_mvpMatrix * vec4(a_position, 0.0, 1.0);
+    v_texCoord = a_texCoord;
+}`;
+                const spriteQuadData = this._setupFullscreenQuad(); // Reuse fullscreen quad geometry
+                obj.vao = spriteQuadData.vao;
+                obj.vbo = spriteQuadData.vbo;
+                obj.texCoordVbo = spriteQuadData.texCoordVbo;
+                obj.vertexCount = 4; // Quad has 4 vertices
+                // TODO: Load default sprite texture
                 break;
             default:
-                console.warn(`Unknown object type: ${objectType}. Falling back to fragment shader.`);
                 this.showError(`알 수 없는 오브젝트 유형: ${objectType}`);
-                // Fallback to existing fragment shader logic
-                const vertexShaderSource_default = `#version 300 es\nin vec2 a_position;\nvoid main() {\n    gl_Position = vec4(a_position, 0.0, 1.0);
-}`;
-                let finalFragmentSource_default = fragmentShaderSource.trim();
-                const versionIndex_default = finalFragmentSource_default.indexOf("#version");
-                if (versionIndex_default > 0) finalFragmentSource_default = finalFragmentSource_default.substring(versionIndex_default);
-
-                const vertexShader_default = this.createShader(this.gl.VERTEX_SHADER, vertexShaderSource_default.trim());
-                const fragmentShader_default = this.createShader(this.gl.FRAGMENT_SHADER, finalFragmentSource_default);
-
-                if (!vertexShader_default || !fragmentShader_default) return;
-
-                const program_default = this.createProgram(vertexShader_default, fragmentShader_default);
-                if (program_default) {
-                    this.program = program_default;
-                    this.gl.useProgram(this.program);
-
-                    this.uTimeLoc = this.gl.getUniformLocation(this.program, "u_time");
-                    this.uResolutionLoc = this.gl.getUniformLocation(this.program, "u_resolution");
-                    this.setupUniformBlocks(this.program);
-
-                    const positionLocation = this.gl.getAttribLocation(this.program, "a_position");
-                    this.gl.enableVertexAttribArray(positionLocation);
-                    this.gl.vertexAttribPointer(positionLocation, 2, this.gl.FLOAT, false, 0, 0);
-                }
-                break;
+                return null;
         }
+
+        let finalFragmentSource = glslCode.trim();
+        const versionIndex = finalFragmentSource.indexOf("#version");
+        if (versionIndex > 0) finalFragmentSource = finalFragmentSource.substring(versionIndex);
+
+        const vertexShader = this.createShader(this.gl.VERTEX_SHADER, vertexShaderSource.trim());
+        const fragmentShader = this.createShader(this.gl.FRAGMENT_SHADER, finalFragmentSource);
+
+        if (!vertexShader || !fragmentShader) return null;
+
+        const program = this.createProgram(vertexShader, fragmentShader);
+        if (program) {
+            obj.program = program;
+            this.gl.useProgram(obj.program);
+
+            // Get uniform locations for this object's program
+            obj.uTimeLoc = this.gl.getUniformLocation(obj.program, "u_time");
+            obj.uResolutionLoc = this.gl.getUniformLocation(obj.program, "u_resolution");
+            
+            // Type-specific uniform locations
+            if (objectType === '3d_model') {
+                obj.uModelMatrixLoc = this.gl.getUniformLocation(obj.program, "u_modelMatrix");
+                obj.uViewProjectionMatrixLoc = this.gl.getUniformLocation(obj.program, "u_viewProjectionMatrix");
+            } else if (objectType === '2d_sprite') {
+                obj.uMvpMatrixLoc = this.gl.getUniformLocation(obj.program, "u_mvpMatrix");
+                obj.uTextureSamplerLoc = this.gl.getUniformLocation(obj.program, "u_textureSampler");
+            }
+
+            this._setupUniformBlocksForObject(obj.program, obj); 
+            
+            // Setup vertex attribute pointers for this object's VAO
+            if (obj.vao) {
+                this.gl.bindVertexArray(obj.vao);
+                // Assume layout(location = 0) for a_position for all objects that have a VAO
+                const positionLocation = this.gl.getAttribLocation(obj.program, "a_position");
+                if (positionLocation !== -1) {
+                    this.gl.enableVertexAttribArray(positionLocation);
+                    // Bind the appropriate position buffer based on object type
+                    if (objectType === '3d_model') {
+                        this.gl.bindBuffer(this.gl.ARRAY_BUFFER, obj.vbo); // obj.vbo is positionVbo for 3D models
+                        this.gl.vertexAttribPointer(positionLocation, 3, this.gl.FLOAT, false, 0, 0);
+                    } else if (objectType === '2d_sprite' || objectType === 'fragment_shader' || objectType === 'framebuffer') {
+                        this.gl.bindBuffer(this.gl.ARRAY_BUFFER, obj.vbo); // obj.vbo is positionVbo for these types
+                        this.gl.vertexAttribPointer(positionLocation, 2, this.gl.FLOAT, false, 0, 0);
+                    }
+                }
+                
+                // For 3D models and 2D sprites, we might have more attributes
+                if (objectType === '3d_model') {
+                    const normalLocation = this.gl.getAttribLocation(obj.program, "a_normal");
+                    if (normalLocation !== -1) {
+                        this.gl.enableVertexAttribArray(normalLocation);
+                        this.gl.bindBuffer(this.gl.ARRAY_BUFFER, obj.normalVbo);
+                        this.gl.vertexAttribPointer(normalLocation, 3, this.gl.FLOAT, false, 0, 0);
+                    }
+                    const texCoordLocation = this.gl.getAttribLocation(obj.program, "a_texCoord");
+                    if (texCoordLocation !== -1) {
+                        this.gl.enableVertexAttribArray(texCoordLocation);
+                        this.gl.bindBuffer(this.gl.ARRAY_BUFFER, obj.texCoordVbo);
+                        this.gl.vertexAttribPointer(texCoordLocation, 2, this.gl.FLOAT, false, 0, 0);
+                    }
+                } else if (objectType === '2d_sprite') {
+                    const texCoordLocation = this.gl.getAttribLocation(obj.program, "a_texCoord");
+                    if (texCoordLocation !== -1) {
+                        this.gl.bindBuffer(this.gl.ARRAY_BUFFER, obj.texCoordVbo);
+                        this.gl.enableVertexAttribArray(texCoordLocation);
+                        this.gl.vertexAttribPointer(texCoordLocation, 2, this.gl.FLOAT, false, 0, 0);
+                    }
+                }
+                this.gl.bindVertexArray(null); // Unbind VAO
+            }
+        }
+        return obj;
     }
-    // UBO 설정 함수
-    setupUniformBlocks(program) {
+
+    // `loadShader` is now a wrapper that creates/updates an object in the scene
+    loadShader(glslCode, objectType, objectId) { // objectId is now required
+        this.statusBarManager.removeItem(this.errorButtonId); // Clear any old error button
+
+        // Find existing object by ID
+        const existingObjIndex = this.renderableObjects.findIndex(o => o.id === objectId);
+        let renderableObj = this._createRenderableObject(objectId, objectType, glslCode);
+
+        if (renderableObj) {
+            if (existingObjIndex !== -1) {
+                // Replace existing object
+                const oldObj = this.renderableObjects[existingObjIndex];
+                // Clean up old object's resources
+                if (oldObj.program) this.gl.deleteProgram(oldObj.program);
+                if (oldObj.vao) this.gl.deleteVertexArray(oldObj.vao);
+                if (oldObj.vbo) this.gl.deleteBuffer(oldObj.vbo);
+                if (oldObj.texCoordVbo) this.gl.deleteBuffer(oldObj.texCoordVbo);
+                if (oldObj.sceneUBO) this.gl.deleteBuffer(oldObj.sceneUBO);
+                if (oldObj.framebuffer) this.gl.deleteFramebuffer(oldObj.framebuffer);
+                if (oldObj.framebufferTexture) this.gl.deleteTexture(oldObj.framebufferTexture);
+
+                this.renderableObjects[existingObjIndex] = renderableObj;
+            } else {
+                this.renderableObjects.push(renderableObj);
+            }
+        } else {
+            console.error("Failed to create renderable object.");
+            this.showError("렌더링 가능한 오브젝트 생성 실패.");
+        }
+        // TODO: This should probably also trigger a scene sort/re-render logic
+    }
+    
+    // UBO 설정 함수 - now takes the object to store UBO on it
+    _setupUniformBlocksForObject(program, obj) {
         // "SceneData" 라는 이름의 유니폼 블록 인덱스를 찾습니다.
         const blockName = "SceneData";
         const blockIndex = this.gl.getUniformBlockIndex(program, blockName);
 
         // 만약 셰이더에 SceneData 블록이 존재한다면 (인덱스가 INVALID가 아니라면)
         if (blockIndex !== this.gl.INVALID_INDEX) {
-            // 1. 블록 인덱스를 바인딩 포인트 0번에 연결 (셰이더의 binding=0 대신 수행)
-            this.gl.uniformBlockBinding(program, blockIndex, this.BINDING_POINT_SCENE);
-
-            // 2. 버퍼 생성
-            this.sceneUBO = this.gl.createBuffer();
-            this.gl.bindBuffer(this.gl.UNIFORM_BUFFER, this.sceneUBO);
-
-            // 3. 버퍼 크기 할당 (std140 규칙에 따라 넉넉하게 잡거나 정확하게 계산)
-            // 여기서는 float time (4바이트) 하나라고 가정하고, 넉넉히 16바이트(vec4 크기) 할당
-            // 동적으로 자주 바뀌므로 DYNAMIC_DRAW
+            obj.sceneUBO = this.gl.createBuffer();
+            this.gl.bindBuffer(this.gl.UNIFORM_BUFFER, obj.sceneUBO);
             this.gl.bufferData(this.gl.UNIFORM_BUFFER, 16, this.gl.DYNAMIC_DRAW);
-
-            // 4. 버퍼를 바인딩 포인트 0번에 바인딩 (Buffer Base)
-            this.gl.bindBufferBase(this.gl.UNIFORM_BUFFER, this.BINDING_POINT_SCENE, this.sceneUBO);
-            
-            this.gl.bindBuffer(this.gl.UNIFORM_BUFFER, null); // 설정 끝났으니 바인딩 해제
+            this.gl.bindBufferBase(this.gl.UNIFORM_BUFFER, this.BINDING_POINT_SCENE, obj.sceneUBO);
+            this.gl.bindBuffer(this.gl.UNIFORM_BUFFER, null); // Unbind
         }
     }
 
