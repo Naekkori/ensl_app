@@ -162,10 +162,10 @@ const renderObjectList = () => {
         const objectActions = document.createElement('div');
         objectActions.className = 'object-actions';
 
-        const visibilityBtn = document.createElement('button');
-        visibilityBtn.className = 'toggle-visibility-btn';
+        const visibilityBtn = document.createElement('img');
         visibilityBtn.dataset.id = obj.id;
-        visibilityBtn.textContent = obj.visible ? 'Visible' : 'Hidden';
+        visibilityBtn.src = obj.visible ? 'images/visible_on.svg' : 'images/visible_off.svg';
+        visibilityBtn.className = 'toggle-visibility-img'; // 클래스 추가
         objectActions.appendChild(visibilityBtn);
 
         const menuIcon = document.createElement('div');
@@ -293,12 +293,15 @@ if (objectListEl) {
         const li = target.closest('li');
         if (!li) return;
 
-        // 가시성 토글 버튼 클릭 처리
-        if (target.classList.contains('toggle-visibility-btn')) {
+        // 가시성 토글 이미지 버튼 클릭 처리
+        if (target.tagName === 'IMG' && target.dataset.id) { // img 태그이고 data-id가 있는 경우
             const objectId = target.dataset.id;
             const obj = projectState.objects.find(o => o.id === objectId);
             if (obj) {
                 obj.visible = !obj.visible; // visible 속성 토글
+                // 이미지 소스 변경
+                target.src = obj.visible ? 'images/visible_on.svg' : 'images/visible_off.svg';
+
                 nijiApp.setObjectVisibility(objectId, obj.visible); // Nijiiro 앱에 가시성 변경 알림
                 saveProject(); // 변경 사항 저장
                 renderObjectList(); // UI 업데이트
@@ -516,27 +519,13 @@ style.innerHTML = `
     .object-actions {
         display: flex;
         align-items: center;
-        gap: 5px; /* 버튼과 아이콘 사이 간격 */
+        gap: 2px; /* 이미지 버튼과의 간격을 조절 */
     }
-    .toggle-visibility-btn {
-        background: #f0f0f0;
-        border: 1px solid #ccc;
-        padding: 4px 8px;
-        border-radius: 4px;
+    .toggle-visibility-img {
+        width: 24px; /* 이미지 크기 조절 */
+        height: 24px;
         cursor: pointer;
-        font-size: 12px;
-        white-space: nowrap; /* 텍스트가 줄바꿈되지 않도록 */
-    }
-    .toggle-visibility-btn:hover {
-        background: #e0e0e0;
-    }
-    body.dark-mode .toggle-visibility-btn {
-        background: #444;
-        border-color: #666;
-        color: #eee;
-    }
-    body.dark-mode .toggle-visibility-btn:hover {
-        background: #555;
+        vertical-align: middle; /* 텍스트와 이미지의 세로 정렬 */
     }
     .object-list .more-icon {
         position: static; /* absolute 대신 static */
