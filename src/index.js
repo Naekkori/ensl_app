@@ -186,6 +186,8 @@ async function spaMenuView(menuTitle, menus = []) {
         btnHbox.style.flexDirection = 'column'; // 버튼들을 세로로 나열
         btnHbox.style.gap = '10px'; // 버튼 사이 간격
         btnHbox.style.padding = '10px'; // 내부 여백
+        btnHbox.style.maxHeight = '300px'; // 최대 높이 설정 (조절 가능)
+        btnHbox.style.overflowY = 'auto'; // 내용이 넘칠 경우 스크롤바 생성
 
         const titleEl = document.createElement('h3'); // 변수명 충돌 방지: menuTitle 대신 titleEl
         titleEl.style = "text-align:center;";
@@ -228,11 +230,16 @@ async function spaMenuView(menuTitle, menus = []) {
                 if (menu.onClick) {
                     menu.onClick(menu.value);
                 }
-                dialog.isResolvedByButton = true; // 버튼 클릭으로 resolve됨을 표시
-                dialog.close(); // 팝업을 닫습니다.
-        dialog.show();
-    });
-}
+                dialog.close(menu.value); // 팝업을 닫고 Promise를 resolve합니다.
+            });
+            btnHbox.appendChild(btn);
+        });
+
+        // 팝업 표시
+        dialog.show(); // dialog.show()의 then 체인은 spaMenuView의 Promise 로직과 충돌하므로, 여기서는 단순히 팝업을 표시만 합니다.
+        // 팝업이 닫힐 때 resolve(null)을 처리하는 로직은 PopupMsg의 close() 메서드에 맡깁니다.
+    }); // new Promise 끝
+} // spaMenuView 함수의 끝
 
 // IndexedDB 관련 상수 및 헬퍼 함수
 const DB_NAME = 'EnslImageDB';

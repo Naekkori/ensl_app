@@ -22,6 +22,16 @@ const config = {
         test: /\.css$/i,
         use: ['style-loader', 'css-loader'],
       },
+      {
+        test: /\.js$/,
+        exclude: /node_modules/, // node_modules 폴더 안의 파일은 트랜스파일하지 않음
+        use: {
+          loader: 'babel-loader',
+          options: {
+            presets: ['@babel/preset-env'], // 최신 JS 문법을 변환하기 위한 프리셋
+          },
+        },
+      },
     ],
   },
   plugins: [

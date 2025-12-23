@@ -176,9 +176,10 @@ class Dialog {
     _internalClose(result) { // _close를 _internalClose로 이름 변경하고 resolve 인자 제거
         if (this.g_selector && this.skeleton && this.g_selector.contains(this.skeleton)) {
             this.g_selector.removeChild(this.skeleton);
-            if (this.g_selector.childElementCount === 0) {
-                 this.g_selector.classList.add("hide");
-            }
+            // 팝업이 닫힐 때 오버레이를 항상 숨기도록 합니다.
+            // 다른 팝업이 열려있을 수도 있으므로, 자식 요소의 개수를 확인하는 대신
+            // 팝업이 닫히면 항상 오버레이를 숨기는 것이 더 안전합니다.
+            this.g_selector.classList.add("hide");
         }
         if (this._currentResolve) {
             this._currentResolve(result);
