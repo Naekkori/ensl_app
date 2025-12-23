@@ -509,6 +509,7 @@ export default class Nijiiro {
             vertexCount: 4, // Default for quads
             framebuffer: null, // For framebuffer objects
             framebufferTexture: null, // For framebuffer objects
+            visible: true, // Added this line
         };
         
         let vertexShaderSource;

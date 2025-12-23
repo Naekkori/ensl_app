@@ -164,7 +164,7 @@ const renderObjectList = () => {
 
         const visibilityBtn = document.createElement('img');
         visibilityBtn.dataset.id = obj.id;
-        visibilityBtn.src = obj.visible ? 'images/visible_on.svg' : 'images/visible_off.svg';
+        visibilityBtn.src = obj.visible ? 'images/visible_off.svg' : 'images/visible_on.svg';
         visibilityBtn.className = 'toggle-visibility-img'; // 클래스 추가
         objectActions.appendChild(visibilityBtn);
 
@@ -483,6 +483,8 @@ const runCode = () => {
 
             // nijiApp에 해당 오브젝트의 셰이더를 로드합니다.
             nijiApp.loadShader(convertedCode, obj.type, obj.id);
+            // 오브젝트의 visible 상태를 Nijiiro 앱에 설정
+            nijiApp.setObjectVisibility(obj.id, obj.visible); // Added this line
         }
     });
 
