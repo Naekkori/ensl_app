@@ -24,38 +24,8 @@ class FieldPersistentDropdown extends Blockly.FieldDropdown {
   }
 
   /**
-   * Initializes the field. This is called when the field is attached to a block.
-   * It loads the saved value from localStorage if it exists.
-   * @override
-   */
-  init() {
-    super.init();
-    const storageKey = this.getStorageKey();
-    if (storageKey) {
-      const savedValue = window.localStorage.getItem(storageKey);
-      if (savedValue && this.sourceBlock_ && !this.sourceBlock_.isDisposed()) {
-        this.setValue(savedValue);
-      }
-    }
-  }
-
-  /**
-   * Gets the unique storage key for this field instance.
-   * @returns {string|null} The storage key or null if not ready.
-   * @private
-   */
-  getStorageKey() {
-    if (!this.sourceBlock_ || !this.name) {
-      return null;
-    }
-    // Create a key based on the block ID and the field name.
-    return `field_persistent_dropdown_${this.sourceBlock_.id}_${this.name}`;
-  }
-
-  /**
    * Overrides setValue to ensure the new value is available in the options,
    * especially during deserialization when options might not be fully formed.
-   * It also saves the new value to localStorage.
    * @param {*} newValue The value to be set.
    * @override
    */
@@ -95,13 +65,6 @@ class FieldPersistentDropdown extends Blockly.FieldDropdown {
     } else {
       // If newValue is in options or it's 'NONE', proceed as normal.
       super.setValue(newValue);
-    }
-    
-    // After setting the value, save it to localStorage.
-    const storageKey = this.getStorageKey();
-    // Only save if we have a key and the value is something meaningful.
-    if (storageKey && this.value_ !== null && this.value_ !== undefined) {
-      window.localStorage.setItem(storageKey, this.value_);
     }
   }
 
