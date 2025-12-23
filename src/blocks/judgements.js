@@ -75,7 +75,7 @@ const LogicOperation = {
 }
 const LogicNegative = {
   "type": "logic_negate",
-  "message0": "! %1",
+  "message0": "%1 이가 아니다",
   "args0":[
     {
       "type":"input_value",

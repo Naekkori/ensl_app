@@ -1,5 +1,7 @@
 import * as Blockly from "blockly/core";
 import { ENTRY_COLORS } from '../theme/entry_colors';
+import FieldPersistentDropdown from "../fields/field_persistent_dropdown.js";
+
 const functionCallMutator = {
     itemCount_: 0,
     mutationToDom: function () {
@@ -51,6 +53,7 @@ const functionCallMutator = {
 };
 // 공통 데이터 타입 목록
 const DATA_TYPE_OPTIONS = [
+    ["없음 (Void)", "Void"],
     ["실수 (Float)", "Float"],
     ["정수 (Int)", "Int"],
     ["양의 정수 (Uint)", "Uint"],
@@ -226,7 +229,7 @@ function getParamOptions() {
 // 1. 함수 호출 (Expression)
 Blockly.Blocks['custom_function_call'] = {
     init: function () {
-        const dropdown = new Blockly.FieldDropdown(getFunctionOptions);
+        const dropdown = new FieldPersistentDropdown(getFunctionOptions);
         this.appendDummyInput()
             .appendField(new Blockly.FieldImage("images/block_icon/func_icon.svg", 24, 24, "*"))
             .appendField("함수 호출")
@@ -243,7 +246,7 @@ Blockly.Blocks['custom_function_call'] = {
 // 2. 함수 실행 (Statement)
 Blockly.Blocks['custom_function_call_void'] = {
     init: function () {
-        const dropdown = new Blockly.FieldDropdown(getFunctionOptions);
+        const dropdown = new FieldPersistentDropdown(getFunctionOptions);
         this.appendDummyInput()
             .appendField(new Blockly.FieldImage("images/block_icon/func_icon.svg", 24, 24, "*"))
             .appendField("함수 실행")

@@ -39,10 +39,12 @@ export const toolbox = {
                 {
                     kind: 'block',
                     type: 'custom_function_call',
+                    fields: {NAME:"함수호출"}
                 },
                 {
                     kind: 'block',
                     type: 'custom_function_call_void',
+                    fields: {NAME:"함수실행"}
                 }
             ]
         },
@@ -185,6 +187,21 @@ export const toolbox = {
                     kind: 'block',
                     type: 'logic_operation',
                 },
+            ]
+        },
+        {
+            kind:"category",
+            name:"그리기",
+            categorystyle:"brush_category",
+            contents:[
+                {
+                    kind:'block',
+                    type:'texture_sampler'
+                },
+                {
+                    kind:'block',
+                    type:'get_texture'
+                }
             ]
         }
     ],

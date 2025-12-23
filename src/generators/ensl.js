@@ -782,6 +782,29 @@ function function_return(block, generator) {
     
     return JSON.stringify(stmt);
 }
+function texture_sampler(block,generator) {
+    let sampler = generator.valueToCode(block, 'SAMPLER', 0) || DEFAULT_FLOAT_JSON;
+    let uv = generator.valueToCode(block, 'UV', 0) || DEFAULT_FLOAT_JSON;
+
+    sampler = stripParens(sampler);
+    uv = stripParens(uv);
+
+    const code = {
+        type: "BuiltInCall",
+        function: "Texture",
+        arguments: [JSON.parse(sampler), JSON.parse(uv)]
+    };
+    return [JSON.stringify(code), 0];
+}
+
+function get_texture(block,generator) {
+    const textName = block.getFieldValue('TEXTURE_NAME');
+    const code = {
+        type: "Variable",
+        name: textName
+    }
+    return [JSON.stringify(code), 0];
+}
 function func_param_getter(block, generator) {
     const paramName = block.getFieldValue('PARAM_NAME');
     if (!paramName || paramName === 'NONE') return [DEFAULT_FLOAT_JSON, 0];
@@ -810,7 +833,7 @@ class EnslGenerator extends Blockly.Generator {
     workspaceToCode(workspace) {
         const blocks = workspace.getTopBlocks(true);
 
-        // [수정] SHADER_TYPE 처리 로직 이동
+        // SHADER_TYPE 처리 로직 이동
         // main_function 블록을 먼저 찾아서 타입을 결정해야 합니다.
         let detectedShaderType = "Fragment"; // 기본값
         const mainBlock = blocks.find(b => b.type === 'main_function');
@@ -941,7 +964,9 @@ Object.assign(enslGenerator.forBlock, {
     'custom_function_call': custom_function_call,
     'custom_function_call_void': custom_function_call_void,
     'func_param_getter': func_param_getter,
-    'function_return':function_return
+    'function_return':function_return,
+    'texture_sampler':texture_sampler,
+    'get_texture':get_texture
 });
 
 export { enslGenerator };
