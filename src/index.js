@@ -12,7 +12,6 @@ import { PopupMsg } from './extern/popup.js';
 import Nijiiro from './extern/niji_iro';
 import './blocks/getters.js'; // Import for side effects
 import { enslGenerator } from './generators/ensl';
-// import { save, load } from './serialization'; // 이제 사용 안함
 import { toolbox } from './toolbox';
 import './index.css';
 import { entryTheme } from './theme/entry_theme';
@@ -21,22 +20,21 @@ import FieldPersistentDropdown from './fields/field_persistent_dropdown';
 import * as KoMessages from './msg/ko.js'; // Blockly 한국어 로케일 로드
 import hljs from 'highlight.js/lib/core';
 import glsl from 'highlight.js/lib/languages/glsl';
-import 'highlight.js/styles/atom-one-dark.css'; // 원하는 테마로 변경 가능
+import 'highlight.js/styles/atom-one-dark.css';
 
 // --- 전역 변수 및 상수 ---
 const projectStorageKey = 'ensl_project';
+const moreVertIconSvg = `<svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px"><path d="M480-160q-33 0-56.5-23.5T400-240q0-33 23.5-56.5T480-320q33 0 56.5 23.5T560-240q0 33-23.5 56.5T480-160Zm0-240q-33 0-56.5-23.5T400-480q0-33 23.5-56.5T480-560q33 0 56.5 23.5T560-480q0 33-23.5 56.5T480-400Zm0-240q-33 0-56.5-23.5T400-720q0-33 23.5-56.5T480-800q33 0 56.5 23.5T560-720q0 33-23.5 56.5T480-640Z"/></svg>`;
 let CONVERTED_CODE;
 let wasmInitialized = false;
 let nijiApp = null; // Nijiiro 인스턴스
-// --- 새 프로젝트 구조 ---
-let projectState = {};
+let projectState = {}; // 새 프로젝트 구조
 
 // =========================================================
 // 1. 블록 및 테마 설정
 // =========================================================
 Blockly.fieldRegistry.register('field_persistent_dropdown', FieldPersistentDropdown);
 Blockly.setLocale(KoMessages);
-
 Blockly.ContextMenuRegistry.registry.unregister("blockInline");
 Blockly.common.defineBlocks(functionBlocks);
 Blockly.common.defineBlocks(variableBlocks);
@@ -45,7 +43,6 @@ Blockly.common.defineBlocks(builtinBlocks);
 Blockly.common.defineBlocks(flowBlocks);
 Blockly.common.defineBlocks(judgeBlocks);
 Blockly.common.defineBlocks(drawingBlocks);
-
 hljs.registerLanguage('glsl', glsl);
 
 // =========================================================
@@ -80,48 +77,83 @@ const getInitialWorkspace = () => ({
 const getDefaultProject = () => ({
     activeObjectId: 'scene_0',
     objects: [{ id: 'scene_0', name: 'Scene' }],
-    workspaces: {
-        'scene_0': getInitialWorkspace(),
-    }
+    workspaces: { 'scene_0': getInitialWorkspace() }
 });
 
 const saveProject = () => {
-    // 현재 활성화된 오브젝트의 워크스페이스 상태를 저장
     if (projectState.activeObjectId && ws) {
         projectState.workspaces[projectState.activeObjectId] = Blockly.serialization.workspaces.save(ws);
     }
-    // 전체 프로젝트 상태를 localStorage에 저장
     localStorage.setItem(projectStorageKey, JSON.stringify(projectState));
 };
 
 const loadProject = () => {
     const savedProject = localStorage.getItem(projectStorageKey);
-    if (savedProject) {
-        projectState = JSON.parse(savedProject);
-    } else {
+    try {
+        projectState = savedProject ? JSON.parse(savedProject) : getDefaultProject();
+        if (!projectState.objects || projectState.objects.length === 0) {
+            projectState = getDefaultProject();
+        }
+    } catch (e) {
+        console.error("Error loading project state:", e);
         projectState = getDefaultProject();
     }
-
-    // 활성화된 오브젝트의 워크스페이스를 불러옴
     const activeWorkspaceData = projectState.workspaces[projectState.activeObjectId] || getInitialWorkspace();
     Blockly.serialization.workspaces.load(activeWorkspaceData, ws);
-    
     renderObjectList();
 };
 
 // =========================================================
-// 4. 오브젝트 UI 관리 로직
+// 4. 오브젝트 UI 관리 로직 (드래그앤드롭, 컨텍스트 메뉴 추가)
 // =========================================================
 const objectListEl = document.querySelector('#objectManager .object-list');
 const addObjectBtn = document.querySelector('#objectManager .popup-btn');
+let draggedItem = null;
+
+async function showInputPopup(title, defaultValue = '') {
+    const content = document.createElement('div');
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.value = defaultValue;
+    input.style.cssText = 'width: 100%; margin-top:1em; font-size: 17px;';
+    content.appendChild(input);
+
+    const dialog = new PopupMsg(title, content, {
+        buttons: [
+            { text: '취소', value: 'cancel' },
+            { text: '확인', value: 'ok', isPrimary: true }
+        ],
+        closeOnOverlayClick: false,
+    });
+
+    // 입력 필드에 자동으로 포커스
+    setTimeout(() => input.focus(), 100);
+
+    const result = await dialog.show();
+
+    if (result === 'ok') {
+        return input.value.trim();
+    }
+    return null;
+}
 
 const renderObjectList = () => {
     if (!objectListEl) return;
     objectListEl.innerHTML = ''; // 목록 초기화
     projectState.objects.forEach(obj => {
         const li = document.createElement('li');
-        li.textContent = obj.name;
         li.dataset.id = obj.id;
+        li.draggable = true;
+
+        const span = document.createElement('span');
+        span.textContent = obj.name;
+        li.appendChild(span);
+
+        const menuIcon = document.createElement('div');
+        menuIcon.className = 'more-icon';
+        menuIcon.innerHTML = moreVertIconSvg;
+        li.appendChild(menuIcon);
+
         if (obj.id === projectState.activeObjectId) {
             li.classList.add('active');
         }
@@ -131,14 +163,8 @@ const renderObjectList = () => {
 
 const switchObject = (objectId) => {
     if (!objectId || objectId === projectState.activeObjectId) return;
-
-    // 1. 현재 워크스페이스 상태 저장
-    saveProject(); 
-
-    // 2. 새 오브젝트를 활성 상태로 변경
+    saveProject();
     projectState.activeObjectId = objectId;
-    
-    // 3. 새 워크스페이스 불러오기
     Blockly.Events.disable();
     try {
         ws.clear();
@@ -147,52 +173,218 @@ const switchObject = (objectId) => {
     } finally {
         Blockly.Events.enable();
     }
-    
-    // 4. UI 업데이트 및 전체 상태 다시 저장
     renderObjectList();
-    saveProject(); 
+    saveProject();
     runCode();
 };
 
-const addObject = () => {
-    const name = prompt("새 오브젝트의 이름을 입력하세요:", `Object${projectState.objects.length + 1}`);
+const addObject = async () => {
+    const name = await showInputPopup("새 오브젝트 이름", `Object${projectState.objects.length + 1}`);
     if (name) {
         const newId = `obj_${new Date().getTime()}`;
         projectState.objects.push({ id: newId, name: name });
         projectState.workspaces[newId] = getInitialWorkspace();
-        switchObject(newId); // 새로 추가된 오브젝트로 바로 전환
+        switchObject(newId);
     }
 };
 
-if (objectListEl) {
-    objectListEl.addEventListener('click', (e) => {
-        if (e.target && e.target.tagName === 'LI') {
-            switchObject(e.target.dataset.id);
+const renameObject = async (objectId) => {
+    const obj = projectState.objects.find(o => o.id === objectId);
+    if (!obj) return;
+    const newName = await showInputPopup("오브젝트 이름 변경", obj.name);
+    if (newName && newName !== obj.name) {
+        obj.name = newName;
+        renderObjectList();
+        saveProject();
+    }
+};
+
+const duplicateObject = (objectId) => {
+    const originalObj = projectState.objects.find(o => o.id === objectId);
+    if (!originalObj) return;
+
+    const newId = `obj_${new Date().getTime()}`;
+    const newName = `${originalObj.name} 복사본`;
+    const newObj = { id: newId, name: newName };
+
+    projectState.objects.push(newObj);
+    projectState.workspaces[newId] = JSON.parse(JSON.stringify(projectState.workspaces[objectId])); // Deep copy
+
+    renderObjectList();
+    saveProject();
+};
+
+const deleteObject = (objectId) => {
+    if (projectState.objects.length <= 1) {
+        alert("최소 하나 이상의 오브젝트가 필요합니다.");
+        return;
+    }
+    const obj = projectState.objects.find(o => o.id === objectId);
+    const confirmpopup = new PopupMsg("오브젝트 삭제", `'${obj.name}' 오브젝트를 삭제하시겠습니까?`,{buttons:[
+        {text: '취소', value: 'cancel'},
+        {text: '확인', value: 'ok', isPrimary: true}
+    ]});
+    confirmpopup.show().then((result) => {
+        if (result === 'ok') {
+            projectState.objects = projectState.objects.filter(o => o.id !== objectId);
+            delete projectState.workspaces[objectId];
+
+            if (projectState.activeObjectId === objectId) {
+                // 삭제 후 첫번째 오브젝트를 활성화
+                projectState.activeObjectId = projectState.objects[0].id;
+                const newWorkspaceData = projectState.workspaces[projectState.activeObjectId] || getInitialWorkspace();
+                ws.clear();
+                Blockly.serialization.workspaces.load(newWorkspaceData, ws);
+            }
+            renderObjectList();
+            saveProject();
         }
     });
+};
+
+
+// --- 이벤트 리스너 ---
+if (objectListEl) {
+    objectListEl.addEventListener('click', (e) => {
+        const target = e.target;
+        const li = target.closest('li');
+        if (!li) return;
+
+        // '더보기' 아이콘 클릭 시 메뉴 표시
+        if (target.closest('.more-icon')) {
+            e.stopPropagation(); // 오브젝트 전환 방지
+            showContextMenu(e.clientX, e.clientY, li.dataset.id);
+        } else {
+            switchObject(li.dataset.id);
+        }
+    });
+
+    // 드래그 앤 드롭 이벤트
+    objectListEl.addEventListener('dragstart', (e) => {
+        draggedItem = e.target;
+        // 드래그 효과를 위해 클래스 추가
+        setTimeout(() => e.target.classList.add('dragging'), 0);
+    });
+
+    objectListEl.addEventListener('dragend', (e) => {
+        e.target.classList.remove('dragging');
+    });
+
+    objectListEl.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        const afterElement = getDragAfterElement(objectListEl, e.clientY);
+        const currentlyDragged = document.querySelector('.dragging');
+        if (afterElement == null) {
+            objectListEl.appendChild(currentlyDragged);
+        } else {
+            objectListEl.insertBefore(currentlyDragged, afterElement);
+        }
+    });
+
+    objectListEl.addEventListener('drop', (e) => {
+        e.preventDefault();
+        const newOrderIds = [...objectListEl.querySelectorAll('li')].map(li => li.dataset.id);
+        projectState.objects.sort((a, b) => newOrderIds.indexOf(a.id) - newOrderIds.indexOf(b.id));
+        saveProject();
+        // 드롭 후에는 순서가 반영된 UI를 다시 그리도록 renderObjectList 호출
+        renderObjectList();
+    });
+}
+function getDragAfterElement(container, y) {
+    const draggableElements = [...container.querySelectorAll('li:not(.dragging)')];
+    return draggableElements.reduce((closest, child) => {
+        const box = child.getBoundingClientRect();
+        const offset = y - box.top - box.height / 2;
+        if (offset < 0 && offset > closest.offset) {
+            return { offset: offset, element: child };
+        } else {
+            return closest;
+        }
+    }, { offset: Number.NEGATIVE_INFINITY }).element;
 }
 
 if (addObjectBtn) {
     addObjectBtn.addEventListener('click', addObject);
 }
 
+// --- 컨텍스트 메뉴 (버그 수정된 버전) ---
+const contextMenu = document.createElement('div');
+contextMenu.id = 'object-context-menu';
+
+// 컨텍스트 메뉴의 클릭 이벤트 리스너를 한 번만 등록
+contextMenu.addEventListener('click', async (e) => {
+    const objectId = contextMenu.dataset.objectId; // data 속성에서 objectId 가져오기
+    if (!objectId) return;
+
+    const action = e.target.dataset.action;
+
+    // 컨텍스트 메뉴의 액션은 비동기일 수 있으므로 await 처리
+    if (action === 'rename') await renameObject(objectId);
+    else if (action === 'duplicate') duplicateObject(objectId);
+    else if (action === 'delete') deleteObject(objectId);
+
+    closeContextMenu();
+});
+
+function closeContextMenu() {
+    if (contextMenu.parentNode) {
+        contextMenu.parentNode.removeChild(contextMenu);
+    }
+    // 메뉴가 닫힐 때, 외부 클릭 감지 리스너를 반드시 제거
+    document.removeEventListener('click', closeContextMenuOnClickOutside);
+}
+
+// 메뉴 바깥을 클릭했는지 확인하는 명명된 함수
+function closeContextMenuOnClickOutside(event) {
+    // 클릭된 요소가 메뉴의 일부가 아닐 때만 메뉴를 닫음
+    if (!contextMenu.contains(event.target)) {
+        closeContextMenu();
+    }
+}
+
+function showContextMenu(x, y, objectId) {
+    contextMenu.innerHTML = `
+        <div class="context-menu-item" data-action="rename">이름 변경</div>
+        <div class="context-menu-item" data-action="duplicate">복제</div>
+        <div class="context-menu-item" data-action="delete">삭제</div>
+    `;
+    contextMenu.dataset.objectId = objectId; // 핸들러가 참조할 수 있도록 objectId 저장
+
+    contextMenu.style.left = `${x}px`;
+    contextMenu.style.top = `${y}px`;
+    document.body.appendChild(contextMenu);
+
+    // 외부 클릭 감지 리스너 추가
+    setTimeout(() => document.addEventListener('click', closeContextMenuOnClickOutside), 0);
+}
+
 
 // =========================================================
-// 5. 기존 UI 및 이벤트 리스너
+// 5. 기존 UI 및 이벤트 리스너 (일부)
 // =========================================================
-
-// 테마, 줌, 플라이아웃, 실행취소 등 기존 UI 로직은 여기에 그대로 유지됩니다...
-// (코드가 길어 생략, 원본 코드 내용과 동일)
 const viewCode = document.getElementById("view_code");
 const refreshBtn = document.getElementById("refreshBtn");
 const themeToggleBtn = document.getElementById('themeToggleBtn');
 
+if (viewCode) {
+    viewCode.addEventListener('click', () => {
+        let preview = document.createElement("pre");
+        let codeview = document.createElement("code");
+        codeview.textContent = CONVERTED_CODE;
+        codeview.classList.add("language-glsl");
+        hljs.highlightElement(codeview);
+        preview.appendChild(codeview);
+        preview.style.margin = "0";
+        preview.style.maxHeight = "60vh";
+        preview.style.overflow = "auto";
+        new PopupMsg("코드보기", preview, { showCloseButton: true }).show();
+    });
+}
+
 const applyTheme = (themeName, workspace) => {
     const isDark = themeName === 'dark';
     document.body.classList.toggle('dark-mode', isDark);
-    if (workspace) {
-        workspace.setTheme(isDark ? entryDarkTheme : entryTheme);
-    }
+    if (workspace) workspace.setTheme(isDark ? entryDarkTheme : entryTheme);
     localStorage.setItem('theme', themeName);
 };
 if (blocklyDiv) {
@@ -206,6 +398,149 @@ if (blocklyDiv) {
     btnZoomOutImg.addEventListener('click', () => ws.zoomCenter(-0.8));
     btnZoomRestImg.addEventListener('click', () => ws.setScale(ws.options.zoomOptions.startScale));
 }
+// (이하 기존 UI 로직은 간결성을 위해 생략)
+
+// =========================================================
+// 6. 코드 생성 및 실행
+// =========================================================
+const runCode = () => {
+    if (!wasmInitialized || !nijiApp) return;
+    const errorPopup = document.querySelector('.popup_layer');
+    if (errorPopup) errorPopup.remove();
+    const code = enslGenerator.workspaceToCode(ws);
+    let convertedCode = generate_shader_from_json(code);
+    CONVERTED_CODE = convertedCode;
+    nijiApp.loadShader(CONVERTED_CODE);
+};
+
+// =========================================================
+// 7. 초기화 순서 및 스타일 주입
+// =========================================================
+const style = document.createElement('style');
+style.innerHTML = `
+    .object-list li { 
+        position: relative; 
+        cursor: grab;
+    }
+    .object-list li span { pointer-events: none; } /* span이 drag이벤트 방해하지 않도록 */
+    .object-list .more-icon {
+        position: absolute;
+        right: 5px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 24px;
+        height: 24px;
+        cursor: pointer;
+        display: none;
+        border-radius: 4px;
+    }
+    .object-list li:hover .more-icon, .object-list li.active .more-icon {
+        display: block;
+    }
+    .more-icon:hover { background-color: rgba(0,0,0,0.1); }
+    .more-icon svg { 
+        display: block; 
+        fill: #555; 
+        pointer-events: none; /* svg가 click이벤트 방해하지 않도록 */
+    }
+    body.dark-mode .more-icon svg { fill: #eee; }
+    #object-context-menu {
+        position: fixed;
+        background: white;
+        border: 1px solid #ccc;
+        box-shadow: 2px 2px 5px rgba(0,0,0,0.1);
+        z-index: 1001;
+        border-radius: 4px;
+        padding: 5px 0;
+        font-size: 14px;
+    }
+    body.dark-mode #object-context-menu {
+        background: #2e2e2e;
+        border-color: #555;
+        color: #eee;
+    }
+    .context-menu-item {
+        padding: 8px 15px;
+        cursor: pointer;
+    }
+    .context-menu-item:hover { background-color: #eee; }
+    body.dark-mode .context-menu-item:hover { background-color: #444; }
+    .object-list li.dragging { 
+        opacity: 0.5; 
+        background: #a2c3ff;
+    }
+`;
+document.head.appendChild(style);
+
+init().then(() => {
+    output_info();
+    wasmInitialized = true;
+    nijiApp = new Nijiiro("#NijiIroCanvas");
+    loadProject();
+    runCode();
+    updateUndoRedoButtons();
+});
+
+if (refreshBtn) {
+    refreshBtn.addEventListener('click', () => {
+        refreshBtn.classList.add('spinning');
+        if (nijiApp && typeof nijiApp.destroy === 'function') nijiApp.destroy();
+        nijiApp = new Nijiiro("#NijiIroCanvas");
+        runCode();
+        setTimeout(() => refreshBtn.classList.remove('spinning'), 1000);
+    });
+}
+ws.addChangeListener((e) => {
+    if (e.isUiEvent) return;
+    saveProject();
+    updateUndoRedoButtons();
+});
+ws.addChangeListener((e) => {
+    if (e.isUiEvent || e.type == Blockly.Events.FINISHED_LOADING || ws.isDragging()) return;
+    runCode();
+});
+
+function IsDarkmodeIcon() {
+    const isDarkMode = document.body.classList.contains('dark-mode');
+    if (themeToggleBtn)
+        themeToggleBtn.setAttribute("src", isDarkMode ? "images/light_mode.svg" : "images/dark_mode.svg");
+}
+if (themeToggleBtn) {
+    themeToggleBtn.addEventListener('click', () => {
+        const newTheme = document.body.classList.contains('dark-mode') ? 'light' : 'dark';
+        applyTheme(newTheme, ws);
+        IsDarkmodeIcon();
+    });
+}
+IsDarkmodeIcon();
+
+const undoBtn = document.getElementById('undoBtn');
+const redoBtn = document.getElementById('redoBtn');
+if (undoBtn) undoBtn.addEventListener('click', () => { if (ws.getUndoStack().length > 0) ws.undo(false); });
+if (redoBtn) redoBtn.addEventListener('click', () => { if (ws.getRedoStack().length > 0) ws.undo(true); });
+
+function updateUndoRedoButtons() {
+    if (undoBtn && redoBtn) {
+        undoBtn.classList.toggle('disablebtn', ws.getUndoStack().length === 0);
+        redoBtn.classList.toggle('disablebtn', ws.getRedoStack().length === 0);
+    }
+}
+const patchFlyout = (flyoutInstance) => {
+    if (!flyoutInstance) return;
+    const originalSetVisible = flyoutInstance.setVisible;
+    flyoutInstance.setVisible = function (visible) {
+        originalSetVisible.call(this, visible);
+        updateControlPane(visible, this);
+    };
+    const originalReflow = flyoutInstance.reflow;
+    flyoutInstance.reflow = function () {
+        originalReflow.call(this);
+        if (this.isVisible()) {
+            updateControlPane(true, this);
+        }
+    };
+};
+if (ws.trashcan && ws.trashcan.flyout) patchFlyout(ws.trashcan.flyout);
 const updateControlPane = (visible, flyout) => {
     const controlPane = document.getElementById('control_pane');
     if (controlPane) {
@@ -220,109 +555,3 @@ const updateControlPane = (visible, flyout) => {
         }
     }
 };
-const patchFlyout = (flyoutInstance) => {
-    if (!flyoutInstance) return;
-    const originalSetVisible = flyoutInstance.setVisible;
-    flyoutInstance.setVisible = function(visible) {
-        originalSetVisible.call(this, visible);
-        updateControlPane(visible, this);
-    };
-    const originalReflow = flyoutInstance.reflow;
-    flyoutInstance.reflow = function() {
-        originalReflow.call(this);
-        if (this.isVisible()) {
-            updateControlPane(true, this);
-        }
-    };
-};
-if (ws.trashcan && ws.trashcan.flyout) patchFlyout(ws.trashcan.flyout);
-if (themeToggleBtn) {
-    themeToggleBtn.addEventListener('click', () => {
-        const newTheme = document.body.classList.contains('dark-mode') ? 'light' : 'dark';
-        applyTheme(newTheme, ws);
-        IsDarkmodeIcon();
-    });
-}
-IsDarkmodeIcon();
-function IsDarkmodeIcon() {
-    const isDarkMode = document.body.classList.contains('dark-mode');
-    themeToggleBtn.setAttribute("src", isDarkMode ? "images/light_mode.svg" : "images/dark_mode.svg");
-}
-const undoBtn = document.getElementById('undoBtn');
-const redoBtn = document.getElementById('redoBtn');
-if (undoBtn) undoBtn.addEventListener('click', () => { if (ws.getUndoStack().length > 0) ws.undo(false); });
-if (redoBtn) redoBtn.addEventListener('click', () => { if (ws.getRedoStack().length > 0) ws.undo(true); });
-if (viewCode) {
-    viewCode.addEventListener('click', () => {
-        let preview = document.createElement("pre");
-        let codeview = document.createElement("code");
-        codeview.textContent = CONVERTED_CODE;
-        codeview.classList.add("language-glsl");
-        hljs.highlightElement(codeview);
-        preview.appendChild(codeview);
-        preview.style.margin = "0"; preview.style.maxHeight = "60vh"; preview.style.overflow = "auto";
-        new PopupMsg("코드보기", preview, { showCloseButton: true }).show();
-    });
-}
-function updateUndoRedoButtons() {
-    undoBtn.classList.toggle('disablebtn', ws.getUndoStack().length === 0);
-    redoBtn.classList.toggle('disablebtn', ws.getRedoStack().length === 0);
-}
-ws.addChangeListener(updateUndoRedoButtons);
-updateUndoRedoButtons();
-// (이하 더블클릭 평가, 툴팁 등 기존 로직은 생략)
-
-// =========================================================
-// 6. 코드 생성 및 실행
-// =========================================================
-const runCode = () => {
-    if (!wasmInitialized || !nijiApp) return;
-    const errorPopup = document.querySelector('.popup_layer');
-    if (errorPopup) errorPopup.remove();
-
-    // 현재 활성화된 오브젝트의 워크스페이스를 코드로 변환
-    const code = enslGenerator.workspaceToCode(ws);
-    let convertedCode = generate_shader_from_json(code);
-    CONVERTED_CODE = convertedCode;
-    nijiApp.loadShader(CONVERTED_CODE);
-};
-
-// =========================================================
-// 7. 초기화 순서
-// =========================================================
-
-// WASM 초기화 후 프로젝트 로드 및 코드 실행
-init().then(() => {
-    output_info();
-    wasmInitialized = true;
-    nijiApp = new Nijiiro("#NijiIroCanvas");
-    
-    // 기존 load(ws) 대신 새 프로젝트 로드 함수 호출
-    loadProject();
-    
-    runCode();
-});
-
-if (refreshBtn) {
-    refreshBtn.addEventListener('click', () => {
-        refreshBtn.classList.add('spinning');
-        if (nijiApp && typeof nijiApp.destroy === 'function') nijiApp.destroy();
-        nijiApp = new Nijiiro("#NijiIroCanvas");
-        runCode();
-        setTimeout(() => refreshBtn.classList.remove('spinning'), 1000);
-    });
-}
-
-// 워크스페이스가 변경될 때마다 자동 저장
-ws.addChangeListener((e) => {
-    if (e.isUiEvent) return;
-    saveProject();
-});
-
-// 의미있는 변경 시 코드 재실행
-ws.addChangeListener((e) => {
-    if (e.isUiEvent || e.type == Blockly.Events.FINISHED_LOADING || ws.isDragging()) {
-        return;
-    }
-    runCode();
-});

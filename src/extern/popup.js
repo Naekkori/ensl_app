@@ -105,7 +105,7 @@ class Dialog {
         if (this.content instanceof HTMLElement) {
             skeleton_content.appendChild(this.content);
         } else {
-            skeleton_content.innerHTML = this.content;
+            skeleton_content.innerHTML = `<p>${this.content}</p>`;
         }
         skeleton_content.style.cssText = `
             padding: ${this.options.showCloseButton ? "0":"20px"};

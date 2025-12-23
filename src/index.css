@@ -99,7 +99,9 @@ body {
   color: var(--accent-text-color);
   border-radius: 4px;
 }
-
+input:focus {
+  outline: none;
+}
 .niji-controlbar {
   display: flex;
   padding: 1em;
