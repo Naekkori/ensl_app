@@ -339,6 +339,40 @@ async function openImageFileDialog() {
         input.click(); // 파일 선택 다이얼로그 띄우기
     });
 }
+
+async function getAllimageFromIndexedDB() {
+    const db = await openIndexedDB();
+    return new Promise((resolve, reject) => {
+        const transaction = db.transaction([STORE_NAME], 'readonly');
+        const store = transaction.objectStore(STORE_NAME);
+        const request = store.getAll();
+
+        request.onsuccess = (event) => {
+            resolve(event.target.result);
+        };
+        request.onerror = (event) => {
+            console.error("IndexedDB 로드 실패:", event.target.errorCode);
+            reject("이미지 로드 실패");
+        }
+    });
+}
+async function deleteImageFromIndexedDB(id) {
+    const db = await openIndexedDB();
+    return new Promise((resolve, reject) => {
+        const transaction = db.transaction([STORE_NAME], 'readwrite');
+        const store = transaction.objectStore(STORE_NAME);
+        const request = store.delete(id);
+
+        request.onsuccess = () => {
+            resolve();
+        };
+
+        request.onerror = (event) => {
+            console.error("IndexedDB 삭제 실패:", event.target.errorCode);
+            reject("이미지 삭제 실패");
+        };
+    });
+}
 const renderObjectList = () => {
     if (!objectListEl) return;
     objectListEl.innerHTML = ''; // 목록 초기화
@@ -598,7 +632,7 @@ if (addObjectBtn) {
     addObjectBtn.addEventListener('click', addObject);
 }
 
-// --- 컨텍스트 메뉴 (버그 수정된 버전) ---
+// --- 컨텍스트 메뉴 ---
 const contextMenu = document.createElement('div');
 contextMenu.id = 'object-context-menu';
 
@@ -610,7 +644,12 @@ contextMenu.addEventListener('click', async (e) => {
     const action = e.target.dataset.action;
 
     // 컨텍스트 메뉴의 액션은 비동기일 수 있으므로 await 처리
-    if (action === 'rename') await renameObject(objectId);
+    if (action === 'rename')
+    {
+        //누르면 일단닫음.
+        closeContextMenu();
+        await renameObject(objectId)
+    }
     else if (action === 'duplicate') duplicateObject(objectId);
     else if (action === 'delete') deleteObject(objectId);
 
