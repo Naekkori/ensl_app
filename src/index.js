@@ -294,18 +294,12 @@ const renderObjectList = () => {
         li.dataset.id = obj.id;
         li.draggable = true;
         li.classList.toggle('hidden-object', !obj.visible); // Add class for hidden objects
+        
         const img = document.createElement('img');
         img.className = 'object-list';
         img.style = "width:40px;height:40px;padding-right:20px;";
-        img.src = loadImageFromIndexedDB(obj.id).then((dataUrl) => {
-            if (dataUrl) {
-                img.src = dataUrl;
-            }else{
-                //플레이스홀더
-                img.src = "images/gradient.svg";
-            }
-        });
         li.appendChild(img);
+
         const span = document.createElement('span');
         span.textContent = obj.name;
         
@@ -319,10 +313,19 @@ const renderObjectList = () => {
         const objectActions = document.createElement('div');
         objectActions.className = 'object-actions';
 
+        const changeImageBtn = document.createElement('img');
+        changeImageBtn.src = 'images/file_open.svg';
+        changeImageBtn.title = '이미지 변경';
+        changeImageBtn.className = 'action-icon change-sprite-image-btn'; // 공통 클래스 사용
+        changeImageBtn.style.display = 'none'; // 기본적으로 숨김
+
+        objectActions.appendChild(changeImageBtn);
+
+
         const visibilityBtn = document.createElement('img');
         visibilityBtn.dataset.id = obj.id;
         visibilityBtn.src = obj.visible ? 'images/visible_on.svg' : 'images/visible_off.svg';
-        visibilityBtn.className = 'toggle-visibility-img'; // 클래스 추가
+        visibilityBtn.className = 'toggle-visibility-img action-icon'; // 클래스 추가
         objectActions.appendChild(visibilityBtn);
 
         const menuIcon = document.createElement('div');
@@ -331,6 +334,36 @@ const renderObjectList = () => {
         objectActions.appendChild(menuIcon);
 
         li.appendChild(objectActions);
+
+        if (obj.type === OBJECT_TYPE_2D_SPRITE) {
+            changeImageBtn.style.display = 'inline'; // 버튼 보이기
+            changeImageBtn.addEventListener('click', async (e) => {
+                e.stopPropagation();
+                const selectedImageId = await openFileManager({ returnMode: true });
+                if (selectedImageId && selectedImageId !== 'close') {
+                    try {
+                        const newImageDataUrl = await loadImageFromIndexedDB(selectedImageId);
+                        if (newImageDataUrl) {
+                            await saveImageToIndexedDB(obj.id, newImageDataUrl);
+                            if (nijiApp) nijiApp.loadImageTexture(obj.id, newImageDataUrl);
+                            img.src = newImageDataUrl; // 썸네일 즉시 업데이트
+                        }
+                    } catch (error) {
+                        console.error('Error changing sprite image:', error);
+                        new PopupMsg("오류", "이미지 변경 중 오류가 발생했습니다.").show();
+                    }
+                }
+            });
+        }
+        
+        loadImageFromIndexedDB(obj.id).then((dataUrl) => {
+            if (dataUrl) {
+                img.src = dataUrl;
+            } else {
+                //플레이스홀더
+                img.src = "images/gradient.svg";
+            }
+        });
 
         if (obj.id === projectState.activeObjectId) {
             li.classList.add('active');
@@ -353,7 +386,6 @@ const switchObject = (objectId) => {
     }
     renderObjectList();
     saveProject();
-    // runCode(); // 이 라인을 제거합니다.
 };
 
 async function showObjectTypeSelectionPopup() {
@@ -669,6 +701,8 @@ const viewCode = document.getElementById("view_code");
 const refreshBtn = document.getElementById("refreshBtn");
 const themeToggleBtn = document.getElementById('themeToggleBtn');
 const storageBtn = document.getElementById('storageBtn');
+const bigPictureBtn = document.getElementById('bigPictureBtn');
+
 if (viewCode) {
     viewCode.addEventListener('click', () => {
         let preview = document.createElement("pre");
@@ -710,7 +744,108 @@ if (storageBtn) {
         });
     });
 }
+if (bigPictureBtn) {
+    //니지이로 캔버스 크게보기
+    bigPictureBtn.addEventListener('click', async () => {
+        const canvas = document.querySelector('#NijiIroCanvas');
+        if (!canvas) {
+            console.error('크게 보기를 위한 #NijiIroCanvas 요소를 찾을 수 없습니다.');
+            return;
+        }
 
+        // 1. 캔버스의 원래 상태 저장
+        const originalParent = canvas.parentNode;
+        const originalNextSibling = canvas.nextSibling;
+        const originalStyle = canvas.style.cssText;
+        const originalWidth = canvas.width;
+        const originalHeight = canvas.height;
+
+        // 2. 팝업에 표시될 컨텐츠 및 크기 계산
+        const popupContent = document.createElement('div');
+        popupContent.style.cssText = `
+            width: 85vw;
+            height: 85vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: #282828;
+            overflow: hidden;
+        `;
+        const targetWidth = Math.floor(window.innerWidth * 0.85);
+        const targetHeight = Math.floor(window.innerHeight * 0.85);
+        
+        // 3. 위치 스케일링 및 렌더러에 적용 (삭제됨)
+        
+        // 4. 캔버스 크기 조정 및 팝업에 추가
+        canvas.width = targetWidth;
+        canvas.height = targetHeight;
+        canvas.style.cssText = `width: ${targetWidth}px; height: ${targetHeight}px; object-fit: contain;`;
+        popupContent.appendChild(canvas);
+        
+        if (nijiApp) {
+            nijiApp.resize();
+            // 렌더러의 객체 위치를 projectState 값으로 설정
+            projectState.objects.forEach(obj => {
+                if (obj.type === OBJECT_TYPE_2D_SPRITE && obj.x !== undefined && obj.y !== undefined) {
+                    nijiApp.setObjectTransform(obj.id, obj.x, obj.y);
+                }
+            });
+        }
+
+        // 5. PopupMsg 인스턴스 생성 및 표시
+        const dialog = new PopupMsg("크게 보기", popupContent, {
+            showCloseButton: true,
+            buttons: []
+        });
+
+        setTimeout(async () => {
+            if (nijiApp && typeof nijiApp.destroy === 'function') {
+                nijiApp.destroy();
+            }
+            nijiApp = new Nijiiro("#NijiIroCanvas");
+            nijiApp.onObjectMoved = (id, x, y) => {
+                const obj = projectState.objects.find(o => o.id === id);
+                if (obj) {
+                    obj.x = x;
+                    obj.y = y;
+                    saveProject();
+                }
+            };
+            runCode();
+            await restoreTexture(); // Make sure textures are loaded
+        }, 0);
+
+        await dialog.show();
+
+        // 6. 팝업이 닫힌 후, 캔버스를 원래 상태로 복원
+        canvas.style.cssText = originalStyle;
+        canvas.width = originalWidth;
+        canvas.height = originalHeight;
+        
+        if (originalNextSibling) {
+            originalParent.insertBefore(canvas, originalNextSibling);
+        } else {
+            originalParent.appendChild(canvas);
+        }
+
+        setTimeout(async () => {
+            if (nijiApp && typeof nijiApp.destroy === 'function') {
+                nijiApp.destroy();
+            }
+            nijiApp = new Nijiiro("#NijiIroCanvas");
+            nijiApp.onObjectMoved = (id, x, y) => {
+                const obj = projectState.objects.find(o => o.id === id);
+                if (obj) {
+                    obj.x = x;
+                    obj.y = y;
+                    saveProject();
+                }
+            };
+            runCode();
+            await restoreTexture();
+        }, 0);
+    });
+}
 // =========================================================
 // 6. 코드 생성 및 실행
 // =========================================================
@@ -794,14 +929,14 @@ style.innerHTML = `
         align-items: center;
         gap: 2px; /* 이미지 버튼과의 간격을 조절 */
     }
-    .toggle-visibility-img {
-        width: 24px; /* 이미지 크기 조절 */
+    .action-icon {
+        width: 24px;
         height: 24px;
         cursor: pointer;
-        vertical-align: middle; /* 텍스트와 이미지의 세로 정렬 */
+        vertical-align: middle;
         filter: invert(1); /* Light mode: white -> black */
     }
-    body.dark-mode .toggle-visibility-img {
+    body.dark-mode .action-icon {
         filter: none; /* Dark mode: white -> white */
     }
     .object-list .more-icon {

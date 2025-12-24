@@ -283,7 +283,9 @@ const math_common2 = {
         ["step (스텝)", "Step"],
         ["distance (거리)", "Distance"],
         ["dot (내적)", "Dot"],
-        ["cross (외적)", "Cross"]
+        ["cross (외적)", "Cross"],
+        ["mod (나머지)", "Mod"],
+        ["fract (소수점)", "Fract"]
       ]
     },
     {

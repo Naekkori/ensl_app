@@ -233,6 +233,13 @@ export default class Nijiiro {
             this.canvas.height = displayHeight;
         }
         this.gl.viewport(0, 0, this.gl.drawingBufferWidth, this.gl.drawingBufferHeight);
+
+        // 캔버스 크기가 변경될 때 모든 2D 객체의 프로젝션 행렬을 업데이트합니다.
+        this.renderableObjects.forEach(obj => {
+            if (obj.type === '2d_sprite') {
+                this._updateSpriteMvpMatrix(obj);
+            }
+        });
     }
 
     clear(r = 0, g = 0, b = 0, a = 1) {

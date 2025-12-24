@@ -145,8 +145,23 @@ export async function openFileManager(options = {}) {
     async function refreshThumbnails() {
         flexibox.innerHTML = ''; // Clear previous content
         try {
-            const data = await getAllimageFromIndexedDB();
-            data.forEach((item) => {
+            const allImages = await getAllimageFromIndexedDB();
+            const imageMap = new Map();
+
+            for (const item of allImages) {
+                if (!imageMap.has(item.dataUrl)) {
+                    imageMap.set(item.dataUrl, item);
+                } else {
+                    const existingItem = imageMap.get(item.dataUrl);
+                    if (item.id.startsWith('img_') && !existingItem.id.startsWith('img_')) {
+                        imageMap.set(item.dataUrl, item);
+                    }
+                }
+            }
+    
+        const uniqueImages = Array.from(imageMap.values());
+
+            uniqueImages.forEach((item) => {
                 const thumbnailContainer = document.createElement('div');
                 thumbnailContainer.className = "fm-thumbnail-container";
 
