@@ -216,14 +216,9 @@ export default class Nijiiro {
         const aspectRatio = this.canvas.clientWidth / this.canvas.clientHeight;
         this.camera.update(aspectRatio);
 
-        // Sort objects for rendering order: Framebuffers -> 3D Models -> 2D Sprites -> Fragment Shaders
-        // (This is a simplified order, a full scene graph would manage this more robustly)
-        const sortedObjects = [...this.renderableObjects].sort((a, b) => {
-            const order = { 'framebuffer': 0, '3d_model': 1, '2d_sprite': 2, 'fragment_shader': 3 };
-            return order[a.type] - order[b.type];
-        });
-
-        sortedObjects.forEach(obj => {
+        // 렌더링 순서는 this.renderableObjects 배열의 순서를 따릅니다.
+        // setObjectOrder 메서드를 통해 외부에서 제어됩니다.
+        this.renderableObjects.forEach(obj => {
             // 오브젝트가 보이지 않으면 렌더링 건너뛰기
             if (obj.visible === false) return; // Added this line
 
@@ -727,6 +722,22 @@ void main() {
         if (obj) {
             obj.visible = visible;
         }
+    }
+
+    // 오브젝트 렌더링 순서 설정 (UI 리스트 순서에 맞춤)
+    setObjectOrder(orderedIds) {
+        // orderedIds: UI 리스트의 위에서 아래 순서 [Top, ..., Bottom]
+        // 렌더링 순서: 먼저 그려지는게 뒤에 깔림 (Painter's Algorithm)
+        // UI 상단(Top)에 있는 것이 가장 나중에 그려져야 함(맨 위에 보임).
+        // 따라서 UI 인덱스가 작을수록(상단), 배열의 뒤쪽(나중에 그려짐)으로 가야 함.
+        // 즉, UI 인덱스의 내림차순으로 정렬.
+        this.renderableObjects.sort((a, b) => {
+            const idxA = orderedIds.indexOf(a.id);
+            const idxB = orderedIds.indexOf(b.id);
+            // 리스트에 없는 경우(예: 오류 등)는 순서 유지 혹은 맨 뒤/앞 처리 (여기선 유지)
+            if (idxA === -1 || idxB === -1) return 0;
+            return idxB - idxA;
+        });
     }
 
     // 하얀색 사각형 스프라이트를 생성하는 메서드

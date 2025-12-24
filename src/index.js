@@ -249,6 +249,34 @@ async function spaMenuView(menuTitle, menus = []) { // async 함수로 유지
     return result; // 결과값을 반환합니다.
 }
 
+function enableInlineEdit(li, span, obj) {
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.value = obj.name;
+    input.style.flexGrow = '1';
+    input.style.minWidth = '0';
+    input.style.fontSize = 'inherit';
+    input.style.fontFamily = 'inherit';
+    
+    li.draggable = false; // 편집 중 드래그 방지
+
+    const finish = () => {
+        const newName = input.value.trim();
+        if (newName && newName !== obj.name) {
+            obj.name = newName;
+            saveProject();
+        }
+        renderObjectList(); // UI 갱신 (span 복구)
+    };
+
+    input.addEventListener('blur', finish);
+    input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') input.blur();
+    });
+
+    li.replaceChild(input, span);
+    input.focus();
+}
 
 const renderObjectList = () => {
     if (!objectListEl) return;
@@ -258,9 +286,26 @@ const renderObjectList = () => {
         li.dataset.id = obj.id;
         li.draggable = true;
         li.classList.toggle('hidden-object', !obj.visible); // Add class for hidden objects
-
+        const img = document.createElement('img');
+        img.className = 'object-list';
+        img.style = "width:40px;height:40px;padding-right:20px;";
+        img.src = loadImageFromIndexedDB(obj.id).then((dataUrl) => {
+            if (dataUrl) {
+                img.src = dataUrl;
+            }else{
+                //플레이스홀더
+                img.src = "images/gradient.svg";
+            }
+        });
+        li.appendChild(img);
         const span = document.createElement('span');
         span.textContent = obj.name;
+        
+        // 이름 더블클릭 시 인라인 편집 모드 진입
+        span.addEventListener('dblclick', (e) => {
+            e.stopPropagation();
+            enableInlineEdit(li, span, obj);
+        });
         li.appendChild(span);
 
         const objectActions = document.createElement('div');
@@ -519,6 +564,12 @@ if (objectListEl) {
         const newOrderIds = [...objectListEl.querySelectorAll('li')].map(li => li.dataset.id);
         projectState.objects.sort((a, b) => newOrderIds.indexOf(a.id) - newOrderIds.indexOf(b.id));
         saveProject();
+        
+        // 렌더링 순서 동기화 (UI 순서대로 z-index 조정)
+        if (nijiApp) {
+            nijiApp.setObjectOrder(newOrderIds);
+        }
+
         // 드롭 후에는 순서가 반영된 UI를 다시 그리도록 renderObjectList 호출
         renderObjectList();
     });
@@ -652,7 +703,6 @@ const runCode = () => {
             tempWorkspace.dispose(); // 사용 후 임시 워크스페이스 해제
 
             const convertedCode = generate_shader_from_json(code);
-            // CONVERTED_CODE = convertedCode; // 전체 씬 렌더링이므로 전역 변수에 저장할 필요가 없음
 
             // nijiApp에 해당 오브젝트의 셰이더를 로드합니다.
             nijiApp.loadShader(convertedCode, obj.type, obj.id);
@@ -660,6 +710,12 @@ const runCode = () => {
             nijiApp.setObjectVisibility(obj.id, obj.visible); // Added this line
         }
     });
+    
+    // 렌더링 순서 동기화
+    nijiApp.setObjectOrder(projectState.objects.map(o => o.id));
+
+    // 텍스처 복구
+    restoreTexture();
 
     // 현재 활성화된 오브젝트의 코드를 `CONVERTED_CODE` 전역 변수에 저장 (코드 보기 기능을 위해)
     const activeObject = projectState.objects.find(obj => obj.id === projectState.activeObjectId);
@@ -671,6 +727,10 @@ const runCode = () => {
         tempWorkspace.dispose();
         CONVERTED_CODE = generate_shader_from_json(code);
     }
+
+    if (refreshBtn) {
+        setTimeout(() => refreshBtn.classList.remove('spinning'), 1000);
+    }
 };
 
 // =========================================================
@@ -680,7 +740,7 @@ const style = document.createElement('style');
 style.innerHTML = `
     .object-list li { 
         position: relative; 
-        cursor: grab;
+        cursor: pointer;
         display: flex; /* 자식 요소들을 가로로 배열 */
         align-items: center; /* 세로 중앙 정렬 */
         padding-right: 5px; /* more-icon이 겹치지 않도록 여백 추가 */
@@ -690,6 +750,11 @@ style.innerHTML = `
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+    }
+    .objec-list img{
+        width: 1em;
+        height: 1em;
+        margin-right: 5px
     }
     .object-actions {
         display: flex;
@@ -751,6 +816,7 @@ style.innerHTML = `
     .object-list li.dragging { 
         opacity: 0.5; 
         background: #a2c3ff;
+        cursor: grabbing;
     }
 `;
 document.head.appendChild(style);
