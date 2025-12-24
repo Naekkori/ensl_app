@@ -2,6 +2,8 @@ import { PopupMsg } from './popup.js';
 // IndexedDB 관련 상수 및 헬퍼 함수
 const DB_NAME = 'EnslImageDB';
 const STORE_NAME = 'images';
+var Selected = [];
+var IsSelected = false;
 
 async function openIndexedDB() {
     return new Promise((resolve, reject) => {
@@ -86,10 +88,6 @@ export async function openImageFileDialog() {
             document.body.removeChild(input); // 사용 후 input 요소 제거
         });
 
-        // 사용자가 취소할 경우를 대비하여 input 요소가 DOM에 추가된 후 일정 시간 뒤 resolve(null) 처리
-        // (실제 파일 다이얼로그 취소 이벤트를 직접 감지하기 어려움)
-        // input.addEventListener('cancel', () => resolve(null)); // 'cancel' 이벤트는 잘 동작하지 않을 수 있음
-
         document.body.appendChild(input);
         input.click(); // 파일 선택 다이얼로그 띄우기
     });
@@ -128,11 +126,11 @@ export async function deleteImageFromIndexedDB(id) {
         };
     });
 }
-export async function openFileManager(options={}) {
+export async function openFileManager(options = {}) {
     let defaultOption = {
-        returnMode:false
+        returnMode: false
     }
-    const finalOptions = {...defaultOption, ...options};
+    const finalOptions = { ...defaultOption, ...options };
     // 1. 팝업에 표시할 내용(content) 엘리먼트를 준비합니다.
     const content = document.createElement('div');
     const flexibox = document.createElement('div');
@@ -143,44 +141,73 @@ export async function openFileManager(options={}) {
 
     // 2. PopupMsg 인스턴스를 만들지만 아직 show()는 호출하지 않습니다.
     const dialog = new PopupMsg("파일매니저", content, { showCloseButton: true });
-    flexibar.appendChild(flexibarBtnSet(1));
+
+    async function refreshThumbnails() {
+        flexibox.innerHTML = ''; // Clear previous content
+        try {
+            const data = await getAllimageFromIndexedDB();
+            data.forEach((item) => {
+                const thumbnailContainer = document.createElement('div');
+                thumbnailContainer.className = "fm-thumbnail-container";
+
+                if (Selected.includes(item.id)) {
+                    thumbnailContainer.classList.add('selected');
+                }
+
+                const fmThumbnail = document.createElement('img');
+                fmThumbnail.className = "fm-thumbnail";
+                fmThumbnail.src = item.dataUrl;
+                thumbnailContainer.appendChild(fmThumbnail);
+
+                thumbnailContainer.addEventListener('click', () => {
+                    if (IsSelected) {
+                        const selectedIndex = Selected.indexOf(item.id);
+                        if (selectedIndex > -1) {
+                            Selected.splice(selectedIndex, 1);
+                            thumbnailContainer.classList.remove('selected');
+                        } else {
+                            Selected.push(item.id);
+                            thumbnailContainer.classList.add('selected');
+                        }
+                    } else if (finalOptions.returnMode) {
+                        dialog.close(item.id);
+                    }
+                });
+
+                thumbnailContainer.addEventListener('mouseenter', () => {
+                    const overlay = document.createElement('div');
+                    overlay.className = "fm-thumbnail-overlay";
+                    const span = document.createElement('span');
+                    span.textContent = item.id;
+                    overlay.appendChild(span);
+                    thumbnailContainer.appendChild(overlay);
+                });
+
+                thumbnailContainer.addEventListener('mouseleave', () => {
+                    const overlay = thumbnailContainer.querySelector('.fm-thumbnail-overlay');
+                    if (overlay) {
+                        thumbnailContainer.removeChild(overlay);
+                    }
+                });
+                flexibox.appendChild(thumbnailContainer);
+            });
+        } catch (e) {
+            console.error("파일 목록 로드 실패:", e);
+        }
+    }
+
+    function renderFlexibar() {
+        const setNumber = IsSelected ? 2 : 1;
+        flexibar.innerHTML = ''; // Clear old buttons
+        flexibar.appendChild(flexibarBtnSet(setNumber, refreshThumbnails, renderFlexibar)); // Pass itself as a callback
+    }
+
+    renderFlexibar();
     content.appendChild(flexibar);
-    // 3. 파일 목록과 같은 동적 컨텐츠를 생성합니다.
-    // 각 항목의 이벤트 핸들러가 dialog.close()를 호출하도록 합니다.
-    /*
-        const fileCont =[];
-    for (let i = 0; i < 10; i++) {
-        fileCont.push(i);
-    }
-    for (let i = 0; i < fileCont.length; i++) {
-        const fmThumbnail = document.createElement('div');
-        fmThumbnail.className = "fm-thumbnail";
-        fmThumbnail.onclick = () => dialog.close(`file ${i+1}`);
 
-        const span = document.createElement('span');
-        span.textContent = `file ${i+1}`;
-        fmThumbnail.appendChild(span);
-        flexibox.appendChild(fmThumbnail);
-    }
-    content.appendChild(flexibox);
-    */
-    try {
-        const data = await getAllimageFromIndexedDB();
-        data.forEach((item) => {
-            const fmThumbnail = document.createElement('img');
-            fmThumbnail.className = "fm-thumbnail";
-            fmThumbnail.src = item.dataUrl;
-            if(finalOptions.returnMode){
-                fmThumbnail.onclick = () => dialog.close(item.id);
-            }
-            flexibox.appendChild(fmThumbnail);
-        });
-    } catch (e) {
-        console.error("파일 목록 로드 실패:", e);
-    }
     content.appendChild(flexibox);
 
-
+    await refreshThumbnails();
 
     // 4. 이제 팝업을 화면에 표시하고, 사용자의 선택을 기다립니다 (Promise가 resolve될 때까지).
     try {
@@ -194,9 +221,13 @@ export async function openFileManager(options={}) {
         }
     } catch (e) {
         console.error("다이얼로그 오류:", e);
+    } finally {
+        Selected = [];
+        IsSelected = false;
     }
 }
-function flexibarBtnSet(setNumber) {
+
+function flexibarBtnSet(setNumber, refreshCallback, renderFlexibarCallback) {
     //메뉴바 세트
     const defaultContainer = document.createElement("div");
     defaultContainer.style.display = "flex";
@@ -204,31 +235,119 @@ function flexibarBtnSet(setNumber) {
     defaultContainer.style.alignItems = "center";
     switch (setNumber) {
         case 1:
-            let btns = [
+            let defbuttons = [
                 {
                     iconurl: "images/add.svg",
-                    event: () => {
-                        //...
+                    event: async () => {
+                        try {
+                            const dataUrl = await openImageFileDialog();
+                            if (dataUrl) {
+                                const newId = `img_${new Date().getTime()}`;
+                                await saveImageToIndexedDB(newId, dataUrl);
+                                console.log("이미지가 저장되었습니다.");
+                                if (refreshCallback) {
+                                    refreshCallback();
+                                }
+                            } else {
+                                console.log("파일 선택 취소");
+                            }
+                        } catch (error) {
+                            console.error("이미지 추가 작업 실패:", error);
+                        }
                     }
 
                 },
                 {
                     iconurl: "images/select.svg",
                     event: () => {
-                        //...
+                        IsSelected = true;
+                        if (renderFlexibarCallback) {
+                            renderFlexibarCallback();
+                        }
                     }
                 },
-                /*
+            ];
+            defbuttons.forEach(element => {
+                const buttonset = document.createElement("img");
+                buttonset.className = "fm-bar-icon";
+                buttonset.src = element.iconurl;
+                buttonset.onclick = element.event;
+                if (element.align === "right") {
+                    buttonset.style.marginLeft = "auto";
+                }
+                defaultContainer.appendChild(buttonset);
+            });
+            break;
+        case 2:
+            let selectBtns = [
+                {
+                    iconurl: "images/arrow_back.svg",
+                    event: () => {
+                        IsSelected = false;
+                        Selected = [];
+                        if (refreshCallback) {
+                            refreshCallback();
+                        }
+                        if (renderFlexibarCallback) {
+                            renderFlexibarCallback();
+                        }
+                    }
+                },
+                {
+                    iconurl: "images/select_all.svg",
+                    event: async () => {
+                        await getAllimageFromIndexedDB().then(allImage => {
+                            allImage.forEach(element => {
+                                if (!Selected.includes(element.id))
+                                    Selected.push(element.id);
+                            });
+                            if (refreshCallback) {
+                                refreshCallback();
+                            }
+                        });
+                    }
+                },
+                {
+                    iconurl: "images/remove_select.svg",
+                    event: async () => {
+                        await getAllimageFromIndexedDB().then(allImage => {
+                            allImage.forEach(element => {
+                                Selected.pop(element.id);
+                            });
+                            if (refreshCallback) {
+                                refreshCallback();
+                            }
+                        });
+                    }
+                },
                 {
                     iconurl: "images/delete.svg",
                     event: () => {
-                        //...
+                        if (Selected.length > 0) {
+                            let confirmpopup = new PopupMsg("삭제확인", `${Selected.length}개의 이미지를 삭제하시겠습니까?`, {
+                                buttons: [
+                                    { text: '취소', value: 'cancel', isPrimary: true },
+                                    { text: '확인', value: 'ok' }
+                                ]
+                            }).show();
+                            confirmpopup.then(result => {
+                                if (result === 'ok') {
+                                    Selected.forEach(element => {
+                                        deleteImageFromIndexedDB(element);
+                                    });
+                                    if (refreshCallback) {
+                                        refreshCallback();
+                                    }
+                                }else{
+                                    new PopupMsg("삭제취소", "삭제 취소했습니다.").show();
+                                }
+                            });
+                        }
                     },
                     align: "right"
                 }
-                */
             ];
-            btns.forEach(element => {
+            selectBtns.forEach(element => {
                 const buttonset = document.createElement("img");
                 buttonset.className = "fm-bar-icon";
                 buttonset.src = element.iconurl;

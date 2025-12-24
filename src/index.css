@@ -72,9 +72,9 @@ body {
   width: 100vw;
   height: 100vh;
   background-color: rgba(0, 0, 0, 0.3);
-  /* 배경은 살짝만 어둡게 */
+  
   backdrop-filter: blur(5px);
-  /* 뒷배경을 흐릿하게 */
+  
   z-index: 1000;
 }
 
@@ -91,7 +91,8 @@ body {
   display: flex;
   flex-direction: column;
 }
-.fm-thumbnail {
+.fm-thumbnail-container {
+  position: relative;
   width: 100px;
   height: 100px;
   border: 1px solid #ccc;
@@ -99,6 +100,11 @@ body {
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  overflow: hidden;
+}
+.fm-thumbnail {
+  max-width: 100%;
+  max-height: 100%;
 }
 .fm-flexibar{
   background-color: var(--header-bg-color);
@@ -111,19 +117,36 @@ body {
   vertical-align: middle;
   filter: invert(1);
 }
+.fm-thumbnail-overlay{
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.5);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 0.5em;
+  box-sizing: border-box;
+  font-weight: bold;
+  word-break: break-all;
+}
 .dark-mode .fm-bar-icon {
   filter: invert(0);
 }
 .fm-flexibox {
   display: flex;
-  flex-direction: row; /* 가로 방향 정렬 (기본값이므로 생략 가능) */
-  flex-wrap: wrap;   /* 공간이 부족하면 다음 줄로 넘김 */
-  gap: 10px;         /* 아이템 사이의 간격을 10px로 일정하게 유지 */
+  flex-direction: row; 
+  flex-wrap: wrap;   
+  gap: 10px;         
   padding: 10px;
   max-width: 438px;
-  max-height: 700px;  /* 최소 너비를 확보하여 가로 배치 유도 */
+  max-height: 700px;  
   justify-content: left;
-  /* justify-content: space-between; 속성을 제거하여 불규칙한 간격을 방지합니다. */
+  
 }
 
 .popup-btn {
@@ -140,14 +163,14 @@ input:focus {
   display: flex;
   padding: 1em;
   justify-content: space-between;
-  /* 양 끝 정렬 (왼쪽, 오른쪽) */
+  
   align-items: center;
-  /* 수직 중앙 정렬 */
+  
 }
 
 .niji-controlbar img {
   width: 24px;
-  /* 아이콘 크기 고정 */
+  
   height: 24px;
   cursor: pointer;
   filter: invert(1);
@@ -201,13 +224,13 @@ code {
   cursor: pointer;
 }
 
-/* VS Code style Status Bar */
+
 .status-bar {
     position: relative;
     display: flex;
-    justify-content: space-between; /* Allows for left and right containers */
+    justify-content: space-between; 
     align-items: center;
-    background-color: #007acc; /* VS Code blue */
+    background-color: #007acc; 
     color: white;
     padding: 0 5px;
     height: 24px;
@@ -217,19 +240,19 @@ code {
 .status-bar-side {
     display: flex;
     align-items: center;
-    gap: 8px; /* Space between items in a side */
+    gap: 8px; 
 }
 
 .dark-mode .status-bar {
-    background-color: #333333; /* Dark mode status bar color */
+    background-color: #333333; 
 }
 
 .status-bar-item {
     display: flex;
     align-items: center;
-    padding: 0 8px; /* Re-add padding for proper spacing */
+    padding: 0 8px; 
     height: 100%;
-    line-height: 24px; /* Ensure full vertical coverage */
+    line-height: 24px; 
     cursor: pointer;
     user-select: none;
 }
@@ -240,8 +263,8 @@ code {
 
 .status-item-wrapper {
     position: relative;
-    display: flex; /* Changed from inline-block to flex */
-    height: 100%;   /* Ensure wrapper takes full height */
+    display: flex; 
+    height: 100%;   
 }
 
 .dark-mode .status-bar-item:hover {
@@ -250,16 +273,16 @@ code {
 
 .status-popup {
     position: absolute;
-    bottom: 100%; /* Position it right above the item */
+    bottom: 100%; 
     left: 0;
-    margin-bottom: 2px; /* Small gap */
+    margin-bottom: 2px; 
     background-color: #252526;
     border: 1px solid #3c3c3c;
     border-radius: 5px;
     padding: 10px;
     box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
     z-index: 1100;
-    display: none; /* Hidden by default */
+    display: none; 
     font-size: 13px;
     color: #cccccc;
     min-width: 250px;
@@ -363,7 +386,6 @@ code {
   font-weight: bold;
 }
 
-/* Blockly Toolbox Customization */
 .blocklyToolboxDiv {
   background-color: var(--secondary-bg-color);
   border-right: 1px solid var(--border-color-dark);
@@ -405,35 +427,35 @@ code {
 }
 
 .dark-mode .blocklyZoom>g>image {
-  /* 다크모드에서 기본 아이콘이 어두워 안보이는 문제를 해결 */
+  
   filter: invert(1) brightness(0.9);
 }
 
-/* Custom Zoom Controls */
+
 #control_pane {
   position: absolute;
-  /* 오른쪽 상단으로 이동 */
+  
   top: 20px;
   right: 20px;
   z-index: 100;
   display: flex;
   flex-direction: row;
-  align-items: center; /* 아이콘 세로 중앙 정렬 */
+  align-items: center; 
   gap: 10px;
-  /* 캡슐 모양 스타일 */
+  
   background-color: var(--secondary-bg-color);
   border: 1px solid var(--border-color-light);
   padding: 8px 14px;
-  border-radius: 50px; /* 큰 값으로 캡슐 모양 만들기 */
+  border-radius: 50px; 
   box-shadow: 0 2px 4px rgba(0,0,0,0.08);
   transition: background-color 0.3s, border-color 0.3s, transform 0.3s;
 }
 
 #control_pane.flyout-open {
-    transform: translateX(calc(-1 * var(--flyout-width, 250px) - 20px)); /* 플라이아웃 너비 + 여백(20px) 만큼 왼쪽으로 이동 */
+    transform: translateX(calc(-1 * var(--flyout-width, 250px) - 20px)); 
 }
 
-/* 다크모드에서 아이콘 색상 반전 (SVG 배경이 없을 때 유용) */
+
 .dark-mode #control_pane img {
     filter: invert(1) brightness(1);
 }
@@ -451,16 +473,16 @@ code {
 }
 
 .status-bar-item.error-item {
-    background-color: #be1100; /* Dark red for error */
+    background-color: #be1100; 
     color: white;
     font-weight: bold;
 }
 
 .status-bar-item.error-item:hover {
-    background-color: #e81123; /* Lighter red on hover */
+    background-color: #e81123; 
 }
 
-/* Refresh button animation */
+
 @keyframes spin {
     from {
         transform: rotate(0deg);
@@ -474,10 +496,10 @@ code {
     animation: spin 1s cubic-bezier(0.65, 0, 0.35, 1);
 }
 
-/* Dialog button styling */
+
 .popup-btn {
-    border: none; /* Override any default button border */
-    padding: 8px 16px; /* Adjust padding for better look */
+    border: none; 
+    padding: 8px 16px; 
     border-radius: 4px;
     font-size: 14px;
     cursor: pointer;
@@ -490,11 +512,11 @@ code {
 }
 
 .popup-btn-primary:hover {
-    background-color: #0056b3; /* Darker blue */
+    background-color: #0056b3; 
 }
 
 .popup-btn-secondary {
-    background-color: var(--tertiary-bg-color); /* Lighter grey */
+    background-color: var(--tertiary-bg-color); 
     color: var(--primary-text-color);
     border: 1px solid var(--border-color-dark);
 }
@@ -511,4 +533,17 @@ code {
 
 .dark-mode .popup-btn-secondary:hover {
     background-color: #666;
+}
+.fm-thumbnail-container.selected::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.4);
+  background-image: url('images/check.svg');
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 50%;
 }

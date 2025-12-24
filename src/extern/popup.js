@@ -9,6 +9,7 @@ class Dialog {
         // 기본 옵션 설정
         const defaultOptions = {
             buttons: [{ text: "확인", value: "ok", isPrimary: true }],
+            AppbarBtns: [],
             closeOnOverlayClick: true,
             showCloseButton: false,
         };
@@ -87,6 +88,38 @@ class Dialog {
         title_text.innerText = this.title;
         skeleton_title.appendChild(title_text);
 
+        // 오른쪽 버튼 그룹
+        const right_container = document.createElement("div");
+        right_container.style.cssText = `
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        `;
+
+        // Appbar 버튼 추가
+        if (this.options.AppbarBtns && this.options.AppbarBtns.length > 0) {
+            this.options.AppbarBtns.forEach(btnInfo => {
+                const appBtn = document.createElement("button");
+                appBtn.style.cssText = `
+                    background: none;
+                    border: none;
+                    cursor: pointer;
+                    padding: 0;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                `;
+                appBtn.innerHTML = `<img src="${btnInfo.src}" alt="${btnInfo.alt || 'button'}" style="width: 24px; height: 24px;">`;
+                if (btnInfo.onClick) {
+                    appBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        btnInfo.onClick();
+                    });
+                }
+                right_container.appendChild(appBtn);
+            });
+        }
+
         // 'X' 닫기 버튼 (옵션에 따라 추가)
         if (this.options.showCloseButton) {
             const closeBtn = document.createElement("button");
@@ -100,9 +133,12 @@ class Dialog {
                 justify-content: center;
             `;
             closeBtn.innerHTML = `<img src="images/close.svg" alt="close" style="width: 24px; height: 24px;">`;
-            closeBtn.addEventListener('click', () => this.close('close')); // this._close 대신 this.close 호출
-            skeleton_title.appendChild(closeBtn);
+            closeBtn.addEventListener('click', () => this.close('close'));
+            right_container.appendChild(closeBtn);
         }
+        
+        skeleton_title.appendChild(right_container);
+
 
         // 내용
         const skeleton_content = document.createElement("div");
@@ -159,18 +195,25 @@ class Dialog {
             if (btnInfo.onClick) {
                 await btnInfo.onClick();
             }
-            this.close(btnInfo.value); // this._close 대신 this.close 호출
+
+            // closeOnClick이 명시적으로 false가 아닌 경우에만 팝업을 닫습니다.
+            if (btnInfo.closeOnClick !== false) {
+                this.close(btnInfo.value);
+            }
         });
         return btn;
     }
 
-    _internalClose(result) { // _close를 _internalClose로 이름 변경하고 resolve 인자 제거
+    _internalClose(result) {
         if (this.g_selector && this.skeleton && this.g_selector.contains(this.skeleton)) {
             this.g_selector.removeChild(this.skeleton);
-            // 팝업이 닫힐 때 오버레이를 항상 숨기도록 합니다.
-            // 다른 팝업이 열려있을 수도 있으므로, 자식 요소의 개수를 확인하는 대신
-            // 팝업이 닫히면 항상 오버레이를 숨기는 것이 더 안전합니다.
-            this.g_selector.classList.add("hide");
+
+            // 다른 팝업이 남아있는지 확인합니다.
+            const remainingPopups = this.g_selector.querySelectorAll('.popup');
+            if (remainingPopups.length === 0) {
+                // 마지막 팝업일 경우에만 오버레이를 숨깁니다.
+                this.g_selector.classList.add("hide");
+            }
         }
         if (this._currentResolve) {
             this._currentResolve(result);
@@ -182,7 +225,8 @@ class Dialog {
  * @param {string} title 다이얼로그 제목
  * @param {string|HTMLElement} content 다이얼로그 내용 (HTML 문자열 또는 DOM 요소)
  * @param {Object} options 옵션 객체
- *   @param {Array<Object>} [options.buttons] 버튼 정의 배열. 예: [{ text: '확인', value: 'ok', isPrimary: true, onClick: Function }]
+ *   @param {Array<Object>} [options.buttons] 하단 버튼 정의 배열. 예: [{ text: '확인', value: 'ok', isPrimary: true, onClick: Function, closeOnClick: true }]
+ *   @param {Array<Object>} [options.AppbarBtns] 제목 표시줄(앱바) 버튼 정의 배열. 예: [{ src: 'icon.svg', alt: 'icon', onClick: Function }]
  *   @param {boolean} [options.closeOnOverlayClick=true] 오버레이 클릭 시 다이얼로그를 닫을지 여부
  *   @param {boolean} [options.showCloseButton=false] 제목 오른쪽에 'X' 닫기 버튼을 표시할지 여부
  */

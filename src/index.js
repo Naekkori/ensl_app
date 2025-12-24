@@ -462,19 +462,36 @@ const renameObject = async (objectId) => {
     }
 };
 
-const duplicateObject = (objectId) => {
+const duplicateObject = async (objectId) => {
     const originalObj = projectState.objects.find(o => o.id === objectId);
     if (!originalObj) return;
 
     const newId = `obj_${new Date().getTime()}`;
     const newName = `${originalObj.name} 복사본`;
-    const newObj = { ...originalObj, id: newId, name: newName }; // Copy all properties including type and visible
 
+    // 1. 워크스페이스 깊은 복사
+    const newWorkspace = JSON.parse(JSON.stringify(projectState.workspaces[objectId]));
+
+    // 2. 2D 스프라이트인 경우 이미지도 복제 (비동기)
+    if (originalObj.type === OBJECT_TYPE_2D_SPRITE) {
+        try {
+            const imageDataUrl = await loadImageFromIndexedDB(originalObj.id);
+            if (imageDataUrl) {
+                await saveImageToIndexedDB(newId, imageDataUrl);
+            }
+        } catch (error) {
+            console.error('스프라이트 이미지 복제 중 오류 발생:', error);
+        }
+    }
+
+    // 3. 새 오브젝트 생성 및 프로젝트 상태 업데이트
+    const newObj = { ...originalObj, id: newId, name: newName };
     projectState.objects.push(newObj);
-    projectState.workspaces[newId] = JSON.parse(JSON.stringify(projectState.workspaces[objectId])); // Deep copy
+    projectState.workspaces[newId] = newWorkspace;
 
-    renderObjectList();
-    saveProject();
+    // 4. UI 및 캔버스 업데이트
+    switchObject(newId); // 새 오브젝트로 전환 (내부적으로 save, render list)
+    runCode(); // 모든 오브젝트의 코드를 다시 실행/로드
 };
 
 const deleteObject = (objectId) => {
@@ -606,7 +623,7 @@ contextMenu.addEventListener('click', async (e) => {
     const action = e.target.dataset.action;
 
     if (action === 'rename') renameObject(objectId);
-    else if (action === 'duplicate') duplicateObject(objectId);
+    else if (action === 'duplicate') await duplicateObject(objectId);
     else if (action === 'delete') deleteObject(objectId);
 
     closeContextMenu();
