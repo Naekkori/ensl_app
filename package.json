@@ -17,7 +17,7 @@
     "language"
   ],
   "author": "Naekkori",
-  "homepage": "https://github.com/Naekkori/ensl_app",
+  "homepage": "https://codeberg.org/Naekkori/ensl_app",
   "license": "MIT",
   "devDependencies": {
     "@babel/core": "^7.28.5",

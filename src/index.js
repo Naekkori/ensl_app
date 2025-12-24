@@ -8,7 +8,6 @@ import { blocks as judgeBlocks } from './blocks/judgements.js';
 import { blocks as drawingBlocks } from './blocks/drawing.js'
 import { blocks as textureBlocks } from './blocks/textures.js'; // Added this line
 import init, { generate_shader_from_json, output_info } from './extern/pkg/code_kagami.js';
-import { evaluateBlock, CANT_EVALUATE } from './evaluator.js';
 import { PopupMsg } from './extern/popup.js';
 import Nijiiro from './extern/niji_iro';
 import './blocks/getters.js'; // Import for side effects
@@ -22,6 +21,7 @@ import * as KoMessages from './msg/ko.js'; // Blockly 한국어 로케일 로드
 import {
     saveImageToIndexedDB,
     openImageFileDialog,
+    loadImageFromIndexedDB
 } from './extern/file_browser.js';
 import hljs from 'highlight.js/lib/core';
 import glsl from 'highlight.js/lib/languages/glsl';
@@ -321,7 +321,20 @@ async function showObjectTypeSelectionPopup() {
     }
     return null;
 }
-
+async function restoreTexture() {
+    for (const obj of projectState.objects) {
+        if (obj.type === OBJECT_TYPE_2D_SPRITE) {
+            try {
+                const dataUrl = await loadImageFromIndexedDB(obj.id);
+                if (dataUrl) {
+                    nijiApp.loadImageTexture(obj.id, dataUrl);
+                }
+            } catch (error) {
+                console.error("이미지 로드 오류:", error);
+            }
+        }
+    }
+}
 const addObject = async () => {
     const objectType = await showObjectTypeSelectionPopup();
     if (!objectType) return; // User cancelled type selection
@@ -741,12 +754,13 @@ style.innerHTML = `
 `;
 document.head.appendChild(style);
 
-init().then(() => {
+init().then(async () => {
     output_info();
     wasmInitialized = true;
     nijiApp = new Nijiiro("#NijiIroCanvas");
     loadProject();
     runCode();
+    await restoreTexture();
     updateUndoRedoButtons();
 });
 

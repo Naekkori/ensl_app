@@ -1,12 +1,3 @@
-/**
- * 범용 다이얼로그 클래스
- * @param {string} title 다이얼로그 제목
- * @param {string|HTMLElement} content 다이얼로그 내용 (HTML 문자열 또는 DOM 요소)
- * @param {Object} options 옵션 객체
- *   @param {Array<Object>} [options.buttons] 버튼 정의 배열. 예: [{ text: '확인', value: 'ok', isPrimary: true, onClick: Function }]
- *   @param {boolean} [options.closeOnOverlayClick=true] 오버레이 클릭 시 다이얼로그를 닫을지 여부
- *   @param {boolean} [options.showCloseButton=false] 제목 오른쪽에 'X' 닫기 버튼을 표시할지 여부
- */
 class Dialog {
     constructor(title, content, options = {}) {
         this.title = title;
@@ -186,5 +177,13 @@ class Dialog {
         }
     }
 }
-
+/**
+ * 범용 다이얼로그 클래스
+ * @param {string} title 다이얼로그 제목
+ * @param {string|HTMLElement} content 다이얼로그 내용 (HTML 문자열 또는 DOM 요소)
+ * @param {Object} options 옵션 객체
+ *   @param {Array<Object>} [options.buttons] 버튼 정의 배열. 예: [{ text: '확인', value: 'ok', isPrimary: true, onClick: Function }]
+ *   @param {boolean} [options.closeOnOverlayClick=true] 오버레이 클릭 시 다이얼로그를 닫을지 여부
+ *   @param {boolean} [options.showCloseButton=false] 제목 오른쪽에 'X' 닫기 버튼을 표시할지 여부
+ */
 export const PopupMsg = Dialog;
