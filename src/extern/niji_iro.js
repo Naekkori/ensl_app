@@ -735,7 +735,6 @@ void main() {
 
     // `loadShader` is now a wrapper that creates/updates an object in the scene
     loadShader(glslCode, objectType, objectId) { // objectId is now required
-        this.statusBarManager.removeItem(this.errorButtonId); // Clear any old error button
 
         // Find existing object by ID
         const existingObjIndex = this.renderableObjects.findIndex(o => o.id === objectId);
@@ -765,7 +764,6 @@ void main() {
             }
         } else {
             console.error("Failed to create renderable object.");
-            this.showError("렌더링 가능한 오브젝트 생성 실패.");
         }
         // TODO: This should probably also trigger a scene sort/re-render logic
     }
@@ -920,6 +918,10 @@ void main() {
             this.gl.bindBufferBase(this.gl.UNIFORM_BUFFER, this.BINDING_POINT_SCENE, obj.sceneUBO);
             this.gl.bindBuffer(this.gl.UNIFORM_BUFFER, null); // Unbind
         }
+    }
+
+    clearError() {
+        this.statusBarManager.removeItem(this.errorButtonId);
     }
 
     // Helper to show errors as a button

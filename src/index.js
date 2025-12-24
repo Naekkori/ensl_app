@@ -220,7 +220,17 @@ async function showInputPopup(title, defaultValue = '') {
     }
     return null;
 }
-async function spaMenuView(menuTitle, menus = []) { // async 함수로 유지
+async function spaMenuView(menuTitle, arg2, arg3 = []) { // async 함수로 유지
+    let subTitle = "선택하세요";
+    let menus = [];
+
+    if (Array.isArray(arg2)) {
+        menus = arg2;
+    } else {
+        if (arg2 && arg2.subTitle) subTitle = arg2.subTitle;
+        menus = arg3;
+    }
+
     const content = document.createElement('div');
 
     // 이전에 btnHbox를 만들고 버튼을 추가하는 로직은 PopupMsg의 buttons 옵션으로 대체됩니다.
@@ -228,7 +238,7 @@ async function spaMenuView(menuTitle, menus = []) { // async 함수로 유지
 
     const titleEl = document.createElement('h3');
     titleEl.style = "text-align:center;";
-    titleEl.textContent = menuTitle;
+    titleEl.textContent = subTitle;
     content.appendChild(titleEl); // content에 제목만 추가합니다.
 
     // PopupMsg에 전달할 버튼 옵션을 구성
@@ -349,17 +359,12 @@ const switchObject = (objectId) => {
 };
 
 async function showObjectTypeSelectionPopup() {
-    const dialog = new PopupMsg("새 오브젝트 유형 선택", '생성할 오브젝트의 유형을 선택하세요.', {
-        buttons: [
-            { text: '프레임버퍼 (Framebuffer)', value: OBJECT_TYPE_FRAMEBUFFER },
-            { text: '3D 모델 (3D Model)', value: OBJECT_TYPE_3D_MODEL },
-            { text: '2D 스프라이트 (2D Sprite)', value: OBJECT_TYPE_2D_SPRITE },
-            { text: '취소', value: 'cancel' }
-        ],
-        closeOnOverlayClick: false,
-    });
-
-    const result = await dialog.show();
+    const result = await spaMenuView("오브젝트생성", { subTitle: "생성할 오브젝트의 유형을 선택하세요." }, [
+        { text: '프레임버퍼 (Framebuffer)', value: OBJECT_TYPE_FRAMEBUFFER },
+        { text: '3D 모델 (3D Model)', value: OBJECT_TYPE_3D_MODEL },
+        { text: '2D 스프라이트 (2D Sprite)', value: OBJECT_TYPE_2D_SPRITE },
+        { text: '취소', value: 'cancel' }
+    ]);
 
     if (result !== 'cancel' && result !== null) {
         return result;
@@ -387,7 +392,7 @@ const addObject = async () => {
 
     let spriteCreationType = 'empty';
     if (objectType === OBJECT_TYPE_2D_SPRITE) {
-        spriteCreationType = await spaMenuView("스프라이트 생성 방식 선택", [
+        spriteCreationType = await spaMenuView("2D스프라이트 생성",{subTitle:"스프라이트 생성 방식 선택"}, [
             { text: "하얀색 100x100 사각형 생성", value: "white_square" },
             { text: "사용자 이미지 불러오기", value: "user_image" },
             { text: "취소", value: "cancel" } // 메뉴에 취소 버튼 추가
@@ -691,6 +696,7 @@ const runCode = () => {
     const errorPopup = document.querySelector('.popup_layer');
     if (errorPopup) errorPopup.remove();
 
+    nijiApp.clearError();
     // projectState.objects의 모든 오브젝트에 대해 셰이더를 로드합니다.
     projectState.objects.forEach(obj => {
         const workspaceData = projectState.workspaces[obj.id];
