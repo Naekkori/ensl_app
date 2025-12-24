@@ -218,6 +218,7 @@ function flexibarBtnSet(setNumber) {
                         //...
                     }
                 },
+                /*
                 {
                     iconurl: "images/delete.svg",
                     event: () => {
@@ -225,6 +226,7 @@ function flexibarBtnSet(setNumber) {
                     },
                     align: "right"
                 }
+                */
             ];
             btns.forEach(element => {
                 const buttonset = document.createElement("img");
