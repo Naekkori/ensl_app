@@ -3,25 +3,33 @@ import {PopupMsg} from './popup.js';
 async function pop() {
     // 1. 팝업에 표시할 내용(content) 엘리먼트를 준비합니다.
     const content = document.createElement('div');
-    content.style.padding = "10px";
+    const flexibox = document.createElement('div');
+    const flexibar = document.createElement('div');
+    flexibar.className = "fm-flexibar";
+    flexibox.className = "fm-flexibox";
+    // 스타일은 index.css의 .fm-flexibox 클래스에서 관리합니다.
 
     // 2. PopupMsg 인스턴스를 만들지만 아직 show()는 호출하지 않습니다.
     const dialog = new PopupMsg("파일매니저", content, {showCloseButton: true});
 
     // 3. 파일 목록과 같은 동적 컨텐츠를 생성합니다.
     // 각 항목의 이벤트 핸들러가 dialog.close()를 호출하도록 합니다.
-    const files = ['📄 report.docx', '🖼️ image.png', '📊 data.csv'];
-    files.forEach(fileName => {
-        const fileButton = document.createElement('button');
-        fileButton.textContent = fileName;
-        fileButton.style.cssText = "display: block; width: 100%; text-align: left; margin-bottom: 5px;";
-        
-        // 버튼 클릭 시, dialog.close()를 호출하여 선택된 파일 이름을 반환합니다.
-        fileButton.onclick = () => {
-            dialog.close(fileName);
-        };
-        content.appendChild(fileButton);
-    });
+    const fileCont =[];
+    for (let i = 0; i < 10; i++) {
+        fileCont.push(i);
+    }
+    for (let i = 0; i < fileCont.length; i++) {
+        const fmThumbnail = document.createElement('div');
+        fmThumbnail.className = "fm-thumbnail";
+        fmThumbnail.onclick = () => dialog.close(`file ${i+1}`);
+
+        const span = document.createElement('span');
+        span.textContent = `file ${i+1}`;
+        fmThumbnail.appendChild(span);
+        flexibox.appendChild(fmThumbnail);
+    }
+    content.appendChild(flexibox);
+
 
     // 4. 이제 팝업을 화면에 표시하고, 사용자의 선택을 기다립니다 (Promise가 resolve될 때까지).
     try {

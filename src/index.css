@@ -91,6 +91,29 @@ body {
   display: flex;
   flex-direction: column;
 }
+.fm-thumbnail {
+  width: 100px;
+  height: 100px;
+  border: 1px solid #ccc;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.fm-flexibar{
+  background-color: var(--header-bg-color);
+}
+.fm-flexibox {
+  display: flex;
+  flex-direction: row; /* 가로 방향 정렬 (기본값이므로 생략 가능) */
+  flex-wrap: wrap;   /* 공간이 부족하면 다음 줄로 넘김 */
+  gap: 10px;         /* 아이템 사이의 간격을 10px로 일정하게 유지 */
+  padding: 10px;
+  max-width: 438px;
+  max-height: 700px;  /* 최소 너비를 확보하여 가로 배치 유도 */
+  justify-content: left;
+  /* justify-content: space-between; 속성을 제거하여 불규칙한 간격을 방지합니다. */
+}
 
 .popup-btn {
   cursor: pointer;
