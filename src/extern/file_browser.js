@@ -253,6 +253,7 @@ function flexibarBtnSet(setNumber, refreshCallback, renderFlexibarCallback) {
             let defbuttons = [
                 {
                     iconurl: "images/add.svg",
+                    title: "추가",
                     event: async () => {
                         try {
                             const dataUrl = await openImageFileDialog();
@@ -274,6 +275,7 @@ function flexibarBtnSet(setNumber, refreshCallback, renderFlexibarCallback) {
                 },
                 {
                     iconurl: "images/select.svg",
+                    title: "선택",
                     event: () => {
                         IsSelected = true;
                         if (renderFlexibarCallback) {
@@ -287,6 +289,7 @@ function flexibarBtnSet(setNumber, refreshCallback, renderFlexibarCallback) {
                 buttonset.className = "fm-bar-icon";
                 buttonset.src = element.iconurl;
                 buttonset.onclick = element.event;
+                buttonset.title = element.title;
                 if (element.align === "right") {
                     buttonset.style.marginLeft = "auto";
                 }
@@ -297,6 +300,7 @@ function flexibarBtnSet(setNumber, refreshCallback, renderFlexibarCallback) {
             let selectBtns = [
                 {
                     iconurl: "images/arrow_back.svg",
+                    title: "뒤로가기",
                     event: () => {
                         IsSelected = false;
                         Selected = [];
@@ -310,6 +314,7 @@ function flexibarBtnSet(setNumber, refreshCallback, renderFlexibarCallback) {
                 },
                 {
                     iconurl: "images/select_all.svg",
+                    title: "전체선택",
                     event: async () => {
                         await getAllimageFromIndexedDB().then(allImage => {
                             allImage.forEach(element => {
@@ -324,6 +329,7 @@ function flexibarBtnSet(setNumber, refreshCallback, renderFlexibarCallback) {
                 },
                 {
                     iconurl: "images/remove_select.svg",
+                    title: "전체선택 해제",
                     event: async () => {
                         await getAllimageFromIndexedDB().then(allImage => {
                             allImage.forEach(element => {
@@ -337,6 +343,7 @@ function flexibarBtnSet(setNumber, refreshCallback, renderFlexibarCallback) {
                 },
                 {
                     iconurl: "images/delete.svg",
+                    title: "삭제",
                     event: () => {
                         if (Selected.length > 0) {
                             let confirmpopup = new PopupMsg("삭제확인", `${Selected.length}개의 이미지를 삭제하시겠습니까?`, {
@@ -367,6 +374,7 @@ function flexibarBtnSet(setNumber, refreshCallback, renderFlexibarCallback) {
                 buttonset.className = "fm-bar-icon";
                 buttonset.src = element.iconurl;
                 buttonset.onclick = element.event;
+                buttonset.title = element.title;
                 if (element.align === "right") {
                     buttonset.style.marginLeft = "auto";
                 }
