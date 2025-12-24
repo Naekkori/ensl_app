@@ -496,7 +496,7 @@ const duplicateObject = async (objectId) => {
 
 const deleteObject = (objectId) => {
     if (projectState.objects.length <= 1) {
-        alert("최소 하나 이상의 오브젝트가 필요합니다.");
+        new PopupMsg("오류","최소 한개 이상의 오브젝트가 있어야 합니다.");
         return;
     }
     const obj = projectState.objects.find(o => o.id === objectId);
