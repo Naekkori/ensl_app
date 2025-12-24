@@ -11,11 +11,9 @@ var SYSTEM_METRICS = {
     FPS: 0,
     GPUVENDOR: "",
 }
-var CANVAS_SELECTOR;
 
 export default class Nijiiro {
     constructor(canvasSelector) {
-        CANVAS_SELECTOR = canvasSelector;
         this.canvas = document.querySelector(canvasSelector);
         this.gl = null;
         this.camera = null; // New: Camera object
