@@ -1,0 +1,43 @@
+import {PopupMsg} from './popup.js';
+
+async function pop() {
+    // 1. 팝업에 표시할 내용(content) 엘리먼트를 준비합니다.
+    const content = document.createElement('div');
+    content.style.padding = "10px";
+
+    // 2. PopupMsg 인스턴스를 만들지만 아직 show()는 호출하지 않습니다.
+    const dialog = new PopupMsg("파일매니저", content, {showCloseButton: true});
+
+    // 3. 파일 목록과 같은 동적 컨텐츠를 생성합니다.
+    // 각 항목의 이벤트 핸들러가 dialog.close()를 호출하도록 합니다.
+    const files = ['📄 report.docx', '🖼️ image.png', '📊 data.csv'];
+    files.forEach(fileName => {
+        const fileButton = document.createElement('button');
+        fileButton.textContent = fileName;
+        fileButton.style.cssText = "display: block; width: 100%; text-align: left; margin-bottom: 5px;";
+        
+        // 버튼 클릭 시, dialog.close()를 호출하여 선택된 파일 이름을 반환합니다.
+        fileButton.onclick = () => {
+            dialog.close(fileName);
+        };
+        content.appendChild(fileButton);
+    });
+
+    // 4. 이제 팝업을 화면에 표시하고, 사용자의 선택을 기다립니다 (Promise가 resolve될 때까지).
+    try {
+        const selectedFile = await dialog.show();
+
+        // 5. 팝업이 닫히면, 반환된 값으로 후속 작업을 수행합니다.
+        if (selectedFile && selectedFile !== 'close') {
+            console.log(`선택된 파일: ${selectedFile}`);
+        } else {
+            console.log('파일이 선택되지 않았습니다.');
+        }
+    } catch(e) {
+        console.error("다이얼로그 오류:", e);
+    }
+}
+window.onload = function () {
+    let showpopup = document.getElementById("showPopup");
+    showpopup.addEventListener("click", pop);
+};
