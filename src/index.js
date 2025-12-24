@@ -708,6 +708,10 @@ const runCode = () => {
             nijiApp.loadShader(convertedCode, obj.type, obj.id);
             // 오브젝트의 visible 상태를 Nijiiro 앱에 설정
             nijiApp.setObjectVisibility(obj.id, obj.visible); // Added this line
+            // 저장된 위치가 있다면 복구
+            if (obj.x !== undefined && obj.y !== undefined) {
+                nijiApp.setObjectTransform(obj.id, obj.x, obj.y);
+            }
         }
     });
     
@@ -825,6 +829,17 @@ init().then(async () => {
     output_info();
     wasmInitialized = true;
     nijiApp = new Nijiiro("#NijiIroCanvas");
+    
+    // 오브젝트 이동 시 위치 저장 콜백 연결
+    nijiApp.onObjectMoved = (id, x, y) => {
+        const obj = projectState.objects.find(o => o.id === id);
+        if (obj) {
+            obj.x = x;
+            obj.y = y;
+            saveProject(); // 변경된 위치를 저장 (localStorage)
+        }
+    };
+
     loadProject();
     runCode();
     await restoreTexture();

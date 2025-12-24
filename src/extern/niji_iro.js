@@ -163,7 +163,11 @@ export default class Nijiiro {
         this.gpuDisplayElement = this.statusBarManager.elements.gpuElement;
         this.errorButtonId = 'shader-error-btn';
         this.BINDING_POINT_SCENE = 0; // Uniform block binding point for SceneData
+        this.onObjectMoved = null; // 오브젝트 이동 시 호출될 콜백 함수
 
+        this.draggingObject = null;
+        this.dragOffset = { x: 0, y: 0 };
+        this.initInputEvents();
         this.renderLoop = this.renderLoop.bind(this);
         this.init();
     }
@@ -206,6 +210,50 @@ export default class Nijiiro {
 
         this.resize();
         this.renderLoop();
+    }
+
+    initInputEvents() {
+        this.canvas.addEventListener('mousedown', (e) => {
+            const rect = this.canvas.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const mouseY = e.clientY - rect.top;
+
+            //렌더링 역순
+            for (let i = this.renderableObjects.length - 1; i >= 0; i--) {
+                const obj = this.renderableObjects[i];
+                // 2D 스프라이트이고 보일 때만 체크
+                if (obj.type === '2d_sprite' && obj.visible !== false) {
+                    if (this._isPointInObject(obj, mouseX, mouseY)) {
+                        this.draggingObject = obj;
+                        this.dragOffset = {
+                            x: mouseX - obj.x,
+                            y: mouseY - obj.y
+                        };
+                        break;
+                    }
+                }
+            }
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!this.draggingObject) return;
+            const rect = this.canvas.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const mouseY = e.clientY - rect.top;
+
+            this.draggingObject.x = mouseX - this.dragOffset.x;
+            this.draggingObject.y = mouseY - this.dragOffset.y;
+
+            this._updateSpriteMvpMatrix(this.draggingObject);
+        });
+
+        window.addEventListener('mouseup', (e) => {
+            if (this.draggingObject && this.onObjectMoved) {
+                this.onObjectMoved(this.draggingObject.id, this.draggingObject.x, this.draggingObject.y);
+            }
+            this.draggingObject = null;
+        });
+
     }
 
     renderLoop(currentTime) {
@@ -697,6 +745,11 @@ void main() {
             if (existingObjIndex !== -1) {
                 // Replace existing object
                 const oldObj = this.renderableObjects[existingObjIndex];
+                
+                // 기존 오브젝트의 위치 정보 유지
+                renderableObj.x = oldObj.x;
+                renderableObj.y = oldObj.y;
+
                 // Clean up old object's resources
                 if (oldObj.program) this.gl.deleteProgram(oldObj.program);
                 if (oldObj.vao) this.gl.deleteVertexArray(oldObj.vao);
@@ -721,6 +774,16 @@ void main() {
         const obj = this.renderableObjects.find(o => o.id === objectId);
         if (obj) {
             obj.visible = visible;
+        }
+    }
+
+    // 오브젝트 위치 설정 (저장된 위치 복구용)
+    setObjectTransform(id, x, y) {
+        const obj = this.renderableObjects.find(o => o.id === id);
+        if (obj) {
+            obj.x = x;
+            obj.y = y;
+            this._updateSpriteMvpMatrix(obj);
         }
     }
 
@@ -806,7 +869,11 @@ void main() {
     _isPowerOf2(value) {
         return (value & (value - 1)) === 0;
     }
+    _isPointInObject(obj, x, y) {
+        if (obj.type !== '2d_sprite') return false;
 
+        return x >= obj.x && x <= obj.x + obj.width && y >= obj.y && y <= obj.y + obj.height;
+    }
     // 2D 스프라이트의 MVP 매트릭스를 계산하고 업데이트하는 헬퍼 함수
     _updateSpriteMvpMatrix(obj) {
         if (!this.gl || obj.type !== '2d_sprite') return;
