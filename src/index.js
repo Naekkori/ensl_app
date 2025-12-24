@@ -21,7 +21,8 @@ import * as KoMessages from './msg/ko.js'; // Blockly 한국어 로케일 로드
 import {
     saveImageToIndexedDB,
     openImageFileDialog,
-    loadImageFromIndexedDB
+    loadImageFromIndexedDB,
+    openFileManager
 } from './extern/file_browser.js';
 import hljs from 'highlight.js/lib/core';
 import glsl from 'highlight.js/lib/languages/glsl';
@@ -72,9 +73,6 @@ const ws = Blockly.inject(blocklyDiv, {
     theme: initialThemeObject,
 });
 
-// =========================================================
-// 3. 새 프로젝트 데이터 관리 로직
-// =========================================================
 // =========================================================
 // 3. 새 프로젝트 데이터 관리 로직
 // =========================================================
@@ -653,7 +651,7 @@ function showContextMenu(x, y, objectId) {
 const viewCode = document.getElementById("view_code");
 const refreshBtn = document.getElementById("refreshBtn");
 const themeToggleBtn = document.getElementById('themeToggleBtn');
-
+const storageBtn = document.getElementById('storageBtn');
 if (viewCode) {
     viewCode.addEventListener('click', () => {
         let preview = document.createElement("pre");
@@ -686,7 +684,15 @@ if (blocklyDiv) {
     btnZoomOutImg.addEventListener('click', () => ws.zoomCenter(-0.8));
     btnZoomRestImg.addEventListener('click', () => ws.setScale(ws.options.zoomOptions.startScale));
 }
-// (이하 기존 UI 로직은 간결성을 위해 생략)
+if (storageBtn) {
+    storageBtn.addEventListener('click', () => {
+        openFileManager().then((file) => {
+            if (file) {
+                //여기선 파일매니저 띄우기만함.
+            }
+        });
+    });
+}
 
 // =========================================================
 // 6. 코드 생성 및 실행

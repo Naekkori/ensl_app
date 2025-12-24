@@ -102,6 +102,17 @@ body {
 }
 .fm-flexibar{
   background-color: var(--header-bg-color);
+  height: 3em;
+}
+.fm-bar-icon {
+  height: 2em;
+  margin: 0.5em;
+  cursor: pointer;
+  vertical-align: middle;
+  filter: invert(1);
+}
+.dark-mode .fm-bar-icon {
+  filter: invert(0);
 }
 .fm-flexibox {
   display: flex;
@@ -139,6 +150,10 @@ input:focus {
   /* 아이콘 크기 고정 */
   height: 24px;
   cursor: pointer;
+  filter: invert(1);
+}
+.dark-mode .niji-controlbar img {
+  filter: invert(0);
 }
 
 pre,
@@ -420,7 +435,7 @@ code {
 
 /* 다크모드에서 아이콘 색상 반전 (SVG 배경이 없을 때 유용) */
 .dark-mode #control_pane img {
-    filter: invert(1) brightness(0.8);
+    filter: invert(1) brightness(1);
 }
 
 #control_pane img {

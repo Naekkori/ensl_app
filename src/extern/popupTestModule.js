@@ -11,7 +11,7 @@ async function pop() {
 
     // 2. PopupMsg 인스턴스를 만들지만 아직 show()는 호출하지 않습니다.
     const dialog = new PopupMsg("파일매니저", content, {showCloseButton: true});
-
+    flexibar.appendChild(flexibarBtnSet(1));
     // 3. 파일 목록과 같은 동적 컨텐츠를 생성합니다.
     // 각 항목의 이벤트 핸들러가 dialog.close()를 호출하도록 합니다.
     const fileCont =[];
@@ -44,6 +44,46 @@ async function pop() {
     } catch(e) {
         console.error("다이얼로그 오류:", e);
     }
+}
+function flexibarBtnSet(setNumber)
+{
+    //메뉴바 세트
+    const defaultContainer = document.createElement("div");
+    switch (setNumber) {
+        case 1:
+            let btns = [
+                {
+                    iconurl:"images/add.svg",
+                    event:()=>{
+                        //...
+                    }
+                
+                },
+                {
+                    iconurl:"images/select.svg",
+                    event:()=>{
+                        //...
+                    }
+                },
+                {
+                    iconurl:"images/delete.svg",
+                    event:()=>{
+                        //...
+                    }
+                }
+            ];
+            btns.forEach(element => {
+                const buttonset = document.createElement("img");
+                buttonset.className = "fm-flexibar";
+                buttonset.src = element.iconurl;
+                buttonset.onclick = element.event;
+                defaultContainer.appendChild(buttonset);
+            });
+            break;
+        default:
+            break;
+    }
+    return defaultContainer;
 }
 window.onload = function () {
     let showpopup = document.getElementById("showPopup");
