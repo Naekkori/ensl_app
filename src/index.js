@@ -27,6 +27,7 @@ import {
 import hljs from 'highlight.js/lib/core';
 import glsl from 'highlight.js/lib/languages/glsl';
 import 'highlight.js/styles/atom-one-dark.css';
+import { ENSL_VERSION } from './version.js';
 
 // --- 전역 변수 및 상수 ---
 const projectStorageKey = 'ensl_project';
@@ -159,7 +160,7 @@ const getInitialWorkspace = (type, creationType = 'empty',objectId) => {
 const getDefaultProject = () => ({
     projectName:"New Project",
     projectAuthor:"FeChan",
-    enslVersion: process.env.ENSL_VERSION,
+    enslVersion: ENSL_VERSION,
     activeObjectId: 'scene_0',
     objects: [{ id: 'scene_0', name: 'Scene', type: OBJECT_TYPE_FRAGMENT_SHADER, visible: true }],
     workspaces: { 'scene_0': getInitialWorkspace(OBJECT_TYPE_FRAGMENT_SHADER) }

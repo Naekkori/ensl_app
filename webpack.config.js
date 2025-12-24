@@ -2,7 +2,7 @@ const path = require('path');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
 const CopyPlugin = require('copy-webpack-plugin');
 const webpack = require('webpack');
-const package = require('./package.json');
+
 
 // Base config that applies to either development or production mode.
 const config = {
@@ -42,15 +42,14 @@ const config = {
     // created above added in a script tag.
     new HtmlWebpackPlugin({
       template: 'src/index.html',
+      customVersion: require('./package.json').version
     }),
     new CopyPlugin({
         patterns: [
           { from: 'src/images', to: 'images' },
         ],
     }),
-    new webpack.DefinePlugin({
-        'process.env.ENSL_VERSION': JSON.stringify(package.version)
-    })
+
   ],
 };
 
