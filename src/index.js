@@ -157,6 +157,9 @@ const getInitialWorkspace = (type, creationType = 'empty',objectId) => {
 };
 
 const getDefaultProject = () => ({
+    projectName:"New Project",
+    projectAuthor:"FeChan",
+    enslVersion: process.env.ENSL_VERSION,
     activeObjectId: 'scene_0',
     objects: [{ id: 'scene_0', name: 'Scene', type: OBJECT_TYPE_FRAGMENT_SHADER, visible: true }],
     workspaces: { 'scene_0': getInitialWorkspace(OBJECT_TYPE_FRAGMENT_SHADER) }

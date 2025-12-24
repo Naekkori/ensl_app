@@ -1,6 +1,8 @@
 const path = require('path');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
 const CopyPlugin = require('copy-webpack-plugin');
+const webpack = require('webpack');
+const package = require('./package.json');
 
 // Base config that applies to either development or production mode.
 const config = {
@@ -45,6 +47,9 @@ const config = {
         patterns: [
           { from: 'src/images', to: 'images' },
         ],
+    }),
+    new webpack.DefinePlugin({
+        'process.env.ENSL_VERSION': JSON.stringify(package.version)
     })
   ],
 };
