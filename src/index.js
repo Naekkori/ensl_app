@@ -328,6 +328,7 @@ async function restoreTexture() {
                 const dataUrl = await loadImageFromIndexedDB(obj.id);
                 if (dataUrl) {
                     nijiApp.loadImageTexture(obj.id, dataUrl);
+                    console.log("이미지 로드 성공:", obj.id);
                 }
             } catch (error) {
                 console.error("이미지 로드 오류:", error);
@@ -765,11 +766,12 @@ init().then(async () => {
 });
 
 if (refreshBtn) {
-    refreshBtn.addEventListener('click', () => {
+    refreshBtn.addEventListener('click', async () => {
         refreshBtn.classList.add('spinning');
         if (nijiApp && typeof nijiApp.destroy === 'function') nijiApp.destroy();
         nijiApp = new Nijiiro("#NijiIroCanvas");
         runCode();
+        await restoreTexture();
         setTimeout(() => refreshBtn.classList.remove('spinning'), 1000);
     });
 }
