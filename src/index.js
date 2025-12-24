@@ -643,13 +643,7 @@ contextMenu.addEventListener('click', async (e) => {
 
     const action = e.target.dataset.action;
 
-    // 컨텍스트 메뉴의 액션은 비동기일 수 있으므로 await 처리
-    if (action === 'rename')
-    {
-        //누르면 일단닫음.
-        closeContextMenu();
-        await renameObject(objectId)
-    }
+    if (action === 'rename') renameObject(objectId);
     else if (action === 'duplicate') duplicateObject(objectId);
     else if (action === 'delete') deleteObject(objectId);
 
