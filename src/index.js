@@ -24,6 +24,7 @@ import {
     loadImageFromIndexedDB,
     openFileManager
 } from './extern/file_browser.js';
+import { KabanSave, KabanLoad } from './extern/kaban.js';
 import hljs from 'highlight.js/lib/core';
 import glsl from 'highlight.js/lib/languages/glsl';
 import 'highlight.js/styles/atom-one-dark.css';
@@ -730,6 +731,36 @@ const themeToggleBtn = document.getElementById('themeToggleBtn');
 const storageBtn = document.getElementById('storageBtn');
 const bigPictureBtn = document.getElementById('bigPictureBtn');
 const settingsBtn = document.getElementById('settingsBtn');
+const saveProjectBtn = document.getElementById('saveProjectBtn');
+const loadProjectBtn = document.getElementById('loadProjectBtn');
+
+if (saveProjectBtn) {
+    saveProjectBtn.addEventListener('click', async () => {
+        saveProject(); // 블록스페이스의 현재 상태를 projectState에 저장
+        await KabanSave(projectState, `${projectState.projectName || 'project'}.kaban`);
+    });
+}
+
+if (loadProjectBtn) {
+    loadProjectBtn.addEventListener('click', async () => {
+        const loadedData = await KabanLoad();
+        if (loadedData) {
+            // 불러온 데이터로 localStorage 덮어쓰기
+            localStorage.setItem(projectStorageKey, JSON.stringify(loadedData));
+            
+            // 기존 loadProject 함수를 사용하여 워크스페이스와 UI를 다시 로드
+            loadProject();
+            
+            // 렌더러와 상태를 새로 고침
+            if (nijiApp && typeof nijiApp.destroy === 'function') nijiApp.destroy();
+            nijiApp = new Nijiiro("#NijiIroCanvas");
+            setupNijiAppCallbacks(nijiApp);
+            runCode();
+            await restoreTexture();
+            updateUndoRedoButtons();
+        }
+    });
+}
 
 if (viewCode) {
     viewCode.addEventListener('click', () => {

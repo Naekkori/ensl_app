@@ -37,6 +37,7 @@
   "dependencies": {
     "blockly": "^11.0.0",
     "gl-matrix": "^3.4.3",
-    "highlight.js": "^11.11.1"
+    "highlight.js": "^11.11.1",
+    "jszip": "^3.10.1"
   }
 }
