@@ -135,6 +135,11 @@ const randomNoise = {
             "height": 24,
             "alt": "*",
         },
+        {
+            "type": "input_value",
+            "name": "UV",
+            "check": "Expression"
+        }
     ],
     "colour": ENTRY_COLORS.BRUSH,
     "output": "Expression",
