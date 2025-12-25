@@ -95,7 +95,7 @@ const getInitialWorkspace = (type, creationType = 'empty',objectId) => {
     // 2D 스프라이트인 경우 처리
     if (type === OBJECT_TYPE_2D_SPRITE) {
         // 1. 이미지 불러오기인 경우 (더 구체적인 조건을 먼저 체크)
-        if (creationType === 'user_image') {
+        if (creationType === 'user_image' || creationType === 'text_sprite') {
             return {
                 "blocks": {
                     "languageVersion": 0,
@@ -442,6 +442,7 @@ const addObject = async () => {
     if (objectType === OBJECT_TYPE_2D_SPRITE) {
         spriteCreationType = await spaMenuView("2D스프라이트 생성",{subTitle:"스프라이트 생성 방식 선택"}, [
             { text: "하얀색 100x100 사각형 생성", value: "white_square" },
+            { text: "텍스트 생성", value: "text_sprite" },
             { text: "사용자 이미지 불러오기", value: "user_image" },
             { text: "취소", value: "cancel" } // 메뉴에 취소 버튼 추가
         ]);
@@ -478,6 +479,14 @@ const addObject = async () => {
     if (objectType === OBJECT_TYPE_2D_SPRITE) {
         if (spriteCreationType === "white_square") {
             nijiApp.createWhiteSquareSprite(newId); // Added this line
+        } else if (spriteCreationType === "text_sprite") {
+            const text = await showInputPopup("텍스트 입력", "Hello World");
+            if (text) {
+                const dataUrl = nijiApp.createTextSprite(newId, text);
+                if (dataUrl) {
+                    await saveImageToIndexedDB(newId, dataUrl);
+                }
+            }
         } else if (spriteCreationType === "user_image") {
             // 사용자 이미지 불러오기 로직
             const imageDataUrl = await openImageFileDialog();
@@ -822,14 +831,7 @@ if (bigPictureBtn) {
                 nijiApp.destroy();
             }
             nijiApp = new Nijiiro("#NijiIroCanvas");
-            nijiApp.onObjectMoved = (id, x, y) => {
-                const obj = projectState.objects.find(o => o.id === id);
-                if (obj) {
-                    obj.x = x;
-                    obj.y = y;
-                    saveProject();
-                }
-            };
+            setupNijiAppCallbacks(nijiApp);
             runCode();
             await restoreTexture(); // Make sure textures are loaded
         }, 0);
@@ -852,14 +854,7 @@ if (bigPictureBtn) {
                 nijiApp.destroy();
             }
             nijiApp = new Nijiiro("#NijiIroCanvas");
-            nijiApp.onObjectMoved = (id, x, y) => {
-                const obj = projectState.objects.find(o => o.id === id);
-                if (obj) {
-                    obj.x = x;
-                    obj.y = y;
-                    saveProject();
-                }
-            };
+            setupNijiAppCallbacks(nijiApp);
             runCode();
             await restoreTexture();
         }, 0);
@@ -928,6 +923,24 @@ if (settingsBtn) {
 // =========================================================
 // 6. 코드 생성 및 실행
 // =========================================================
+function setupNijiAppCallbacks(app) {
+    app.onObjectMoved = (id, x, y) => {
+        const obj = projectState.objects.find(o => o.id === id);
+        if (obj) {
+            obj.x = x;
+            obj.y = y;
+            saveProject();
+        }
+    };
+    app.onObjectScaled = (id, scaleX, scaleY) => {
+        const obj = projectState.objects.find(o => o.id === id);
+        if (obj) {
+            obj.scaleX = scaleX;
+            obj.scaleY = scaleY;
+            saveProject();
+        }
+    };
+}
 const runCode = () => {
     if (!wasmInitialized || !nijiApp) return;
     const errorPopup = document.querySelector('.popup_layer');
@@ -954,6 +967,9 @@ const runCode = () => {
             // 저장된 위치가 있다면 복구
             if (obj.x !== undefined && obj.y !== undefined) {
                 nijiApp.setObjectTransform(obj.id, obj.x, obj.y);
+            }
+            if (obj.scaleX !== undefined && obj.scaleY !== undefined) {
+                nijiApp.setObjectScale(obj.id, obj.scaleX, obj.scaleY);
             }
         }
     });
@@ -1073,15 +1089,7 @@ init().then(async () => {
     wasmInitialized = true;
     nijiApp = new Nijiiro("#NijiIroCanvas");
     
-    // 오브젝트 이동 시 위치 저장 콜백 연결
-    nijiApp.onObjectMoved = (id, x, y) => {
-        const obj = projectState.objects.find(o => o.id === id);
-        if (obj) {
-            obj.x = x;
-            obj.y = y;
-            saveProject(); // 변경된 위치를 저장 (localStorage)
-        }
-    };
+    setupNijiAppCallbacks(nijiApp);
 
     loadProject();
     runCode();
@@ -1094,6 +1102,7 @@ if (refreshBtn) {
         refreshBtn.classList.add('spinning');
         if (nijiApp && typeof nijiApp.destroy === 'function') nijiApp.destroy();
         nijiApp = new Nijiiro("#NijiIroCanvas");
+        setupNijiAppCallbacks(nijiApp);
         runCode();
         await restoreTexture();
         setTimeout(() => refreshBtn.classList.remove('spinning'), 1000);

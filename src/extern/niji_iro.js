@@ -30,6 +30,7 @@ export default class Nijiiro {
         this.errorButtonId = 'shader-error-btn';
         this.BINDING_POINT_SCENE = 0; // Uniform block binding point for SceneData
         this.onObjectMoved = null; // 오브젝트 이동 시 호출될 콜백 함수
+        this.onObjectScaled = null; // 오브젝트 크기 조절 시 호출될 콜백 함수
 
         this.draggingObject = null;
         this.dragOffset = { x: 0, y: 0 };
@@ -100,18 +101,25 @@ export default class Nijiiro {
                 }
             }
         });
-        this.canvas.addEventListener('wheel',(e)=>{
-            if(!this.draggingObject)
-            {
-                e.preventDefault();
 
+        this.canvas.addEventListener('wheel', (e) => {
+            if (this.draggingObject) {
+                e.preventDefault(); // 휠 스크롤로 인한 페이지 이동 방지
+
+                // 휠을 위로 굴리면(음수) 확대, 아래로 굴리면(양수) 축소
                 const scaleFactor = e.deltaY < 0 ? 1.1 : 0.9;
 
                 this.draggingObject.scaleX *= scaleFactor;
                 this.draggingObject.scaleY *= scaleFactor;
+
                 this._updateSpriteMvpMatrix(this.draggingObject);
+
+                if (this.onObjectScaled) {
+                    this.onObjectScaled(this.draggingObject.id, this.draggingObject.scaleX, this.draggingObject.scaleY);
+                }
             }
-        },{passive:false});
+        }, { passive: false });
+
         window.addEventListener('mousemove', (e) => {
             if (!this.draggingObject) return;
             const rect = this.canvas.getBoundingClientRect();
@@ -632,6 +640,8 @@ void main() {
                 // 기존 오브젝트의 위치 정보 유지
                 renderableObj.x = oldObj.x;
                 renderableObj.y = oldObj.y;
+                renderableObj.scaleX = oldObj.scaleX;
+                renderableObj.scaleY = oldObj.scaleY;
 
                 // Clean up old object's resources
                 if (oldObj.program) this.gl.deleteProgram(oldObj.program);
@@ -669,6 +679,15 @@ void main() {
         }
     }
 
+    setObjectScale(id, scaleX, scaleY) {
+        const obj = this.renderableObjects.find(o => o.id === id);
+        if (obj) {
+            obj.scaleX = scaleX;
+            obj.scaleY = scaleY;
+            this._updateSpriteMvpMatrix(obj);
+        }
+    }
+
     // 오브젝트 렌더링 순서 설정 (UI 리스트 순서에 맞춤)
     setObjectOrder(orderedIds) {
         // orderedIds: UI 리스트의 위에서 아래 순서 [Top, ..., Bottom]
@@ -696,6 +715,73 @@ void main() {
 }`;
         // objectType은 2d_sprite로 고정하고, objectId를 전달하여 로드
         this.loadShader(whiteFragmentShader, '2d_sprite', objectId);
+    }
+
+    // 텍스트 스프라이트 생성 메서드
+    createTextSprite(id, text, options = {}) {
+        if (!this.gl) return null;
+
+        const {
+            fontSize = 24,
+            fontFamily = 'NanumGothic, sans-serif',
+            color = 'white',
+            strokeColor = 'black',
+            strokeWidth = 4,
+        } = options;
+
+        // 1. 텍스트 크기 측정 (임시 캔버스 사용)
+        const tempCanvas = document.createElement('canvas');
+        const tempCtx = tempCanvas.getContext('2d');
+        const fontStr = `bold ${fontSize}px ${fontFamily}`;
+        tempCtx.font = fontStr;
+        const metrics = tempCtx.measureText(text);
+        const width = Math.ceil(metrics.width) + (strokeWidth * 2);
+        const height = Math.ceil(fontSize * 1.2) + (strokeWidth * 2);
+
+        // 2. 실제 텍스처용 캔버스에 그리기
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.font = fontStr;
+        ctx.textBaseline = 'middle';
+        ctx.textAlign = 'center';
+        
+        const centerX = width / 2;
+        const centerY = height / 2;
+
+        // 외곽선 그리기 (가독성을 위해)
+        if (strokeWidth > 0) {
+            ctx.strokeStyle = strokeColor;
+            ctx.lineWidth = strokeWidth;
+            ctx.strokeText(text, centerX, centerY);
+        }
+        
+        ctx.fillStyle = color;
+        ctx.fillText(text, centerX, centerY);
+
+        // 3. 텍스처 생성 및 바인딩
+        const obj = this.renderableObjects.find(o => o.id === id);
+        if (obj) {
+            const texture = this.gl.createTexture();
+            this.gl.bindTexture(this.gl.TEXTURE_2D, texture);
+            this.gl.texImage2D(this.gl.TEXTURE_2D, 0, this.gl.RGBA, this.gl.RGBA, this.gl.UNSIGNED_BYTE, canvas);
+            
+            this.gl.texParameteri(this.gl.TEXTURE_2D, this.gl.TEXTURE_WRAP_S, this.gl.CLAMP_TO_EDGE);
+            this.gl.texParameteri(this.gl.TEXTURE_2D, this.gl.TEXTURE_WRAP_T, this.gl.CLAMP_TO_EDGE);
+            this.gl.texParameteri(this.gl.TEXTURE_2D, this.gl.TEXTURE_MIN_FILTER, this.gl.LINEAR);
+            this.gl.texParameteri(this.gl.TEXTURE_2D, this.gl.TEXTURE_MAG_FILTER, this.gl.LINEAR);
+
+            obj.texture = texture;
+            obj.width = width;
+            obj.height = height;
+            
+            // 셰이더가 로드된 상태라면 바로 크기 업데이트
+            this._updateSpriteMvpMatrix(obj);
+        }
+        
+        // 저장용으로 Data URL 반환
+        return canvas.toDataURL();
     }
 
     // 이미지 Data URL을 받아 WebGL 텍스처를 생성하고 오브젝트에 바인딩
@@ -746,6 +832,11 @@ void main() {
         }
 
         obj.texture = texture; // 오브젝트에 텍스처 할당
+        
+        // 이미지 크기에 맞춰 오브젝트 크기 업데이트
+        obj.width = image.width;
+        obj.height = image.height;
+        this._updateSpriteMvpMatrix(obj);
     }
 
     _isPowerOf2(value) {
@@ -754,7 +845,24 @@ void main() {
     _isPointInObject(obj, x, y) {
         if (obj.type !== '2d_sprite') return false;
 
-        return x >= obj.x && x <= obj.x + obj.width && y >= obj.y && y <= obj.y + obj.height;
+        // 1. 오브젝트 중심점 기준 상대 좌표 계산
+        const centerX = obj.x + obj.width / 2;
+        const centerY = obj.y + obj.height / 2;
+        const localX = x - centerX;
+        const localY = y - centerY;
+
+        // 2. 회전 역변환 (클릭 좌표를 오브젝트의 로컬 좌표계로 회전)
+        const cos = Math.cos(-obj.rotation);
+        const sin = Math.sin(-obj.rotation);
+        const rotatedX = localX * cos - localY * sin;
+        const rotatedY = localX * sin + localY * cos;
+
+        // 3. 스케일이 적용된 로컬 크기 내에 있는지 확인
+        const halfWidth = Math.abs(obj.width * obj.scaleX) / 2;
+        const halfHeight = Math.abs(obj.height * obj.scaleY) / 2;
+
+        return rotatedX >= -halfWidth && rotatedX <= halfWidth &&
+               rotatedY >= -halfHeight && rotatedY <= halfHeight;
     }
     // 2D 스프라이트의 MVP 매트릭스를 계산하고 업데이트하는 헬퍼 함수
     _updateSpriteMvpMatrix(obj) {
