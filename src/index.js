@@ -67,6 +67,19 @@ const initialThemeName = localStorage.getItem('theme') || 'light';
 const initialThemeObject = initialThemeName === 'dark' ? entryDarkTheme : entryTheme;
 document.body.classList.toggle('dark-mode', initialThemeName === 'dark');
 
+// Load standard precision settings from local storage on startup
+try {
+    const savedPrecision = localStorage.getItem('standardPrecision');
+    if (savedPrecision) {
+        const loadedPrecision = JSON.parse(savedPrecision);
+        // Update the imported array's content without reassigning the variable
+        standardPrecision.length = 0;
+        standardPrecision.push(...loadedPrecision);
+    }
+} catch (e) {
+    console.error("Error loading standard precision from localStorage:", e);
+}
+
 const ws = Blockly.inject(blocklyDiv, {
     toolbox,
     renderer: 'zelos',
@@ -873,14 +886,7 @@ if (settingsBtn) {
             { title: "큐브맵 (SamplerCube)", type: "SamplerCube" }
         ];
         const precisionLevels = ["Low", "Medium", "High"];
-        let LoadstandardPrecision = JSON.parse(localStorage.getItem('standardPrecision'));
-        if (LoadstandardPrecision) {
-            // import된 변수는 읽기 전용이므로 재할당할 수 없습니다.
-            // 배열의 내용을 직접 수정하여 값을 업데이트합니다.
-            standardPrecision.length = 0; // 배열 비우기
-            standardPrecision.push(...LoadstandardPrecision); // 로드한 값으로 채우기
-        }
-
+        
         precisionItems.forEach(item => {
             let Label = document.createElement("span");
             Label.textContent = item.title;
@@ -902,6 +908,7 @@ if (settingsBtn) {
             Select.addEventListener('change', (e) => {
                 setDefaultPrecision(item.type, parseInt(e.target.value));
                 localStorage.setItem('standardPrecision', JSON.stringify(standardPrecision));
+                runCode();
             });
 
             let precisionItem = document.createElement("li");

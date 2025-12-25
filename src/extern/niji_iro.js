@@ -100,7 +100,18 @@ export default class Nijiiro {
                 }
             }
         });
+        this.canvas.addEventListener('wheel',(e)=>{
+            if(!this.draggingObject)
+            {
+                e.preventDefault();
 
+                const scaleFactor = e.deltaY < 0 ? 1.1 : 0.9;
+
+                this.draggingObject.scaleX *= scaleFactor;
+                this.draggingObject.scaleY *= scaleFactor;
+                this._updateSpriteMvpMatrix(this.draggingObject);
+            }
+        },{passive:false});
         window.addEventListener('mousemove', (e) => {
             if (!this.draggingObject) return;
             const rect = this.canvas.getBoundingClientRect();
@@ -119,7 +130,7 @@ export default class Nijiiro {
             }
             this.draggingObject = null;
         });
-
+        
     }
 
     renderLoop(currentTime) {
@@ -772,7 +783,7 @@ void main() {
         // 3. 스케일 (스프라이트 크기에 맞게)
         // 기본 쿼드는 -1에서 1까지의 범위이므로, obj.width / 2, obj.height / 2를 곱해야 합니다.
         mat4.scale(modelMatrix, modelMatrix, vec3.fromValues(obj.width * obj.scaleX / 2, obj.height * obj.scaleY / 2, 1));
-
+        
         // 투영 * 모델 행렬 (View 행렬은 2D에서 보통 항등 행렬을 사용하거나 Projection에 통합)
         mat4.multiply(obj.mvpMatrix, projectionMatrix, modelMatrix);
     }

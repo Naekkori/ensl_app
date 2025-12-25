@@ -205,6 +205,18 @@ export const toolbox = {
                 {
                     kind:'block',
                     type:'perlin_noise'
+                },
+                {
+                    kind:'block',
+                    type:'fbm_noise'
+                },
+                {
+                    kind:'block',
+                    type:'simple_x_noise'
+                },
+                {
+                    kind:'block',
+                    type:'random_noise'
                 }
             ]
         }

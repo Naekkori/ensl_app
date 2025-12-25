@@ -825,48 +825,47 @@ function perlin_noise(block, generator) {
     let uv = generator.valueToCode(block, 'UV', 0) || DEFAULT_VEC2_JSON;
     const uvJson = JSON.parse(stripParens(uv));
 
-    // 1. i = floor(uv), f = fract(uv)
-    const i = { type: "BuiltInCall", function: "Floor", arguments: [uvJson] };
-    const f = { type: "BuiltInCall", function: "Fract", arguments: [uvJson] };
-
-    // 2. 부드러운 보간 (f * f * (3.0 - 2.0 * f))
-    const u = {
+    let code = {
         type: "BuiltInCall",
-        function: "Smoothstep",
-        arguments: [
-            { type: "FunctionCall", function_name: "vec2", arguments: [{ type: "Literal", Float: 0.0 }, { type: "Literal", Float: 0.0 }] },
-            { type: "FunctionCall", function_name: "vec2", arguments: [{ type: "Literal", Float: 1.0 }, { type: "Literal", Float: 1.0 }] },
-            f
-        ]
-    };
-
-    // 3. 네 모서리 좌표 정의
-    const i00 = i;
-    const i10 = { type: "BinaryOperation", op: "Add", left: i, right: { type: "FunctionCall", function_name: "vec2", arguments: [{ type: "Literal", Float: 1.0 }, { type: "Literal", Float: 0.0 }] } };
-    const i01 = { type: "BinaryOperation", op: "Add", left: i, right: { type: "FunctionCall", function_name: "vec2", arguments: [{ type: "Literal", Float: 0.0 }, { type: "Literal", Float: 1.0 }] } };
-    const i11 = { type: "BinaryOperation", op: "Add", left: i, right: { type: "FunctionCall", function_name: "vec2", arguments: [{ type: "Literal", Float: 1.0 }, { type: "Literal", Float: 1.0 }] } };
-
-    // 4. Mix 중첩 (수평 보간 후 수직 보간)
-    const noiseExpr = {
-        type: "BuiltInCall",
-        function: "Mix",
-        arguments: [
-            {
-                type: "BuiltInCall",
-                function: "Mix",
-                arguments: [buildHash2D(i00), buildHash2D(i10), { type: "MemberAccess", object: u, field: "x" }]
-            },
-            {
-                type: "BuiltInCall",
-                function: "Mix",
-                arguments: [buildHash2D(i01), buildHash2D(i11), { type: "MemberAccess", object: u, field: "x" }]
-            },
-            { type: "MemberAccess", object: u, field: "y" }
-        ]
-    };
-
-    return [JSON.stringify(noiseExpr), 0];
+        function: "PerlinNoise",
+        arguments: [uvJson]
+    }
+    return [JSON.stringify(code), 0];
 }
+function fbm_noise(block, generator) {
+    let uv = generator.valueToCode(block, 'UV', 0) || DEFAULT_VEC2_JSON;
+    const uvJson = JSON.parse(stripParens(uv));
+
+    let code = {
+        type: "BuiltInCall",
+        function: "FbmNoise",
+        arguments: [uvJson]
+    }
+    return [JSON.stringify(code), 0];
+}
+function simple_x_noise(block, generator) {
+    let uv = generator.valueToCode(block, 'UV', 0) || DEFAULT_VEC2_JSON;
+    const uvJson = JSON.parse(stripParens(uv));
+
+    let code = {
+        type: "BuiltInCall",
+        function: "SimplexNoise",
+        arguments: [uvJson]
+    }
+    return [JSON.stringify(code), 0];
+}
+function random_noise(block, generator) {
+    let uv = generator.valueToCode(block, 'UV', 0) || DEFAULT_VEC2_JSON;
+    const uvJson = JSON.parse(stripParens(uv));
+
+    let code = {
+        type: "BuiltInCall",
+        function: "RandomNoise",
+        arguments: [uvJson]
+    }
+    return [JSON.stringify(code), 0];
+}
+
 // --- EnslGenerator Class ---
 class EnslGenerator extends Blockly.Generator {
     constructor() {
@@ -1015,6 +1014,10 @@ Object.assign(enslGenerator.forBlock, {
     'texture_sampler': texture_sampler,
     'get_texture': get_texture,
     'perlin_noise': perlin_noise,
+    'fbm_noise': fbm_noise,
+    'simple_x_noise': simple_x_noise,
+    'random_noise': random_noise,
+    
     // glsl_set_fragcolor_texture 블록용 코드 생성
     'glsl_set_fragcolor_texture': function (block, generator) {
         // [수정] generator.ORDER_NONE 대신 generator.ORDER_ATOMIC 사용
@@ -1048,30 +1051,6 @@ Object.assign(enslGenerator.forBlock, {
         return [JSON.stringify(expression), generator.ORDER_ATOMIC];
     },
 });
-function buildHash2D(uvJson) {
-    return {
-        type: "BuiltInCall",
-        function: "Fract",
-        arguments: [{
-            type: "BuiltInCall",
-            function: "Sin",
-            arguments: [{
-                type: "BinaryOperation",
-                op: "Multiply",
-                left: {
-                    type: "BuiltInCall",
-                    function: "Dot",
-                    arguments: [uvJson, {
-                        type: "FunctionCall",
-                        function_name: "vec2",
-                        arguments: [{ type: "Literal", Float: 12.9898 }, { type: "Literal", Float: 78.233 }]
-                    }]
-                },
-                right: { type: "Literal", Float: 43758.5453 }
-            }]
-        }]
-    };
-}
 function setDefaultPrecision(LiteralName, precision) {
     let precisionStr = "Medium";
     switch (precision) {

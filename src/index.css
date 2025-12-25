@@ -83,6 +83,7 @@ body {
   top: 50%;
   left: 50%;
   min-width: 300px;
+  max-width: calc(100vw - 40px); /* 화면 밖으로 나가지 않도록 최대 너비 설정 */
   min-height: 200px;
   padding: 0;
   background-color: var(--primary-bg-color);
@@ -180,8 +181,9 @@ input:focus {
 pre,
 code {
   max-width: 70vw;
-  max-height: 50vh !important;
-  overflow: auto;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-wrap: break-word;
 }
 .setting-view h1{
   margin: 10px;
