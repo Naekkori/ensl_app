@@ -178,7 +178,6 @@ input:focus {
 .dark-mode .niji-controlbar img {
   filter: invert(0);
 }
-
 pre,
 code {
   overflow: auto;
@@ -366,7 +365,6 @@ code {
   margin: 0;
   overflow-y: auto;
 }
-
 .object-list li {
   padding: 20px 10px;
   border-bottom: 1px solid var(--border-color-light);

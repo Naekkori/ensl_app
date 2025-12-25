@@ -366,6 +366,7 @@ const renderObjectList = () => {
             } else {
                 //플레이스홀더
                 img.src = "images/gradient.svg";
+                img.style.filter = "invert(1)"
             }
         });
 
