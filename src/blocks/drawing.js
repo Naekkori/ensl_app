@@ -58,8 +58,30 @@ const getTexture = {
     "tooltip": "사용할 텍스처 변수를 선택합니다.",
     "helpUrl": ""
 };
-
+const perlinNoise = {
+    "type": "perlin_noise",
+    "message0": "%1 펄린 노이즈 %2",
+    "args0": [
+        {
+            "type": "field_image",
+            "src": "images/block_icon/brush_icon.svg",
+            "width": 24,
+            "height": 24,
+            "alt": "*",
+        },
+        {
+            "type": "input_value",
+            "name": "UV",
+            "check": "Expression"
+        }
+    ],
+    "colour": ENTRY_COLORS.BRUSH,
+    "output": "Expression",
+    "tooltip": "펄린 노이즈를 생성합니다.",
+    "helpUrl": ""
+}
 export const blocks = Blockly.common.createBlockDefinitionsFromJsonArray([
     textureSampler,
-    getTexture
+    getTexture,
+    perlinNoise
 ]);

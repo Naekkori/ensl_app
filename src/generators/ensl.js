@@ -10,7 +10,13 @@ function stripParens(code) {
 
 // 기본값 상수
 const DEFAULT_FLOAT_JSON = JSON.stringify({ type: "Literal", Float: 0.0 });
-
+const DEFAULT_VEC2_JSON = JSON.stringify({ type: "FunctionCall", function_name: "vec2", arguments: [DEFAULT_FLOAT_JSON, DEFAULT_FLOAT_JSON] });
+var standardPrecision = [
+    ["Float", "Medium"],
+    ["Int", "Low"],
+    ["Sampler2D", "Low"],
+    ["SamplerCube", "Low"]
+];
 function main_function(block, generator) {
     const statements = generator.statementToCode(block, 'BODY') || '';
     const body = statements ? `[${statements}]` : '[]';
@@ -815,6 +821,52 @@ function func_param_getter(block, generator) {
     };
     return [JSON.stringify(expr), 0];
 }
+function perlin_noise(block, generator) {
+    let uv = generator.valueToCode(block, 'UV', 0) || DEFAULT_VEC2_JSON;
+    const uvJson = JSON.parse(stripParens(uv));
+
+    // 1. i = floor(uv), f = fract(uv)
+    const i = { type: "BuiltInCall", function: "Floor", arguments: [uvJson] };
+    const f = { type: "BuiltInCall", function: "Fract", arguments: [uvJson] };
+
+    // 2. 부드러운 보간 (f * f * (3.0 - 2.0 * f))
+    const u = {
+        type: "BuiltInCall",
+        function: "Smoothstep",
+        arguments: [
+            { type: "FunctionCall", function_name: "vec2", arguments: [{ type: "Literal", Float: 0.0 }, { type: "Literal", Float: 0.0 }] },
+            { type: "FunctionCall", function_name: "vec2", arguments: [{ type: "Literal", Float: 1.0 }, { type: "Literal", Float: 1.0 }] },
+            f
+        ]
+    };
+
+    // 3. 네 모서리 좌표 정의
+    const i00 = i;
+    const i10 = { type: "BinaryOperation", op: "Add", left: i, right: { type: "FunctionCall", function_name: "vec2", arguments: [{ type: "Literal", Float: 1.0 }, { type: "Literal", Float: 0.0 }] } };
+    const i01 = { type: "BinaryOperation", op: "Add", left: i, right: { type: "FunctionCall", function_name: "vec2", arguments: [{ type: "Literal", Float: 0.0 }, { type: "Literal", Float: 1.0 }] } };
+    const i11 = { type: "BinaryOperation", op: "Add", left: i, right: { type: "FunctionCall", function_name: "vec2", arguments: [{ type: "Literal", Float: 1.0 }, { type: "Literal", Float: 1.0 }] } };
+
+    // 4. Mix 중첩 (수평 보간 후 수직 보간)
+    const noiseExpr = {
+        type: "BuiltInCall",
+        function: "Mix",
+        arguments: [
+            {
+                type: "BuiltInCall",
+                function: "Mix",
+                arguments: [buildHash2D(i00), buildHash2D(i10), { type: "MemberAccess", object: u, field: "x" }]
+            },
+            {
+                type: "BuiltInCall",
+                function: "Mix",
+                arguments: [buildHash2D(i01), buildHash2D(i11), { type: "MemberAccess", object: u, field: "x" }]
+            },
+            { type: "MemberAccess", object: u, field: "y" }
+        ]
+    };
+
+    return [JSON.stringify(noiseExpr), 0];
+}
 // --- EnslGenerator Class ---
 class EnslGenerator extends Blockly.Generator {
     constructor() {
@@ -844,13 +896,6 @@ class EnslGenerator extends Blockly.Generator {
             const val = mainBlock.getFieldValue('SHADER_TYPE');
             if (val) detectedShaderType = val;
         }
-
-        const standardPrecision = [
-            ["Float", "Medium"],
-            ["Int", "Low"],
-            ["Sampler2D", "Low"],
-            ["SamplerCube", "Low"]
-        ]
         const shader = {
             profile: "GLES",
             program_version: "300 es", // [수정] 300 -> 300 es
@@ -969,6 +1014,7 @@ Object.assign(enslGenerator.forBlock, {
     'function_return': function_return,
     'texture_sampler': texture_sampler,
     'get_texture': get_texture,
+    'perlin_noise': perlin_noise,
     // glsl_set_fragcolor_texture 블록용 코드 생성
     'glsl_set_fragcolor_texture': function (block, generator) {
         // [수정] generator.ORDER_NONE 대신 generator.ORDER_ATOMIC 사용
@@ -978,7 +1024,7 @@ Object.assign(enslGenerator.forBlock, {
 
         const statement = {
             type: "Assignment",
-            target: { type: "Variable", name: "_k_out_color" }, 
+            target: { type: "Variable", name: "_k_out_color" },
             expression: JSON.parse(textureSampler),
         };
         return JSON.stringify(statement);
@@ -1002,5 +1048,51 @@ Object.assign(enslGenerator.forBlock, {
         return [JSON.stringify(expression), generator.ORDER_ATOMIC];
     },
 });
+function buildHash2D(uvJson) {
+    return {
+        type: "BuiltInCall",
+        function: "Fract",
+        arguments: [{
+            type: "BuiltInCall",
+            function: "Sin",
+            arguments: [{
+                type: "BinaryOperation",
+                op: "Multiply",
+                left: {
+                    type: "BuiltInCall",
+                    function: "Dot",
+                    arguments: [uvJson, {
+                        type: "FunctionCall",
+                        function_name: "vec2",
+                        arguments: [{ type: "Literal", Float: 12.9898 }, { type: "Literal", Float: 78.233 }]
+                    }]
+                },
+                right: { type: "Literal", Float: 43758.5453 }
+            }]
+        }]
+    };
+}
+function setDefaultPrecision(LiteralName, precision) {
+    let precisionStr = "Medium";
+    switch (precision) {
+        case 0:
+            precisionStr = "Low";
+            break;
+        case 1:
+            precisionStr = "Medium";
+            break;
+        case 2:
+            precisionStr = "High";
+            break;
+        default:
+            return;
+    }
 
-export { enslGenerator };
+    const target = standardPrecision.find(e => e[0] === LiteralName);
+    if (target) {
+        target[1] = precisionStr;
+    } else {
+        console.error("Unknow Type");
+    }
+}
+export { enslGenerator,setDefaultPrecision, standardPrecision};

@@ -201,6 +201,10 @@ export const toolbox = {
                 {
                     kind:'block',
                     type:'get_texture'
+                },
+                {
+                    kind:'block',
+                    type:'perlin_noise'
                 }
             ]
         }

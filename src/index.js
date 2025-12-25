@@ -11,7 +11,7 @@ import init, { generate_shader_from_json, output_info } from './extern/pkg/code_
 import { PopupMsg } from './extern/popup.js';
 import Nijiiro from './extern/niji_iro';
 import './blocks/getters.js'; // Import for side effects
-import { enslGenerator } from './generators/ensl';
+import { enslGenerator,setDefaultPrecision, standardPrecision } from './generators/ensl';
 import { toolbox } from './toolbox';
 import './index.css';
 import { entryTheme } from './theme/entry_theme';
@@ -707,6 +707,7 @@ const refreshBtn = document.getElementById("refreshBtn");
 const themeToggleBtn = document.getElementById('themeToggleBtn');
 const storageBtn = document.getElementById('storageBtn');
 const bigPictureBtn = document.getElementById('bigPictureBtn');
+const settingsBtn = document.getElementById('settingsBtn');
 
 if (viewCode) {
     viewCode.addEventListener('click', () => {
@@ -849,6 +850,72 @@ if (bigPictureBtn) {
             runCode();
             await restoreTexture();
         }, 0);
+    });
+}
+if (settingsBtn) {
+    //환경설정
+    let settingsView = document.createElement("div");
+    settingsView.id = "settingsView";
+    settingsView.className="setting-view";
+    settingsBtn.addEventListener('click', () => {
+        settingsView.innerHTML = ""; // 기존 내용 초기화
+        //기본정밀도 설정
+        let PrecisionTitle = document.createElement("h1");
+        PrecisionTitle.textContent = "기본 정밀도 설정";
+        settingsView.appendChild(PrecisionTitle);
+        let precisionList = document.createElement("ul");
+        precisionList.id = "precisionList";
+        settingsView.appendChild(precisionList);
+        let precisionItems = [
+            { title: "실수 (Float)", type: "Float" },
+            { title: "정수 (Int)", type: "Int" },
+            { title: "2D 텍스처 (Sampler2D)", type: "Sampler2D" },
+            { title: "큐브맵 (SamplerCube)", type: "SamplerCube" }
+        ];
+        const precisionLevels = ["Low", "Medium", "High"];
+        let LoadstandardPrecision = JSON.parse(localStorage.getItem('standardPrecision'));
+        if (LoadstandardPrecision) {
+            // import된 변수는 읽기 전용이므로 재할당할 수 없습니다.
+            // 배열의 내용을 직접 수정하여 값을 업데이트합니다.
+            standardPrecision.length = 0; // 배열 비우기
+            standardPrecision.push(...LoadstandardPrecision); // 로드한 값으로 채우기
+        }
+
+        precisionItems.forEach(item => {
+            let Label = document.createElement("span");
+            Label.textContent = item.title;
+            
+            let Select = document.createElement("select");
+            precisionLevels.forEach((level, index) => {
+                let option = document.createElement("option");
+                option.value = index;
+                option.textContent = level;
+                Select.appendChild(option);
+            });
+            // 현재 설정값 적용
+            const currentSetting = standardPrecision.find(p => p[0] === item.type);
+            if (currentSetting) {
+                const levelIndex = precisionLevels.indexOf(currentSetting[1]);
+                if (levelIndex >= 0) Select.value = levelIndex;
+            }
+
+            Select.addEventListener('change', (e) => {
+                setDefaultPrecision(item.type, parseInt(e.target.value));
+                localStorage.setItem('standardPrecision', JSON.stringify(standardPrecision));
+            });
+
+            let precisionItem = document.createElement("li");
+            precisionItem.className = "setting-view";
+            precisionItem.style.display = "flex";
+            precisionItem.style.justifyContent = "space-between";
+            precisionItem.style.alignItems = "center";
+            precisionItem.style.padding = "5px";
+
+            precisionItem.appendChild(Label);
+            precisionItem.appendChild(Select);
+            precisionList.appendChild(precisionItem);
+        });
+        new PopupMsg("환경설정", settingsView, { showCloseButton: true }).show();
     });
 }
 // =========================================================

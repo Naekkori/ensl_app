@@ -170,7 +170,6 @@ input:focus {
 
 .niji-controlbar img {
   width: 24px;
-  
   height: 24px;
   cursor: pointer;
   filter: invert(1);
@@ -180,9 +179,32 @@ input:focus {
 }
 pre,
 code {
+  max-width: 70vw;
+  max-height: 50vh !important;
   overflow: auto;
 }
-
+.setting-view h1{
+  margin: 10px;
+  padding: 0px;
+}
+.setting-view select {
+  font-size: 14px;
+  padding: 6px 10px;
+  border: 1px solid var(--border-color-dark);
+  border-radius: 4px;
+  background-color: var(--secondary-bg-color);
+  color: var(--primary-text-color);
+  outline: none;
+}
+.setting-view ul{
+  list-style: none;
+  padding: 0;
+  margin: 10px;
+}
+.setting-view li{
+  padding: 10px;
+  border-bottom: 1px solid var(--border-color-light);
+}
 #pageContainer {
   display: flex;
   width: 100%;
