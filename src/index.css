@@ -85,6 +85,7 @@ body {
   min-width: 300px;
   max-width: calc(100vw - 40px); /* 화면 밖으로 나가지 않도록 최대 너비 설정 */
   min-height: 200px;
+  max-height: 80vh;
   padding: 0;
   background-color: var(--primary-bg-color);
   transform: translate(-50%, -50%);
@@ -153,7 +154,6 @@ body {
   gap: 10px;         
   padding: 10px;
   width: 550px;
-  max-height: 400px;  
   justify-content: left;
   
 }

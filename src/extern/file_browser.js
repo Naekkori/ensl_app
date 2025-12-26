@@ -83,10 +83,16 @@ export async function openImageFileDialog() {
                 resolve(null);
                 return;
             }
+            showLoadingFechan(`파일을 읽어오는 중... (0/${files.length})`);
             try {
+                let loadedCount = 0;
                 const promises = files.map(file => new Promise((res, rej) => {
                     const reader = new FileReader();
-                    reader.onload = (e) => res(e.target.result);
+                    reader.onload = (e) => {
+                        loadedCount++;
+                        showLoadingFechan(`파일을 읽어오는 중... (${loadedCount}/${files.length})`);
+                        res(e.target.result);
+                    };
                     reader.onerror = () => rej("파일 읽기 실패");
                     reader.readAsDataURL(file);
                 }));
@@ -94,6 +100,8 @@ export async function openImageFileDialog() {
                 resolve(results);
             } catch (e) {
                 reject(e);
+            } finally {
+                hideLoadingFechan();
             }
         };
 
@@ -150,6 +158,9 @@ export async function openFileManager(options = {}) {
     const flexibox = document.createElement('div');
     const flexibar = document.createElement('div');
     flexibar.className = "fm-flexibar";
+    flexibar.style.position = "sticky";
+    flexibar.style.top = "0";
+    flexibar.style.zIndex = "10";
     flexibox.className = "fm-flexibox";
     // 스타일은 index.css의 .fm-flexibox 클래스에서 관리합니다.
 
@@ -157,6 +168,7 @@ export async function openFileManager(options = {}) {
     const dialog = new PopupMsg("파일매니저", content, { showCloseButton: true });
 
     async function refreshThumbnails() {
+        showLoadingFechan("데이터베이스 조회 중...");
         flexibox.innerHTML = ''; // Clear previous content
         try {
             const allImages = await getAllimageFromIndexedDB();
@@ -174,8 +186,16 @@ export async function openFileManager(options = {}) {
             }
 
             const uniqueImages = Array.from(imageMap.values());
+            const totalCount = uniqueImages.length;
 
-            uniqueImages.forEach((item) => {
+            for (let i = 0; i < totalCount; i++) {
+                const item = uniqueImages[i];
+
+                if (i % 5 === 0) {
+                    showLoadingFechan(`썸네일 생성 중... (${i + 1}/${totalCount})`);
+                    await new Promise(r => setTimeout(r, 0));
+                }
+
                 const thumbnailContainer = document.createElement('div');
                 thumbnailContainer.className = "fm-thumbnail-container";
 
@@ -219,9 +239,11 @@ export async function openFileManager(options = {}) {
                     }
                 });
                 flexibox.appendChild(thumbnailContainer);
-            });
+            }
         } catch (e) {
             console.error("파일 목록 로드 실패:", e);
+        } finally {
+            hideLoadingFechan();
         }
     }
 
@@ -272,10 +294,13 @@ function flexibarBtnSet(setNumber, refreshCallback, renderFlexibarCallback) {
                         try {
                             const dataUrls = await openImageFileDialog();
                             if (dataUrls && dataUrls.length > 0) {
-                                for (let i = 0; i < dataUrls.length; i++) {
+                                const total = dataUrls.length;
+                                for (let i = 0; i < total; i++) {
                                     const newId = `img_${new Date().getTime()}_${i}`;
+                                    showLoadingFechan(`이미지 업로드 중 이에요. (${i + 1}/${total})\n  ${newId}`);
                                     await saveImageToIndexedDB(newId, dataUrls[i]);
                                 }
+                                hideLoadingFechan();
                                 console.log("이미지가 저장되었습니다.");
                                 if (refreshCallback) {
                                     refreshCallback();
@@ -284,6 +309,7 @@ function flexibarBtnSet(setNumber, refreshCallback, renderFlexibarCallback) {
                                 console.log("파일 선택 취소");
                             }
                         } catch (error) {
+                            hideLoadingFechan();
                             console.error("이미지 추가 작업 실패:", error);
                         }
                     }
@@ -401,4 +427,100 @@ function flexibarBtnSet(setNumber, refreshCallback, renderFlexibarCallback) {
             break;
     }
     return defaultContainer;
+}
+
+export function showLoadingFechan(text) {
+    let overlay = document.getElementById('fechan-loading-overlay');
+    if (!overlay) {
+        overlay = document.createElement('div');
+        overlay.id = 'fechan-loading-overlay';
+        overlay.style.cssText = `
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: rgba(0, 0, 0, 0.7);
+            z-index: 9999;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        `;
+
+        const container = document.createElement('div');
+        container.style.position = 'relative';
+
+        const img = document.createElement('img');
+        img.src = 'images/fechan_painter.png';
+        img.style.height = '300px';
+
+        const bubble = document.createElement('div');
+        bubble.style.cssText = `
+            position: absolute;
+            top: -60px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: white;
+            color: black;
+            padding: 15px 20px;
+            border-radius: 20px;
+            border: 2px solid #333;
+            font-family: 'NanumGothic', sans-serif;
+            font-weight: bold;
+            white-space: pre;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            z-index: 10000;
+        `;
+
+        const tailBorder = document.createElement('div');
+        tailBorder.style.cssText = `
+            position: absolute;
+            bottom: -13px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0; 
+            height: 0; 
+            border-left: 10px solid transparent;
+            border-right: 10px solid transparent;
+            border-top: 13px solid #333;
+        `;
+
+        const tailWhite = document.createElement('div');
+        tailWhite.style.cssText = `
+            position: absolute;
+            bottom: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0; 
+            height: 0; 
+            border-left: 8px solid transparent;
+            border-right: 8px solid transparent;
+            border-top: 10px solid white;
+        `;
+
+        const textSpan = document.createElement('span');
+        textSpan.id = 'fechan-loading-text-content';
+
+        bubble.appendChild(textSpan);
+        bubble.appendChild(tailBorder);
+        bubble.appendChild(tailWhite);
+        container.appendChild(img);
+        container.appendChild(bubble);
+        overlay.appendChild(container);
+        document.body.appendChild(overlay);
+    }
+
+    const textSpan = document.getElementById('fechan-loading-text-content');
+    if (textSpan) textSpan.textContent = text;
+
+    overlay.style.display = 'flex';
+}
+
+export function hideLoadingFechan() {
+    const overlay = document.getElementById('fechan-loading-overlay');
+    if (overlay) {
+        overlay.style.display = 'none';
+    }
 }

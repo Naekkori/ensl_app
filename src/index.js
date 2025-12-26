@@ -24,7 +24,8 @@ import {
     loadImageFromIndexedDB,
     openFileManager,
     getAllimageFromIndexedDB,
-    deleteImageFromIndexedDB
+    deleteImageFromIndexedDB,
+    showLoadingFechan
 } from './extern/file_browser.js';
 import { KabanSave, KabanLoad } from './extern/kaban.js';
 import hljs from 'highlight.js/lib/core';
@@ -872,6 +873,7 @@ if (newProjectBtn) {
             ]
         }).show().then(async (result) => {
             if (result === 'ok'){
+                showLoadingFechan("프로젝트를 초기화하고 있어요...");
                 await getAllimageFromIndexedDB().then(async (d) => {
                     if (Array.isArray(d)) {
                         for (const item of d) {
