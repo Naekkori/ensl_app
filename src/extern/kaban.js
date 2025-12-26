@@ -89,58 +89,40 @@ export async function KabanSave(projectData, fileName = 'project.kaban') {
  * 이미지 데이터가 있으면 IndexedDB에 저장합니다.
  * @returns {Promise<object|null>} 프로젝트 데이터 객체를 담은 Promise, 취소 시 null.
  */
-export function KabanLoad() {
+export async function KabanLoad() {
+    // 1. File System Access API 사용 (가능한 경우)
+    if (window.showOpenFilePicker) {
+        try {
+            const [handle] = await window.showOpenFilePicker({
+                types: [{
+                    description: 'Ensl Project File',
+                    accept: { 'application/zip': ['.kaban'] }
+                }],
+                multiple: false
+            });
+            const file = await handle.getFile();
+            return await processKabanFile(file);
+        } catch (e) {
+            if (e.name !== 'AbortError') console.error(e);
+            return null;
+        }
+    }
+
+    // 2. 폴백: input type="file" 사용
     return new Promise((resolve) => {
         const input = document.createElement('input');
         input.type = 'file';
         input.accept = '.kaban';
         input.style.display = 'none';
-        input.title = "ensl 프로젝트 파일을 선택하세요."
+        // input.title은 HTML 요소의 툴팁이며, 파일 다이얼로그의 제목을 변경하지 못합니다.
+        
         input.onchange = async (event) => {
             document.body.removeChild(input);
             const file = event.target.files[0];
 
             if (file) {
-                try {
-                    const zip = await JSZip.loadAsync(file);
-                    const projectJsonFile = zip.file("project.json");
-
-                    if (!projectJsonFile) {
-                        throw new Error("project.json 파일을 찾을 수 없습니다.");
-                    }
-
-                    const projectJson = await projectJsonFile.async("string");
-                    const projectData = JSON.parse(projectJson);
-
-                    // 이미지 파일들을 IndexedDB에 저장
-                    const imagePromises = [];
-                    zip.forEach((relativePath, zipEntry) => {
-                        if (!zipEntry.dir && zipEntry.name !== "project.json") {
-                            const promise = (async () => {
-                                try {
-                                    const base64Data = await zipEntry.async("base64");
-                                    const nameParts = zipEntry.name.split('.');
-                                    const objectId = nameParts.slice(0, -1).join('.');
-                                    const extension = nameParts.pop();
-                                    const mimeType = `image/${extension === 'jpg' ? 'jpeg' : extension}`;
-                                    const dataUrl = `data:${mimeType};base64,${base64Data}`;
-                                    await saveImageToIndexedDB(objectId, dataUrl);
-                                } catch (e) {
-                                    console.warn(`'${zipEntry.name}' 이미지를 IndexedDB에 저장하는 데 실패했습니다:`, e);
-                                }
-                            })();
-                            imagePromises.push(promise);
-                        }
-                    });
-
-                    await Promise.all(imagePromises);
-                    resolve(projectData);
-
-                } catch (error) {
-                    console.error("KabanLoad Error:", error);
-                    new PopupMsg("로드 실패", `프로젝트 파일을 여는 중 오류가 발생했습니다. 파일이 손상되었거나 유효하지 않은 형식입니다.`).show();
-                    resolve(null);
-                }
+                const data = await processKabanFile(file);
+                resolve(data);
             } else {
                 resolve(null);
             }
@@ -156,4 +138,47 @@ export function KabanLoad() {
         document.body.appendChild(input);
         input.click();
     });
+}
+
+async function processKabanFile(file) {
+    try {
+        const zip = await JSZip.loadAsync(file);
+        const projectJsonFile = zip.file("project.json");
+
+        if (!projectJsonFile) {
+            throw new Error("project.json 파일을 찾을 수 없습니다.");
+        }
+
+        const projectJson = await projectJsonFile.async("string");
+        const projectData = JSON.parse(projectJson);
+
+        // 이미지 파일들을 IndexedDB에 저장
+        const imagePromises = [];
+        zip.forEach((relativePath, zipEntry) => {
+            if (!zipEntry.dir && zipEntry.name !== "project.json") {
+                const promise = (async () => {
+                    try {
+                        const base64Data = await zipEntry.async("base64");
+                        const nameParts = zipEntry.name.split('.');
+                        const objectId = nameParts.slice(0, -1).join('.');
+                        const extension = nameParts.pop();
+                        const mimeType = `image/${extension === 'jpg' ? 'jpeg' : extension}`;
+                        const dataUrl = `data:${mimeType};base64,${base64Data}`;
+                        await saveImageToIndexedDB(objectId, dataUrl);
+                    } catch (e) {
+                        console.warn(`'${zipEntry.name}' 이미지를 IndexedDB에 저장하는 데 실패했습니다:`, e);
+                    }
+                })();
+                imagePromises.push(promise);
+            }
+        });
+
+        await Promise.all(imagePromises);
+        return projectData;
+
+    } catch (error) {
+        console.error("KabanLoad Error:", error);
+        new PopupMsg("로드 실패", `프로젝트 파일을 여는 중 오류가 발생했습니다. 파일이 손상되었거나 유효하지 않은 형식입니다.`).show();
+        return null;
+    }
 }
