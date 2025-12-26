@@ -23,7 +23,8 @@ import {
     openImageFileDialog,
     loadImageFromIndexedDB,
     openFileManager,
-    getAllimageFromIndexedDB
+    getAllimageFromIndexedDB,
+    deleteImageFromIndexedDB
 } from './extern/file_browser.js';
 import { KabanSave, KabanLoad } from './extern/kaban.js';
 import hljs from 'highlight.js/lib/core';
@@ -754,8 +755,8 @@ const bigPictureBtn = document.getElementById('bigPictureBtn');
 const settingsBtn = document.getElementById('settingsBtn');
 const saveProjectBtn = document.getElementById('saveProjectBtn');
 const loadProjectBtn = document.getElementById('loadProjectBtn');
+const newProjectBtn = document.getElementById('newProjectBtn');
 const infoBtn = document.getElementById('infoBtn');
-
 if (saveProjectBtn) {
     saveProjectBtn.addEventListener('click', async () => {
         saveProject(); // 블록스페이스의 현재 상태를 projectState에 저장
@@ -783,7 +784,34 @@ if (loadProjectBtn) {
         }
     });
 }
-
+if (newProjectBtn) {
+    newProjectBtn.addEventListener('click', () => {
+        new PopupMsg("새 프로젝트","이전 프로젝트 내용을 지우고 새로 시작합니다, 진행하겠습니까?", {
+            buttons: [
+                { text: '취소', value: 'cancel',isPrimary: true },
+                { text: '확인', value: 'ok' }
+            ]
+        }).show().then(async (result) => {
+            if (result === 'ok'){
+                await getAllimageFromIndexedDB().then(async (d) => {
+                    if (Array.isArray(d)) {
+                        for (const item of d) {
+                            if (item && item.id) {
+                                await deleteImageFromIndexedDB(item.id);
+                                console.log(`비우는중 ${item.id}`);
+                            }
+                        }
+                    }
+                    console.log(`완료`);
+                });
+                console.log("워크스페이스 삭제");
+                localStorage.removeItem(projectStorageKey);
+                console.log("워크스페이스 생성");
+                window.location.reload();
+            }
+        });
+    });
+}
 if (viewCode) {
     viewCode.addEventListener('click', () => {
         let preview = document.createElement("pre");
