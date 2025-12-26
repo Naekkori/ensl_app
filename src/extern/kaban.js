@@ -104,7 +104,7 @@ export function KabanLoad() {
 
             const input = document.createElement('input');
             input.type = 'file';
-            input.accept = '.kaban,.zip';
+            input.accept = '.kaban';
             input.style.display = 'none';
 
             input.onchange = async (event) => {
