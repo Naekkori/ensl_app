@@ -495,8 +495,9 @@ const addObject = async () => {
             }
         } else if (spriteCreationType === "user_image") {
             // 사용자 이미지 불러오기 로직
-            const imageDataUrl = await openImageFileDialog();
-            if (imageDataUrl) {
+            const files = await openImageFileDialog();
+            if (files && files.length > 0) {
+                const imageDataUrl = files[0];
                 // 이미지를 IndexedDB에 저장 (오브젝트 ID와 연결)
                 await saveImageToIndexedDB(newId, imageDataUrl);
                 // NijiIro 앱에 이미지 텍스처 로드

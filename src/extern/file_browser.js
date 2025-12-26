@@ -68,25 +68,39 @@ export async function openImageFileDialog() {
     return new Promise((resolve, reject) => {
         const input = document.createElement('input');
         input.type = 'file';
+        input.multiple = true;
         input.accept = 'image/*';
         input.style.display = 'none';
 
-        input.addEventListener('change', (event) => {
-            const file = event.target.files[0];
-            if (file) {
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    resolve(e.target.result); // Data URL 반환
-                };
-                reader.onerror = (e) => {
-                    reject("파일 읽기 실패");
-                };
-                reader.readAsDataURL(file);
-            } else {
-                resolve(null); // 파일 선택 취소
+        const cleanup = () => {
+            if (input.parentNode) input.parentNode.removeChild(input);
+        };
+
+        input.onchange = async (event) => {
+            cleanup();
+            const files = Array.from(event.target.files);
+            if (files.length === 0) {
+                resolve(null);
+                return;
             }
-            document.body.removeChild(input); // 사용 후 input 요소 제거
-        });
+            try {
+                const promises = files.map(file => new Promise((res, rej) => {
+                    const reader = new FileReader();
+                    reader.onload = (e) => res(e.target.result);
+                    reader.onerror = () => rej("파일 읽기 실패");
+                    reader.readAsDataURL(file);
+                }));
+                const results = await Promise.all(promises);
+                resolve(results);
+            } catch (e) {
+                reject(e);
+            }
+        };
+
+        input.oncancel = () => {
+            cleanup();
+            resolve(null);
+        };
 
         document.body.appendChild(input);
         input.click(); // 파일 선택 다이얼로그 띄우기
@@ -158,8 +172,8 @@ export async function openFileManager(options = {}) {
                     }
                 }
             }
-    
-        const uniqueImages = Array.from(imageMap.values());
+
+            const uniqueImages = Array.from(imageMap.values());
 
             uniqueImages.forEach((item) => {
                 const thumbnailContainer = document.createElement('div');
@@ -256,10 +270,12 @@ function flexibarBtnSet(setNumber, refreshCallback, renderFlexibarCallback) {
                     title: "추가",
                     event: async () => {
                         try {
-                            const dataUrl = await openImageFileDialog();
-                            if (dataUrl) {
-                                const newId = `img_${new Date().getTime()}`;
-                                await saveImageToIndexedDB(newId, dataUrl);
+                            const dataUrls = await openImageFileDialog();
+                            if (dataUrls && dataUrls.length > 0) {
+                                for (let i = 0; i < dataUrls.length; i++) {
+                                    const newId = `img_${new Date().getTime()}_${i}`;
+                                    await saveImageToIndexedDB(newId, dataUrls[i]);
+                                }
                                 console.log("이미지가 저장되었습니다.");
                                 if (refreshCallback) {
                                     refreshCallback();
@@ -360,7 +376,7 @@ function flexibarBtnSet(setNumber, refreshCallback, renderFlexibarCallback) {
                                     if (refreshCallback) {
                                         refreshCallback();
                                     }
-                                }else{
+                                } else {
                                     new PopupMsg("삭제취소", "삭제 취소했습니다.").show();
                                 }
                             });
