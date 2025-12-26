@@ -4,6 +4,7 @@
 <head>
   <meta charset="utf-8" />
   <title>EntryShaderLanguage</title>
+  <link rel="icon" href="images/ENSL_Logo.png">
 </head>
 
 <body>
@@ -13,6 +14,17 @@
         코드보기 누를경우 여기에 팝업이 뜸.
         <pre id="generatedCode"><code></code></pre>
     -->
+  </div>
+  <div id="skeleton-screen">
+    <div class="skeleton-header skeleton-block"></div>
+    <div class="skeleton-body">
+      <div class="skeleton-left-pane">
+        <div class="skeleton-block" style="height: 50px;"></div>
+        <div class="skeleton-block" style="height: 300px;"></div>
+        <div class="skeleton-block" style="flex: 1;"></div>
+      </div>
+      <div class="skeleton-block" style="flex: 1;"></div>
+    </div>
   </div>
   <div class="appbar">
     <h1>ENSL</h1>
@@ -25,6 +37,7 @@
         <li><img src="images/dark_mode.svg" alt="dark mode" id="themeToggleBtn" title="다크모드/라이트모드 전환"></li>
         <li><img src="images/storage.svg" alt="storage" id="storageBtn" title="파일매니저"></li>
         <li><img src="images/settings.svg" alt="settings" id="settingsBtn" title="설정"></li>
+        <li><img src="images/info.svg" alt="info" id="infoBtn" title="정보"></li>
       </ul>
       <ul>
         <li><img src="images/undo.svg" alt="undo" id="undoBtn" title="실행 취소"></li>
@@ -51,10 +64,10 @@
         </ul>
       </div>
     </div>
-  <div id="blocklyDiv"></div>
-  <script>
-    window.ENSL_VERSION = '<%= htmlWebpackPlugin.options.customVersion %>';
-  </script>
+    <div id="blocklyDiv"></div>
+    <script>
+      window.ENSL_VERSION = '<%= htmlWebpackPlugin.options.customVersion %>';
+    </script>
 </body>
 
 </html>

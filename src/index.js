@@ -11,7 +11,7 @@ import init, { generate_shader_from_json, output_info } from './extern/pkg/code_
 import { PopupMsg } from './extern/popup.js';
 import Nijiiro from './extern/niji_iro';
 import './blocks/getters.js'; // Import for side effects
-import { enslGenerator,setDefaultPrecision, standardPrecision } from './generators/ensl';
+import { enslGenerator, setDefaultPrecision, standardPrecision } from './generators/ensl';
 import { toolbox } from './toolbox';
 import './index.css';
 import { entryTheme } from './theme/entry_theme';
@@ -22,13 +22,14 @@ import {
     saveImageToIndexedDB,
     openImageFileDialog,
     loadImageFromIndexedDB,
-    openFileManager
+    openFileManager,
+    getAllimageFromIndexedDB
 } from './extern/file_browser.js';
 import { KabanSave, KabanLoad } from './extern/kaban.js';
 import hljs from 'highlight.js/lib/core';
 import glsl from 'highlight.js/lib/languages/glsl';
 import 'highlight.js/styles/atom-one-dark.css';
-import { ENSL_VERSION } from './version.js';
+import { ENSL_AUTHOR, ENSL_VERSION } from './version.js';
 
 // --- 전역 변수 및 상수 ---
 const projectStorageKey = 'ensl_project';
@@ -91,8 +92,8 @@ const ws = Blockly.inject(blocklyDiv, {
 // =========================================================
 // 3. 새 프로젝트 데이터 관리 로직
 // =========================================================
-const getInitialWorkspace = (type, creationType = 'empty',objectId) => {
-    
+const getInitialWorkspace = (type, creationType = 'empty', objectId) => {
+
     // 2D 스프라이트인 경우 처리
     if (type === OBJECT_TYPE_2D_SPRITE) {
         // 1. 이미지 불러오기인 경우 (더 구체적인 조건을 먼저 체크)
@@ -111,12 +112,12 @@ const getInitialWorkspace = (type, creationType = 'empty',objectId) => {
                                 "BODY": {
                                     "block": {
                                         "type": "glsl_set_fragcolor_texture",
-                                        "id":"sampler_"+objectId,
+                                        "id": "sampler_" + objectId,
                                         "inputs": {
                                             "TEXTURE_SAMPLER": {
                                                 "block": {
                                                     "type": "glsl_texture_sampler_2d",
-                                                    "fields": { "SAMPLER_NAME": "u_textureSampler", "TEX_COORD": "v_texCoord","output":"Expression" }
+                                                    "fields": { "SAMPLER_NAME": "u_textureSampler", "TEX_COORD": "v_texCoord", "output": "Expression" }
                                                 }
                                             }
                                         }
@@ -127,8 +128,8 @@ const getInitialWorkspace = (type, creationType = 'empty',objectId) => {
                     ]
                 }
             };
-        } 
-        
+        }
+
         // 2. 하얀색 사각형 또는 기타 2D 스프라이트 기본값
         return {
             "blocks": {
@@ -147,14 +148,17 @@ const getInitialWorkspace = (type, creationType = 'empty',objectId) => {
                                     "type": "assignment",
                                     "inputs": {
                                         "TARGET": { "block": { "type": "variable_getter", "fields": { "VAR_NAME": "_k_out_color" } } },
-                                        "VALUE": { "block": { "type": "vec4_constructor", 
-                                            "inputs": { 
-                                                "X": { "block": { "type": "literal_float", "fields": { "NUM": "1" } } },
-                                                "Y": { "block": { "type": "literal_float", "fields": { "NUM": "1" } } },
-                                                "Z": { "block": { "type": "literal_float", "fields": { "NUM": "1" } } },
-                                                "W": { "block": { "type": "literal_float", "fields": { "NUM": "1" } } }
+                                        "VALUE": {
+                                            "block": {
+                                                "type": "vec4_constructor",
+                                                "inputs": {
+                                                    "X": { "block": { "type": "literal_float", "fields": { "NUM": "1" } } },
+                                                    "Y": { "block": { "type": "literal_float", "fields": { "NUM": "1" } } },
+                                                    "Z": { "block": { "type": "literal_float", "fields": { "NUM": "1" } } },
+                                                    "W": { "block": { "type": "literal_float", "fields": { "NUM": "1" } } }
+                                                }
                                             }
-                                        } }
+                                        }
                                     }
                                 }
                             }
@@ -172,8 +176,8 @@ const getInitialWorkspace = (type, creationType = 'empty',objectId) => {
 };
 
 const getDefaultProject = () => ({
-    projectName:"New Project",
-    projectAuthor:"FeChan",
+    projectName: "New Project",
+    projectAuthor: "FeChan",
     enslVersion: ENSL_VERSION,
     activeObjectId: 'scene_0',
     objects: [{ id: 'scene_0', name: 'Scene', type: OBJECT_TYPE_FRAGMENT_SHADER, visible: true }],
@@ -283,7 +287,7 @@ function enableInlineEdit(li, span, obj) {
     input.style.minWidth = '0';
     input.style.fontSize = 'inherit';
     input.style.fontFamily = 'inherit';
-    
+
     li.draggable = false; // 편집 중 드래그 방지
 
     const finish = () => {
@@ -312,7 +316,7 @@ const renderObjectList = () => {
         li.dataset.id = obj.id;
         li.draggable = true;
         li.classList.toggle('hidden-object', !obj.visible); // Add class for hidden objects
-        
+
         const img = document.createElement('img');
         img.className = 'object-list';
         img.style = "width:40px;height:40px;padding-right:20px;";
@@ -320,7 +324,7 @@ const renderObjectList = () => {
 
         const span = document.createElement('span');
         span.textContent = obj.name;
-        
+
         // 이름 더블클릭 시 인라인 편집 모드 진입
         span.addEventListener('dblclick', (e) => {
             e.stopPropagation();
@@ -373,7 +377,7 @@ const renderObjectList = () => {
                 }
             });
         }
-        
+
         loadImageFromIndexedDB(obj.id).then((dataUrl) => {
             if (dataUrl) {
                 img.src = dataUrl;
@@ -441,7 +445,7 @@ const addObject = async () => {
 
     let spriteCreationType = 'empty';
     if (objectType === OBJECT_TYPE_2D_SPRITE) {
-        spriteCreationType = await spaMenuView("2D스프라이트 생성",{subTitle:"스프라이트 생성 방식 선택"}, [
+        spriteCreationType = await spaMenuView("2D스프라이트 생성", { subTitle: "스프라이트 생성 방식 선택" }, [
             { text: "하얀색 100x100 사각형 생성", value: "white_square" },
             { text: "텍스트 생성", value: "text_sprite" },
             { text: "사용자 이미지 불러오기", value: "user_image" },
@@ -454,7 +458,7 @@ const addObject = async () => {
     if (!name) return; // 사용자가 이름 입력에서 취소했을 경우
 
     const newId = `obj_${new Date().getTime()}`;
-    const workspaceData = getInitialWorkspace(objectType, spriteCreationType,newId);
+    const workspaceData = getInitialWorkspace(objectType, spriteCreationType, newId);
 
     let samplerBlockId = null;
     try {
@@ -464,10 +468,10 @@ const addObject = async () => {
     } catch (error) {
         console.log("블록ID 를 찾을 수 없습니다.", error);
     }
-    projectState.objects.push({ 
-        id: newId, 
-        name: name, 
-        type: objectType, 
+    projectState.objects.push({
+        id: newId,
+        name: name,
+        type: objectType,
         visible: true,
         samplerBlockId: samplerBlockId // 오브젝트 정보에 블록 ID를 함께 저장
     });
@@ -556,7 +560,7 @@ const duplicateObject = async (objectId) => {
 
 const deleteObject = (objectId) => {
     if (projectState.objects.length <= 1) {
-        new PopupMsg("오류","최소 한개 이상의 오브젝트가 있어야 합니다.");
+        new PopupMsg("오류", "최소 한개 이상의 오브젝트가 있어야 합니다.");
         return;
     }
     const obj = projectState.objects.find(o => o.id === objectId);
@@ -644,7 +648,7 @@ if (objectListEl) {
         const newOrderIds = [...objectListEl.querySelectorAll('li')].map(li => li.dataset.id);
         projectState.objects.sort((a, b) => newOrderIds.indexOf(a.id) - newOrderIds.indexOf(b.id));
         saveProject();
-        
+
         // 렌더링 순서 동기화 (UI 순서대로 z-index 조정)
         if (nijiApp) {
             nijiApp.setObjectOrder(newOrderIds);
@@ -725,6 +729,23 @@ function showContextMenu(x, y, objectId) {
 // =========================================================
 // 5. 기존 UI 및 이벤트 리스너 (일부)
 // =========================================================
+const AboutPopupTemplate = `
+    <div class="ensl-about-window">
+      <div class="ensl-about-vbox">
+        <div class="ensl-about-flex-right">
+          <img src="images/close.svg" alt="close" id="closeBtn" title="닫기">
+        </div>
+        <div class="ensl-about-hbox">
+          <img src="images/fechan_painter.png" width="50%" style="height: auto;" alt="fechan_painter" title="둣교쨩 화가">
+          <div class="ensl-about-vbox">
+            <h1>ENSL</h1>
+            <h2>Entry Shader Language</h2>
+            <p id="renderVersion">1.0.0</p>
+          </div>
+        </div>
+      </div>
+    </div>
+`;
 const viewCode = document.getElementById("view_code");
 const refreshBtn = document.getElementById("refreshBtn");
 const themeToggleBtn = document.getElementById('themeToggleBtn');
@@ -733,6 +754,7 @@ const bigPictureBtn = document.getElementById('bigPictureBtn');
 const settingsBtn = document.getElementById('settingsBtn');
 const saveProjectBtn = document.getElementById('saveProjectBtn');
 const loadProjectBtn = document.getElementById('loadProjectBtn');
+const infoBtn = document.getElementById('infoBtn');
 
 if (saveProjectBtn) {
     saveProjectBtn.addEventListener('click', async () => {
@@ -747,10 +769,10 @@ if (loadProjectBtn) {
         if (loadedData) {
             // 불러온 데이터로 localStorage 덮어쓰기
             localStorage.setItem(projectStorageKey, JSON.stringify(loadedData));
-            
+
             // 기존 loadProject 함수를 사용하여 워크스페이스와 UI를 다시 로드
             loadProject();
-            
+
             // 렌더러와 상태를 새로 고침
             if (nijiApp && typeof nijiApp.destroy === 'function') nijiApp.destroy();
             nijiApp = new Nijiiro("#NijiIroCanvas");
@@ -832,15 +854,15 @@ if (bigPictureBtn) {
         `;
         const targetWidth = Math.floor(window.innerWidth * 0.85);
         const targetHeight = Math.floor(window.innerHeight * 0.85);
-        
+
         // 3. 위치 스케일링 및 렌더러에 적용 (삭제됨)
-        
+
         // 4. 캔버스 크기 조정 및 팝업에 추가
         canvas.width = targetWidth;
         canvas.height = targetHeight;
         canvas.style.cssText = `width: ${targetWidth}px; height: ${targetHeight}px; object-fit: contain;`;
         popupContent.appendChild(canvas);
-        
+
         if (nijiApp) {
             nijiApp.resize();
             // 렌더러의 객체 위치를 projectState 값으로 설정
@@ -873,7 +895,7 @@ if (bigPictureBtn) {
         canvas.style.cssText = originalStyle;
         canvas.width = originalWidth;
         canvas.height = originalHeight;
-        
+
         if (originalNextSibling) {
             originalParent.insertBefore(canvas, originalNextSibling);
         } else {
@@ -895,7 +917,7 @@ if (settingsBtn) {
     //환경설정
     let settingsView = document.createElement("div");
     settingsView.id = "settingsView";
-    settingsView.className="setting-view";
+    settingsView.className = "setting-view";
     settingsBtn.addEventListener('click', () => {
         settingsView.innerHTML = ""; // 기존 내용 초기화
         //기본정밀도 설정
@@ -912,11 +934,11 @@ if (settingsBtn) {
             { title: "큐브맵 (SamplerCube)", type: "SamplerCube" }
         ];
         const precisionLevels = ["Low", "Medium", "High"];
-        
+
         precisionItems.forEach(item => {
             let Label = document.createElement("span");
             Label.textContent = item.title;
-            
+
             let Select = document.createElement("select");
             precisionLevels.forEach((level, index) => {
                 let option = document.createElement("option");
@@ -949,6 +971,46 @@ if (settingsBtn) {
             precisionList.appendChild(precisionItem);
         });
         new PopupMsg("환경설정", settingsView, { showCloseButton: true }).show();
+    });
+}
+if (infoBtn) {
+    infoBtn.addEventListener('click', () => {
+        const overlay = document.getElementById('overlay');
+        if (overlay) {
+            overlay.innerHTML = AboutPopupTemplate;
+            overlay.classList.remove('hide');
+            const versionEl = document.getElementById('renderVersion');
+
+            const updateInfo = (dbSize) => {
+                if (versionEl) versionEl.innerHTML = `
+            <span>버전: ${ENSL_VERSION}</span>
+            <br>
+            <span>작성자:${ENSL_AUTHOR}</span>
+            <br>
+            <p><a href="https://codeberg.org/Naekkori/ensl_app" target="_blank">소스코드</a></p>
+            <p>IndexedDB 용량: ${dbSize}</p>
+            `;
+            };
+
+            updateInfo("계산 중...");
+            getAllimageFromIndexedDB().then((images) => {
+                let size = 0;
+                if (images) {
+                    // 배열이나 객체 값들을 Blob으로 변환하여 크기 계산
+                    const values = Array.isArray(images) ? images : Object.values(images);
+                    size = new Blob(values).size;
+                }
+                updateInfo((size / 1024).toFixed(2) + " KB");
+            });
+
+            const closeBtn = document.getElementById('closeBtn');
+            if (closeBtn) {
+                closeBtn.addEventListener('click', () => {
+                    overlay.classList.add('hide');
+                    overlay.innerHTML = '';
+                });
+            }
+        }
     });
 }
 // =========================================================
@@ -1004,7 +1066,7 @@ const runCode = () => {
             }
         }
     });
-    
+
     // 렌더링 순서 동기화
     nijiApp.setObjectOrder(projectState.objects.map(o => o.id));
 
@@ -1119,13 +1181,19 @@ init().then(async () => {
     output_info();
     wasmInitialized = true;
     nijiApp = new Nijiiro("#NijiIroCanvas");
-    
+
     setupNijiAppCallbacks(nijiApp);
 
     loadProject();
     runCode();
     await restoreTexture();
     updateUndoRedoButtons();
+
+    const skeleton = document.getElementById('skeleton-screen');
+    if (skeleton) {
+        skeleton.style.opacity = '0';
+        setTimeout(() => skeleton.remove(), 500);
+    }
 });
 
 if (refreshBtn) {
