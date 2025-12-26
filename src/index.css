@@ -92,6 +92,14 @@ body {
   display: flex;
   flex-direction: column;
 }
+.project-info {
+  color: white;
+  list-style-type: none;
+  padding: 0;
+  gap: 1rem;
+  display: flex;
+  flex-direction: row;
+}
 .fm-thumbnail-container {
   position: relative;
   width: 100px;
@@ -222,6 +230,12 @@ code {
   display: flex;
   justify-content: space-between;
   align-items: center;
+}
+
+.appbar .leftMenu {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
 }
 
 .appbar h1 {

@@ -98,7 +98,7 @@ const getInitialWorkspace = (type, creationType = 'empty', objectId) => {
     // 2D 스프라이트인 경우 처리
     if (type === OBJECT_TYPE_2D_SPRITE) {
         // 1. 이미지 불러오기인 경우 (더 구체적인 조건을 먼저 체크)
-        if (creationType === 'user_image' || creationType === 'text_sprite') {
+        if (creationType === 'user_image' || creationType === 'text_sprite' || creationType === 'load_from_file_manager') {
             return {
                 "blocks": {
                     "languageVersion": 0,
@@ -193,6 +193,9 @@ const saveProject = () => {
 };
 
 const loadProject = () => {
+    //프로젝트 제목과 작성자
+    let projectName = document.getElementById("projectNameInput");
+    let projectAuthor = document.getElementById("projectAuthorInput");
     const savedProject = localStorage.getItem(projectStorageKey);
     try {
         projectState = savedProject ? JSON.parse(savedProject) : getDefaultProject();
@@ -206,6 +209,58 @@ const loadProject = () => {
     const activeWorkspaceData = projectState.workspaces[projectState.activeObjectId] || getInitialWorkspace();
     Blockly.serialization.workspaces.load(activeWorkspaceData, ws);
     renderObjectList();
+
+    const makeEditable = (element, key, defaultText, onUpdate) => {
+        element.innerHTML = '';
+        const p = document.createElement("p");
+        p.textContent = projectState[key] ?? defaultText;
+        p.style.margin = '0';
+        p.style.padding = '0';
+        p.style.borderBottom = '1px solid transparent';
+
+        p.addEventListener('dblclick', () => {
+            const input = document.createElement('input');
+            input.value = projectState[key] ?? defaultText;
+            input.style.fontSize = 'inherit';
+            input.style.fontFamily = 'inherit';
+            input.style.width = '100%';
+            input.style.background = 'transparent';
+            input.style.color = 'inherit';
+            input.style.border = 'none';
+            input.style.borderBottom = '1px solid currentColor';
+            input.style.outline = 'none';
+            input.style.margin = '0';
+            input.style.padding = '0';
+
+            const finish = () => {
+                const val = input.value.trim();
+                if (val) {
+                    projectState[key] = val;
+                    saveProject();
+                    if (onUpdate) onUpdate(val);
+                }
+                makeEditable(element, key, defaultText, onUpdate);
+            };
+
+            input.addEventListener('blur', finish);
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') input.blur();
+            });
+
+            element.innerHTML = '';
+            element.appendChild(input);
+            input.focus();
+        });
+        element.appendChild(p);
+    };
+
+    makeEditable(projectName, 'projectName', "New Project", (name) => {
+        document.querySelector("title").textContent = `ENSL - ${name}`;
+    });
+    makeEditable(projectAuthor, 'projectAuthor', "FeChan");
+
+    let browserTitle = document.querySelector("title");
+    browserTitle.textContent = `ENSL - ${projectState.projectName??"New Project"}`;
 };
 
 // =========================================================
@@ -405,6 +460,9 @@ const switchObject = (objectId) => {
         ws.clear();
         const newWorkspaceData = projectState.workspaces[objectId] || getInitialWorkspace();
         Blockly.serialization.workspaces.load(newWorkspaceData, ws);
+
+        const code = enslGenerator.workspaceToCode(ws);
+        CONVERTED_CODE = generate_shader_from_json(code);
     } finally {
         Blockly.Events.enable();
     }
@@ -450,6 +508,7 @@ const addObject = async () => {
             { text: "하얀색 100x100 사각형 생성", value: "white_square" },
             { text: "텍스트 생성", value: "text_sprite" },
             { text: "사용자 이미지 불러오기", value: "user_image" },
+            { text: "파일 매니저에서 불러오기", value: "load_from_file_manager" },
             { text: "취소", value: "cancel" } // 메뉴에 취소 버튼 추가
         ]);
         if (!spriteCreationType || spriteCreationType === "cancel") return; // 사용자가 메뉴에서 취소했을 경우
@@ -507,6 +566,25 @@ const addObject = async () => {
                 projectState.workspaces[newId] = getInitialWorkspace(objectType); // 기본 워크스페이스 로드
             } else {
                 // 이미지 선택이 취소된 경우, 추가된 오브젝트를 제거 (선택 사항)
+                projectState.objects = projectState.objects.filter(obj => obj.id !== newId);
+                delete projectState.workspaces[newId];
+                renderObjectList();
+                saveProject();
+                return;
+            }
+        } else if (spriteCreationType === "load_from_file_manager") {
+            const selectedImageId = await openFileManager({ returnMode: true });
+            if (selectedImageId && selectedImageId !== 'close') {
+                try {
+                    const imageDataUrl = await loadImageFromIndexedDB(selectedImageId);
+                    if (imageDataUrl) {
+                        await saveImageToIndexedDB(newId, imageDataUrl);
+                        nijiApp.loadImageTexture(newId, imageDataUrl);
+                    }
+                } catch (error) {
+                    console.error('Error loading image from file manager:', error);
+                }
+            } else {
                 projectState.objects = projectState.objects.filter(obj => obj.id !== newId);
                 delete projectState.workspaces[newId];
                 renderObjectList();
