@@ -464,7 +464,12 @@ const switchObject = (objectId) => {
         Blockly.serialization.workspaces.load(newWorkspaceData, ws);
 
         const code = enslGenerator.workspaceToCode(ws);
-        CONVERTED_CODE = generate_shader_from_json(code);
+        const result = generate_shader_from_json(code);
+        if (result.success) {
+            CONVERTED_CODE = result.glsl_code;
+        }else{
+            CONVERTED_CODE = "//오류발생! 코드를 생성할수 없습니다."
+        }
     } finally {
         Blockly.Events.enable();
     }
@@ -1256,7 +1261,8 @@ const runCode = () => {
         Blockly.serialization.workspaces.load(activeWorkspaceData, tempWorkspace);
         const code = enslGenerator.workspaceToCode(tempWorkspace);
         tempWorkspace.dispose();
-        CONVERTED_CODE = generate_shader_from_json(code);
+        const result = generate_shader_from_json(code);
+        CONVERTED_CODE = result.glsl_code;
     }
 
     if (refreshBtn) {
