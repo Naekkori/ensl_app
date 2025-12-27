@@ -180,7 +180,7 @@ const getInitialWorkspace = (type, creationType = 'empty', objectId) => {
 
 const getDefaultProject = () => ({
     projectName: "New Project",
-    projectAuthor: "FeChan",
+    projectAuthor: "New User",
     enslVersion: ENSL_VERSION,
     activeObjectId: 'scene_0',
     objects: [{ id: 'scene_0', name: 'Scene', type: OBJECT_TYPE_FRAGMENT_SHADER, visible: true }],
@@ -492,7 +492,6 @@ async function restoreTexture() {
                 const dataUrl = await loadImageFromIndexedDB(obj.id);
                 if (dataUrl) {
                     nijiApp.loadImageTexture(obj.id, dataUrl);
-                    console.log("이미지 로드 성공:", obj.id);
                 }
             } catch (error) {
                 console.error("이미지 로드 오류:", error);
@@ -528,7 +527,7 @@ const addObject = async () => {
         const samplerblock = mainBlock.inputs.BODY.block.inputs.TEXTURE_SAMPLER.block;
         samplerBlockId = samplerblock.id;
     } catch (error) {
-        console.log("블록ID 를 찾을 수 없습니다.", error);
+        // console.warn("블록ID 를 찾을 수 없습니다.", error);
     }
     projectState.objects.push({
         id: newId,
@@ -880,15 +879,11 @@ if (newProjectBtn) {
                         for (const item of d) {
                             if (item && item.id) {
                                 await deleteImageFromIndexedDB(item.id);
-                                console.log(`비우는중 ${item.id}`);
                             }
                         }
                     }
-                    console.log(`완료`);
                 });
-                console.log("워크스페이스 삭제");
                 localStorage.removeItem(projectStorageKey);
-                console.log("워크스페이스 생성");
                 window.location.reload();
             }
         });
@@ -1224,7 +1219,6 @@ const runCode = () => {
                 //메타데이터
                 const metaData = result.metadata;
                 //추후 조절할수 있는 슬라이더 추가예정.
-                console.log(metaData);
 
                 // nijiApp에 해당 오브젝트의 셰이더를 로드합니다.
                 nijiApp.loadShader(glslCode, obj.type, obj.id);
