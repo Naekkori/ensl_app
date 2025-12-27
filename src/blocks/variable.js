@@ -1,5 +1,6 @@
 import * as Blockly from 'blockly/core';
 import {ENTRY_COLORS} from '../theme/entry_colors';
+import { DATA_TYPE_OPTIONS } from './constants';
 const structConstructorMutator = {
     mutationToDom: function() {
         const container = Blockly.utils.xml.createElement('mutation');
@@ -62,24 +63,6 @@ const structConstructorMutator = {
         this.updateShape_();
     }
 };
-// 공통으로 사용할 데이터 타입 목록 (ES 3.0 대응)
-const DATA_TYPE_OPTIONS = [
-    ["실수 (Float)", "Float"],
-    ["정수 (Int)", "Int"],
-    ["양의 정수 (Uint)", "Uint"], 
-    ["참/거짓 (Bool)", "Bool"],   
-    ["벡터2 (Vec2)", "Vec2"],
-    ["벡터3 (Vec3)", "Vec3"],
-    ["벡터4 (Vec4)", "Vec4"],
-    ["행렬2 (Mat2)", "Mat2"],     
-    ["행렬3 (Mat3)", "Mat3"],     
-    ["행렬4 (Mat4)", "Mat4"],
-    ["텍스쳐2D (Sampler2D)", "Sampler2D"],
-    ["정수 텍스쳐 (ISampler2D)", "ISampler2D"],
-    ["부호없는 정수 텍스쳐 (USampler2D)", "USampler2D"],
-    ["큐브맵 (SamplerCube)", "SamplerCube"],
-    ["그림자맵 (Sampler2DShadow)", "Sampler2DShadow"],
-];
 
 const variableDeclaration = {
   "type": "variable_declaration",

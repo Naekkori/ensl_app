@@ -1,5 +1,6 @@
 import * as Blockly from 'blockly/core';
 import { ENTRY_COLORS } from '../theme/entry_colors';
+import FieldPersistentDropdown from "../fields/field_persistent_dropdown.js";
 
 // 1. 텍스처 샘플링 (texture 함수)
 const textureSampler = {
@@ -31,33 +32,6 @@ const textureSampler = {
     "helpUrl": ""
 };
 
-// 2. 텍스처 변수 가져오기 (엔진 내장 텍스처용)
-const getTexture = {
-    "type": "get_texture",
-    "message0": "%1 텍스처 %2",
-    "args0": [
-        {
-            "type": "field_image",
-            "src": "images/block_icon/brush_icon.svg",
-            "width": 24,
-            "height": 24,
-            "alt": "*",
-        },
-        {
-            "type": "field_dropdown",
-            "name": "TEX_NAME",
-            "options": [
-                ["기본 텍스처 (u_texture)", "u_texture"],
-                ["배경 텍스처 (u_background)", "u_background"],
-                ["노이즈 텍스처 (u_noise)", "u_noise"]
-            ]
-        }
-    ],
-    "colour": ENTRY_COLORS.BRUSH,
-    "output": "Expression",
-    "tooltip": "사용할 텍스처 변수를 선택합니다.",
-    "helpUrl": ""
-};
 const perlinNoise = {
     "type": "perlin_noise",
     "message0": "%1 펄린 노이즈 %2",
@@ -148,9 +122,47 @@ const randomNoise = {
 }
 export const blocks = Blockly.common.createBlockDefinitionsFromJsonArray([
     textureSampler,
-    getTexture,
     perlinNoise,
     fbmNoise,
     simpleXNoise,
     randomNoise,
 ]);
+
+// 동적 텍스처 선택 블록 (JS 정의)
+Blockly.Blocks['texture_variable_getter'] = {
+    init: function() {
+        const dropdown = new FieldPersistentDropdown(function() {
+            const sourceBlock = this.getSourceBlock();
+            if (!sourceBlock || !sourceBlock.workspace) {
+                return [['(초기화 중...)', 'NONE']];
+            }
+            
+            const options = [
+                ["스프라이트 텍스처 (u_textureSampler)", "u_textureSampler"],
+                ["배경 텍스처 (u_background)", "u_background"],
+                ["노이즈 텍스처 (u_noise)", "u_noise"]
+            ];
+            
+            const topBlocks = sourceBlock.workspace.getTopBlocks(false);
+            topBlocks.forEach(block => {
+                if (block.type === 'global_variable') {
+                    const dataType = block.getFieldValue('DATA_TYPE');
+                    const name = block.getFieldValue('NAME');
+                    // Sampler 타입이고 기본 텍스처가 아닌 경우 목록에 추가
+                    if (dataType && dataType.includes('Sampler') && name !== 'u_textureSampler') {
+                        options.push([name, name]);
+                    }
+                }
+            });
+            return options;
+        });
+
+        this.appendDummyInput()
+            .appendField(new Blockly.FieldImage("images/block_icon/brush_icon.svg", 24, 24, "*"))
+            .appendField("텍스처 선택")
+            .appendField(dropdown, 'VAR_NAME');
+        this.setOutput(true, 'Expression');
+        this.setColour(ENTRY_COLORS.BRUSH);
+        this.setTooltip('사용할 텍스처 변수(Sampler)를 선택합니다. 파일 매니저에서 불러온 이미지는 전역 변수로 선언하여 사용할 수 있습니다.');
+    }
+};

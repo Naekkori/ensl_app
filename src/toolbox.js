@@ -106,6 +106,30 @@ export const toolbox = {
                     kind: 'block',
                     type: 'vec4_constructor',
                 },
+                {
+                    kind: 'block',
+                    type: 'mat2_constructor',
+                },
+                {
+                    kind: 'block',
+                    type: 'mat3_constructor',
+                },
+                {
+                    kind: 'block',
+                    type: 'mat4_constructor',
+                },
+                {
+                    kind: 'block',
+                    type: 'mat2_elements_constructor',
+                },
+                {
+                    kind: 'block',
+                    type: 'mat3_elements_constructor',
+                },
+                {
+                    kind: 'block',
+                    type: 'mat4_elements_constructor',
+                },
                 /* 동작이상으로 주석처리
                 {
                     kind: 'block',
@@ -204,7 +228,7 @@ export const toolbox = {
                 },
                 {
                     kind:'block',
-                    type:'get_texture'
+                    type:'texture_variable_getter'
                 },
                 {
                     kind:'block',

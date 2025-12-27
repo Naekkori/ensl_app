@@ -216,6 +216,167 @@ const vec4Constructor = {
   "tooltip": "백터를 생성합니다.",
   "helpUrl": ""
 };
+const mat2Constructor = {
+  "type": "mat2_constructor",
+  "message0": "%1 행렬2 생성 (열1 %2, 열2 %3)",
+  "args0": [
+    {
+      "type": "field_image",
+      "src": "images/calc_icon.svg",
+      "width": 24,
+      "height": 24,
+      "alt": "*",
+    },
+    {
+      "type": "input_value",
+      "name": "C0",
+      "check": "Expression"
+    },
+    {
+      "type": "input_value",
+      "name": "C1",
+      "check": "Expression"
+    }
+  ],
+  "output": "Expression",
+  "colour": ENTRY_COLORS.CALC,
+  "tooltip": "2x2 행렬을 생성합니다 (두 개의 열 벡터).",
+  "helpUrl": ""
+};
+const mat3Constructor = {
+  "type": "mat3_constructor",
+  "message0": "%1 행렬3 생성 (열1 %2, 열2 %3, 열3 %4)",
+  "args0": [
+    {
+      "type": "field_image",
+      "src": "images/calc_icon.svg",
+      "width": 24,
+      "height": 24,
+      "alt": "*",
+    },
+    {
+      "type": "input_value",
+      "name": "C0",
+      "check": "Expression"
+    },
+    {
+      "type": "input_value",
+      "name": "C1",
+      "check": "Expression"
+    },
+    {
+      "type": "input_value",
+      "name": "C2",
+      "check": "Expression"
+    }
+  ],
+  "output": "Expression",
+  "colour": ENTRY_COLORS.CALC,
+  "tooltip": "3x3 행렬을 생성합니다 (세 개의 열 벡터).",
+  "helpUrl": ""
+};
+const mat4Constructor = {
+  "type": "mat4_constructor",
+  "message0": "%1 행렬4 생성 (열1 %2, 열2 %3, 열3 %4, 열4 %5)",
+  "args0": [
+    {
+      "type": "field_image",
+      "src": "images/calc_icon.svg",
+      "width": 24,
+      "height": 24,
+      "alt": "*",
+    },
+    {
+      "type": "input_value",
+      "name": "C0",
+      "check": "Expression"
+    },
+    {
+      "type": "input_value",
+      "name": "C1",
+      "check": "Expression"
+    },
+    {
+      "type": "input_value",
+      "name": "C2",
+      "check": "Expression"
+    },
+    {
+      "type": "input_value",
+      "name": "C3",
+      "check": "Expression"
+    }
+  ],
+  "output": "Expression",
+  "colour": ENTRY_COLORS.CALC,
+  "tooltip": "4x4 행렬을 생성합니다 (네 개의 열 벡터).",
+  "helpUrl": ""
+};
+const mat2ElementsConstructor = {
+  "type": "mat2_elements_constructor",
+  "message0": "%1 행렬2 요소 생성\n%2 %3\n%4 %5",
+  "args0": [
+    { "type": "field_image", "src": "images/calc_icon.svg", "width": 24, "height": 24, "alt": "*" },
+    { "type": "input_value", "name": "E0", "check": "Expression" },
+    { "type": "input_value", "name": "E1", "check": "Expression" },
+    { "type": "input_value", "name": "E2", "check": "Expression" },
+    { "type": "input_value", "name": "E3", "check": "Expression" }
+  ],
+  "output": "Expression",
+  "colour": ENTRY_COLORS.CALC,
+  "inputsInline": true,
+  "tooltip": "2x2 행렬을 요소(Float)별로 생성합니다. (열 우선 순서)",
+  "helpUrl": ""
+};
+const mat3ElementsConstructor = {
+  "type": "mat3_elements_constructor",
+  "message0": "%1 행렬3 요소 생성\n%2 %3 %4\n%5 %6 %7\n%8 %9 %10",
+  "args0": [
+    { "type": "field_image", "src": "images/calc_icon.svg", "width": 24, "height": 24, "alt": "*" },
+    { "type": "input_value", "name": "E0", "check": "Expression" },
+    { "type": "input_value", "name": "E1", "check": "Expression" },
+    { "type": "input_value", "name": "E2", "check": "Expression" },
+    { "type": "input_value", "name": "E3", "check": "Expression" },
+    { "type": "input_value", "name": "E4", "check": "Expression" },
+    { "type": "input_value", "name": "E5", "check": "Expression" },
+    { "type": "input_value", "name": "E6", "check": "Expression" },
+    { "type": "input_value", "name": "E7", "check": "Expression" },
+    { "type": "input_value", "name": "E8", "check": "Expression" }
+  ],
+  "output": "Expression",
+  "colour": ENTRY_COLORS.CALC,
+  "inputsInline": true,
+  "tooltip": "3x3 행렬을 요소(Float)별로 생성합니다. (열 우선 순서)",
+  "helpUrl": ""
+};
+const mat4ElementsConstructor = {
+  "type": "mat4_elements_constructor",
+  "message0": "%1 행렬4 요소 생성\n%2 %3 %4 %5\n%6 %7 %8 %9\n%10 %11 %12 %13\n%14 %15 %16 %17",
+  "args0": [
+    { "type": "field_image", "src": "images/calc_icon.svg", "width": 24, "height": 24, "alt": "*" },
+    { "type": "input_value", "name": "E0", "check": "Expression" },
+    { "type": "input_value", "name": "E1", "check": "Expression" },
+    { "type": "input_value", "name": "E2", "check": "Expression" },
+    { "type": "input_value", "name": "E3", "check": "Expression" },
+    { "type": "input_value", "name": "E4", "check": "Expression" },
+    { "type": "input_value", "name": "E5", "check": "Expression" },
+    { "type": "input_value", "name": "E6", "check": "Expression" },
+    { "type": "input_value", "name": "E7", "check": "Expression" },
+    { "type": "input_value", "name": "E8", "check": "Expression" },
+    { "type": "input_value", "name": "E9", "check": "Expression" },
+    { "type": "input_value", "name": "E10", "check": "Expression" },
+    { "type": "input_value", "name": "E11", "check": "Expression" },
+    { "type": "input_value", "name": "E12", "check": "Expression" },
+    { "type": "input_value", "name": "E13", "check": "Expression" },
+    { "type": "input_value", "name": "E14", "check": "Expression" },
+    { "type": "input_value", "name": "E15", "check": "Expression" }
+  ],
+  "output": "Expression",
+  "colour": ENTRY_COLORS.CALC,
+  "inputsInline": true,
+  "tooltip": "4x4 행렬을 요소(Float)별로 생성합니다. (열 우선 순서)",
+  "helpUrl": ""
+};
 const Color2vec4Constructor ={
   "type": "color2vec4_constructor",
   "message0": "%1 색상에서벡터4 생성 (%2, %3, %4, %5)",
@@ -467,6 +628,12 @@ export const blocks = Blockly.common.createBlockDefinitionsFromJsonArray([
   vec2Constrcutor,
   vec3Constructor,
   vec4Constructor,
+  mat2Constructor,
+  mat3Constructor,
+  mat4Constructor,
+  mat2ElementsConstructor,
+  mat3ElementsConstructor,
+  mat4ElementsConstructor,
   Color2vec4Constructor,
   singleVecsConstructor,
   math_common1,

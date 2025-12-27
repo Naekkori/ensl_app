@@ -1,6 +1,7 @@
 import * as Blockly from "blockly/core";
 import { ENTRY_COLORS } from '../theme/entry_colors';
 import FieldPersistentDropdown from "../fields/field_persistent_dropdown.js";
+import { DATA_TYPE_OPTIONS } from './constants';
 
 const functionCallMutator = {
     itemCount_: 0,
@@ -51,24 +52,10 @@ const functionCallMutator = {
         }
     }
 };
-// 공통 데이터 타입 목록
-const DATA_TYPE_OPTIONS = [
+// 반환 타입 목록 (Void 포함)
+const RETURN_TYPE_OPTIONS = [
     ["없음 (Void)", "Void"],
-    ["실수 (Float)", "Float"],
-    ["정수 (Int)", "Int"],
-    ["양의 정수 (Uint)", "Uint"],
-    ["참/거짓 (Bool)", "Bool"],
-    ["벡터2 (Vec2)", "Vec2"],
-    ["벡터3 (Vec3)", "Vec3"],
-    ["벡터4 (Vec4)", "Vec4"],
-    ["행렬2 (Mat2)", "Mat2"],
-    ["행렬3 (Mat3)", "Mat3"],
-    ["행렬4 (Mat4)", "Mat4"],
-    ["텍스쳐2D (Sampler2D)", "Sampler2D"],
-    ["정수 텍스쳐 (ISampler2D)", "ISampler2D"],
-    ["부호없는 정수 텍스쳐 (USampler2D)", "USampler2D"],
-    ["큐브맵 (SamplerCube)", "SamplerCube"],
-    ["그림자맵 (Sampler2DShadow)", "Sampler2DShadow"],
+    ...DATA_TYPE_OPTIONS
 ];
 
 // =========================================================
@@ -98,7 +85,7 @@ const customFunctionDef = {
     "args0": [
         { "type": "field_image", "src": "images/block_icon/func_icon.svg", "width": 24, "height": 24, "alt": "*" },
         { "type": "field_input", "name": "NAME", "text": "myFunction" },
-        { "type": "field_dropdown", "name": "RETURN_TYPE", "options": DATA_TYPE_OPTIONS }
+        { "type": "field_dropdown", "name": "RETURN_TYPE", "options": RETURN_TYPE_OPTIONS }
     ],
     "message1": "본문 %1",
     "args1": [{ "type": "input_statement", "name": "BODY" }],

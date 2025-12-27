@@ -10,7 +10,9 @@ function stripParens(code) {
 
 // 기본값 상수
 const DEFAULT_FLOAT_JSON = JSON.stringify({ type: "Literal", Float: 0.0 });
-const DEFAULT_VEC2_JSON = JSON.stringify({ type: "FunctionCall", function_name: "vec2", arguments: [DEFAULT_FLOAT_JSON, DEFAULT_FLOAT_JSON] });
+const DEFAULT_VEC2_JSON = JSON.stringify({ type: "FunctionCall", function_name: "vec2", arguments: [JSON.parse(DEFAULT_FLOAT_JSON), JSON.parse(DEFAULT_FLOAT_JSON)] });
+const DEFAULT_VEC3_JSON = JSON.stringify({ type: "FunctionCall", function_name: "vec3", arguments: [JSON.parse(DEFAULT_FLOAT_JSON), JSON.parse(DEFAULT_FLOAT_JSON), JSON.parse(DEFAULT_FLOAT_JSON)] });
+const DEFAULT_VEC4_JSON = JSON.stringify({ type: "FunctionCall", function_name: "vec4", arguments: [JSON.parse(DEFAULT_FLOAT_JSON), JSON.parse(DEFAULT_FLOAT_JSON), JSON.parse(DEFAULT_FLOAT_JSON), JSON.parse(DEFAULT_FLOAT_JSON)] });
 var standardPrecision = [
     ["Float", "Medium"],
     ["Int", "Low"],
@@ -247,6 +249,91 @@ function vec4_const(block, generator) {
         type: "FunctionCall",
         function_name: "vec4",
         arguments: [JSON.parse(x), JSON.parse(y), JSON.parse(z), JSON.parse(w)]
+    };
+    return [JSON.stringify(code), 0];
+}
+function mat2_const(block, generator) {
+    let c0 = generator.valueToCode(block, 'C0', 0) || DEFAULT_VEC2_JSON;
+    let c1 = generator.valueToCode(block, 'C1', 0) || DEFAULT_VEC2_JSON;
+
+    c0 = stripParens(c0); c1 = stripParens(c1);
+
+    const code = {
+        type: "FunctionCall",
+        function_name: "mat2",
+        arguments: [JSON.parse(c0), JSON.parse(c1)]
+    };
+    return [JSON.stringify(code), 0];
+}
+
+function mat3_const(block, generator) {
+    let c0 = generator.valueToCode(block, 'C0', 0) || DEFAULT_VEC3_JSON;
+    let c1 = generator.valueToCode(block, 'C1', 0) || DEFAULT_VEC3_JSON;
+    let c2 = generator.valueToCode(block, 'C2', 0) || DEFAULT_VEC3_JSON;
+
+    c0 = stripParens(c0); c1 = stripParens(c1); c2 = stripParens(c2);
+
+    const code = {
+        type: "FunctionCall",
+        function_name: "mat3",
+        arguments: [JSON.parse(c0), JSON.parse(c1), JSON.parse(c2)]
+    };
+    return [JSON.stringify(code), 0];
+}
+
+function mat4_const(block, generator) {
+    let c0 = generator.valueToCode(block, 'C0', 0) || DEFAULT_VEC4_JSON;
+    let c1 = generator.valueToCode(block, 'C1', 0) || DEFAULT_VEC4_JSON;
+    let c2 = generator.valueToCode(block, 'C2', 0) || DEFAULT_VEC4_JSON;
+    let c3 = generator.valueToCode(block, 'C3', 0) || DEFAULT_VEC4_JSON;
+
+    c0 = stripParens(c0); c1 = stripParens(c1); c2 = stripParens(c2); c3 = stripParens(c3);
+
+    const code = {
+        type: "FunctionCall",
+        function_name: "mat4",
+        arguments: [JSON.parse(c0), JSON.parse(c1), JSON.parse(c2), JSON.parse(c3)]
+    };
+    return [JSON.stringify(code), 0];
+}
+function mat2_elements_const(block, generator) {
+    const args = [];
+    for (let i = 0; i < 4; i++) {
+        let val = generator.valueToCode(block, 'E' + i, 0) || DEFAULT_FLOAT_JSON;
+        args.push(JSON.parse(stripParens(val)));
+    }
+    const code = {
+        type: "FunctionCall",
+        function_name: "mat2",
+        arguments: args
+    };
+    return [JSON.stringify(code), 0];
+}
+
+function mat3_elements_const(block, generator) {
+    const args = [];
+    for (let i = 0; i < 9; i++) {
+        let val = generator.valueToCode(block, 'E' + i, 0) || DEFAULT_FLOAT_JSON;
+        args.push(JSON.parse(stripParens(val)));
+    }
+    const code = {
+        type: "FunctionCall",
+        function_name: "mat3",
+        arguments: args
+    };
+    return [JSON.stringify(code), 0];
+}
+
+function mat4_elements_const(block, generator) {
+    const args = [];
+    for (let i = 0; i < 16; i++) {
+        let val = generator.valueToCode(block, 'E' + i, 0) || DEFAULT_FLOAT_JSON;
+        args.push(JSON.parse(stripParens(val)));
+    }
+    const code = {
+        type: "FunctionCall",
+        function_name: "mat4",
+        arguments: args
     };
     return [JSON.stringify(code), 0];
 }
@@ -812,14 +899,6 @@ function texture_sampler(block, generator) {
     return [JSON.stringify(code), 0];
 }
 
-function get_texture(block, generator) {
-    const textName = block.getFieldValue('TEXTURE_NAME');
-    const code = {
-        type: "Variable",
-        name: textName
-    }
-    return [JSON.stringify(code), 0];
-}
 function func_param_getter(block, generator) {
     const paramName = block.getFieldValue('PARAM_NAME');
     if (!paramName || paramName === 'NONE') return [DEFAULT_FLOAT_JSON, 0];
@@ -829,6 +908,14 @@ function func_param_getter(block, generator) {
         name: paramName
     };
     return [JSON.stringify(expr), 0];
+}
+function texture_variable_getter(block, generator) {
+    const varName = block.getFieldValue('VAR_NAME');
+    const code = {
+        type: "Variable",
+        name: varName
+    };
+    return [JSON.stringify(code), 0];
 }
 function perlin_noise(block, generator) {
     let uv = generator.valueToCode(block, 'UV', 0) || DEFAULT_VEC2_JSON;
@@ -989,6 +1076,12 @@ Object.assign(enslGenerator.forBlock, {
     'vec2_constructor': vec2_const,
     'vec3_constructor': vec3_const,
     'vec4_constructor': vec4_const,
+    'mat2_constructor': mat2_const,
+    'mat3_constructor': mat3_const,
+    'mat4_constructor': mat4_const,
+    'mat2_elements_constructor': mat2_elements_const,
+    'mat3_elements_constructor': mat3_elements_const,
+    'mat4_elements_constructor': mat4_elements_const,
     'color2vec4_constructor': color2vec4_constructor,
     'single_vecs_constructor': single_vecs_constructor,
     'math_common1': math_common1,
@@ -1022,7 +1115,7 @@ Object.assign(enslGenerator.forBlock, {
     'func_param_getter': func_param_getter,
     'function_return': function_return,
     'texture_sampler': texture_sampler,
-    'get_texture': get_texture,
+    'texture_variable_getter': texture_variable_getter,
     'perlin_noise': perlin_noise,
     'fbm_noise': fbm_noise,
     'simple_x_noise': simple_x_noise,
