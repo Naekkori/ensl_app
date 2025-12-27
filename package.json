@@ -8,7 +8,7 @@
     "prebuild": "node scripts/generate-version.js",
     "prestart": "node scripts/generate-version.js",
     "test": "echo \"Error: no test specified\" && exit 1",
-    "build": "webpack --mode production",
+    "build": "webpack --mode production && node copy_dist.js",
     "start": "webpack serve --open --mode development"
   },
   "keywords": [
