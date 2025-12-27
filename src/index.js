@@ -262,7 +262,7 @@ const loadProject = () => {
     makeEditable(projectAuthor, 'projectAuthor', "FeChan");
 
     let browserTitle = document.querySelector("title");
-    browserTitle.textContent = `ENSL - ${projectState.projectName??"New Project"}`;
+    browserTitle.textContent = `ENSL - ${projectState.projectName ?? "New Project"}`;
 };
 
 // =========================================================
@@ -867,13 +867,13 @@ if (loadProjectBtn) {
 }
 if (newProjectBtn) {
     newProjectBtn.addEventListener('click', () => {
-        new PopupMsg("새 프로젝트","이전 프로젝트 내용을 지우고 새로 시작합니다, 진행하겠습니까?", {
+        new PopupMsg("새 프로젝트", "이전 프로젝트 내용을 지우고 새로 시작합니다, 진행하겠습니까?", {
             buttons: [
-                { text: '취소', value: 'cancel',isPrimary: true },
+                { text: '취소', value: 'cancel', isPrimary: true },
                 { text: '확인', value: 'ok' }
             ]
         }).show().then(async (result) => {
-            if (result === 'ok'){
+            if (result === 'ok') {
                 showLoadingFechan("프로젝트를 초기화하고 있어요...");
                 await getAllimageFromIndexedDB().then(async (d) => {
                     if (Array.isArray(d)) {
@@ -982,7 +982,7 @@ if (bigPictureBtn) {
 
             resizeRequestId = requestAnimationFrame(() => {
                 const rect = popupContent.getBoundingClientRect();
-                
+
                 // 팝업이 닫혔거나 크기가 0이면 중단
                 if (rect.width === 0 || rect.height === 0) return;
 
@@ -994,7 +994,7 @@ if (bigPictureBtn) {
                 if (canvas.width !== newWidth || canvas.height !== newHeight) {
                     canvas.width = newWidth;
                     canvas.height = newHeight;
-                    
+
                     if (nijiApp) {
                         nijiApp.resize(); // 엔진의 Viewport 및 투영 행렬 업데이트
                     }
@@ -1028,7 +1028,7 @@ if (bigPictureBtn) {
             }
             nijiApp = new Nijiiro("#NijiIroCanvas");
             setupNijiAppCallbacks(nijiApp);
-            
+
             // 오브젝트 상태(위치, 크기) 복구
             projectState.objects.forEach(obj => {
                 if (obj.type === OBJECT_TYPE_2D_SPRITE) {
@@ -1042,7 +1042,7 @@ if (bigPictureBtn) {
             });
 
             runCode();
-            await restoreTexture(); 
+            await restoreTexture();
         }, 0);
 
         // 팝업 표시 (여기서 실행이 멈춤)
@@ -1169,7 +1169,7 @@ if (infoBtn) {
                 }
                 updateInfo((size / 1024).toFixed(2) + " KB");
             });
-            
+
             const closeBtn = document.getElementById('closeBtn');
             if (closeBtn) {
                 closeBtn.addEventListener('click', () => {
@@ -1211,25 +1211,37 @@ const runCode = () => {
     projectState.objects.forEach(obj => {
         const workspaceData = projectState.workspaces[obj.id];
         if (workspaceData) {
-            // 임시 워크스페이스를 만들거나, 현재 ws를 사용하여 코드를 생성
-            // 여기서는 임시 워크스페이스를 사용하는 것이 더 안전합니다.
             const tempWorkspace = new Blockly.Workspace();
             Blockly.serialization.workspaces.load(workspaceData, tempWorkspace);
             const code = enslGenerator.workspaceToCode(tempWorkspace);
             tempWorkspace.dispose(); // 사용 후 임시 워크스페이스 해제
 
-            const convertedCode = generate_shader_from_json(code);
+            try {
+                const result = generate_shader_from_json(code);
+                const glslCode = result.glsl_code;
+                //메타데이터
+                const metaData = result.metadata;
+                //추후 조절할수 있는 슬라이더 추가예정.
+                console.log(metaData);
 
-            // nijiApp에 해당 오브젝트의 셰이더를 로드합니다.
-            nijiApp.loadShader(convertedCode, obj.type, obj.id);
-            // 오브젝트의 visible 상태를 Nijiiro 앱에 설정
-            nijiApp.setObjectVisibility(obj.id, obj.visible); // Added this line
-            // 저장된 위치가 있다면 복구
-            if (obj.x !== undefined && obj.y !== undefined) {
-                nijiApp.setObjectTransform(obj.id, obj.x, obj.y);
-            }
-            if (obj.scaleX !== undefined && obj.scaleY !== undefined) {
-                nijiApp.setObjectScale(obj.id, obj.scaleX, obj.scaleY);
+                // nijiApp에 해당 오브젝트의 셰이더를 로드합니다.
+                nijiApp.loadShader(glslCode, obj.type, obj.id);
+                // 오브젝트의 visible 상태를 Nijiiro 앱에 설정
+                nijiApp.setObjectVisibility(obj.id, obj.visible); // Added this line
+                // 저장된 위치가 있다면 복구
+                if (obj.x !== undefined && obj.y !== undefined) {
+                    nijiApp.setObjectTransform(obj.id, obj.x, obj.y);
+                }
+                if (obj.scaleX !== undefined && obj.scaleY !== undefined) {
+                    nijiApp.setObjectScale(obj.id, obj.scaleX, obj.scaleY);
+                }
+            } catch (error) {
+                new PopupMsg("오류", error.message, {
+                    buttons: [
+                        { text: '확인', value: 'ok', isPrimary: true }
+                    ]
+                }).show();
+                console.error(error);
             }
         }
     });

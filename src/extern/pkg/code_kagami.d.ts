@@ -1,7 +1,7 @@
 /* tslint:disable */
 /* eslint-disable */
 
-export function generate_shader_from_json(json_ast_str: string): string;
+export function generate_shader_from_json(json_ast_str: string): any;
 
 export function output_info(): void;
 
@@ -9,13 +9,12 @@ export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembl
 
 export interface InitOutput {
   readonly memory: WebAssembly.Memory;
-  readonly generate_shader_from_json: (a: number, b: number) => [number, number, number, number];
+  readonly generate_shader_from_json: (a: number, b: number) => [number, number, number];
   readonly output_info: () => void;
-  readonly __wbindgen_externrefs: WebAssembly.Table;
   readonly __wbindgen_malloc: (a: number, b: number) => number;
   readonly __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;
+  readonly __wbindgen_externrefs: WebAssembly.Table;
   readonly __externref_table_dealloc: (a: number) => void;
-  readonly __wbindgen_free: (a: number, b: number, c: number) => void;
   readonly __wbindgen_start: () => void;
 }
 
