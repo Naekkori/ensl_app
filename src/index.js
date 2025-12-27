@@ -951,57 +951,92 @@ if (bigPictureBtn) {
         const originalWidth = canvas.width;
         const originalHeight = canvas.height;
 
-        // 2. 팝업에 표시될 컨텐츠 및 크기 계산
+        // 2. 팝업에 표시될 컨테이너 생성 (여기가 핵심!)
+        // 캔버스를 감싸서 크기를 강제하고 스크롤을 없애는 역할입니다.
         const popupContent = document.createElement('div');
         popupContent.style.cssText = `
             width: 85vw;
-            height: 85vh;
+            height: 75vh;
+            background-color: #282828;
             display: flex;
             justify-content: center;
             align-items: center;
-            background-color: #282828;
-            overflow: hidden;
+            overflow: hidden; /* 자식이 넘쳐도 스크롤바 생성 방지 */
         `;
-        const targetWidth = Math.floor(window.innerWidth * 0.85);
-        const targetHeight = Math.floor(window.innerHeight * 0.85);
 
-        // 3. 위치 스케일링 및 렌더러에 적용 (삭제됨)
+        // 3. 캔버스 스타일 설정
+        // 부모(popupContent) 크기에 딱 맞게 설정합니다.
+        canvas.style.cssText = `
+            width: 100%; 
+            height: 100%; 
+            object-fit: contain; 
+            display: block; /* 하단 공백 제거 */
+        `;
 
-        // 4. 캔버스 크기 조정 및 팝업에 추가
-        canvas.width = targetWidth;
-        canvas.height = targetHeight;
-        canvas.style.cssText = `width: ${targetWidth}px; height: ${targetHeight}px; object-fit: contain;`;
+        // 4. 컨테이너에 캔버스 추가
         popupContent.appendChild(canvas);
 
-        if (nijiApp) {
-            nijiApp.resize();
-            // 렌더러의 객체 위치를 projectState 값으로 설정
-            projectState.objects.forEach(obj => {
-                if (obj.type === OBJECT_TYPE_2D_SPRITE && obj.x !== undefined && obj.y !== undefined) {
-                    nijiApp.setObjectTransform(obj.id, obj.x, obj.y);
-                }
-            });
-        }
+        // 5. 해상도 동기화 함수
+        const updateCanvasSize = () => {
+            // popupContent의 실제 크기를 가져옵니다.
+            const rect = popupContent.getBoundingClientRect();
+            // 소수점 픽셀로 인한 흐림 방지를 위해 floor 사용
+            const newWidth = Math.floor(rect.width);
+            const newHeight = Math.floor(rect.height);
 
-        // 5. PopupMsg 인스턴스 생성 및 표시
+            // 캔버스의 내부 해상도(buffer size)를 CSS 크기에 맞춥니다.
+            canvas.width = newWidth;
+            canvas.height = newHeight;
+            
+            if (nijiApp) {
+                nijiApp.resize();
+            }
+        };
+
+        // 6. PopupMsg에는 canvas가 아니라 popupContent를 전달
         const dialog = new PopupMsg("크게 보기", popupContent, {
             showCloseButton: true,
             buttons: []
         });
 
+        // 리사이즈 이벤트 연결
+        window.addEventListener('resize', updateCanvasSize);
+
+        // 7. 엔진 재시작 및 렌더링
         setTimeout(async () => {
+            // DOM에 붙은 직후 크기 한번 맞춰주기
+            updateCanvasSize(); 
+
             if (nijiApp && typeof nijiApp.destroy === 'function') {
                 nijiApp.destroy();
             }
             nijiApp = new Nijiiro("#NijiIroCanvas");
             setupNijiAppCallbacks(nijiApp);
+            
+            // 기존 오브젝트 위치/크기 복구 (projectState 기반)
+            projectState.objects.forEach(obj => {
+                if (obj.type === OBJECT_TYPE_2D_SPRITE) {
+                     // 위치 복구
+                    if (obj.x !== undefined && obj.y !== undefined) {
+                        nijiApp.setObjectTransform(obj.id, obj.x, obj.y);
+                    }
+                    // 스케일 복구 (중요: 크게 보기에서도 비율 유지)
+                    if (obj.scaleX !== undefined && obj.scaleY !== undefined) {
+                        nijiApp.setObjectScale(obj.id, obj.scaleX, obj.scaleY);
+                    }
+                }
+            });
+
             runCode();
-            await restoreTexture(); // Make sure textures are loaded
+            await restoreTexture(); 
         }, 0);
 
         await dialog.show();
 
-        // 6. 팝업이 닫힌 후, 캔버스를 원래 상태로 복원
+        // --- 팝업 닫힌 후 정리 ---
+        window.removeEventListener('resize', updateCanvasSize);
+
+        // 원래 스타일 복구
         canvas.style.cssText = originalStyle;
         canvas.width = originalWidth;
         canvas.height = originalHeight;
@@ -1012,12 +1047,17 @@ if (bigPictureBtn) {
             originalParent.appendChild(canvas);
         }
 
+        // 원래 자리에서 엔진 재시작
         setTimeout(async () => {
             if (nijiApp && typeof nijiApp.destroy === 'function') {
                 nijiApp.destroy();
             }
             nijiApp = new Nijiiro("#NijiIroCanvas");
             setupNijiAppCallbacks(nijiApp);
+            
+            // 다시 원래 크기에 맞춰서 리사이즈 한번 호출
+            nijiApp.resize();
+
             runCode();
             await restoreTexture();
         }, 0);
