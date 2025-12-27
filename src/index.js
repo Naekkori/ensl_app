@@ -32,6 +32,7 @@ import hljs from 'highlight.js/lib/core';
 import glsl from 'highlight.js/lib/languages/glsl';
 import 'highlight.js/styles/atom-one-dark.css';
 import { ENSL_AUTHOR, ENSL_VERSION } from './version.js';
+import { formatBytes, getLocalStorageSize } from './extern/caculate_localstorage.js';
 
 // --- 전역 변수 및 상수 ---
 const projectStorageKey = 'ensl_project';
@@ -1088,8 +1089,9 @@ if (infoBtn) {
         if (overlay) {
             overlay.innerHTML = AboutPopupTemplate;
             overlay.classList.remove('hide');
-            const versionEl = document.getElementById('renderVersion');
+            let versionEl = document.getElementById('renderVersion');
 
+            const lsSize = formatBytes(getLocalStorageSize());
             const updateInfo = (dbSize) => {
                 if (versionEl) versionEl.innerHTML = `
             <span>버전: ${ENSL_VERSION}</span>
@@ -1098,6 +1100,7 @@ if (infoBtn) {
             <br>
             <p><a href="https://codeberg.org/Naekkori/ensl_app" target="_blank">소스코드</a></p>
             <p>IndexedDB 용량: ${dbSize}</p>
+            <p>LocalStorage 용량: ${lsSize}</p>
             `;
             };
 
@@ -1111,7 +1114,7 @@ if (infoBtn) {
                 }
                 updateInfo((size / 1024).toFixed(2) + " KB");
             });
-
+            
             const closeBtn = document.getElementById('closeBtn');
             if (closeBtn) {
                 closeBtn.addEventListener('click', () => {
