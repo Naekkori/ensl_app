@@ -1155,6 +1155,7 @@ if (infoBtn) {
             <br>
             <p><a href="https://codeberg.org/Naekkori/ensl_app" target="_blank">소스코드</a></p>
             <span>Powered by <a href="https://codeberg.org/Naekkori/Codekagami" target="_blank">CodeKagamiEngine</a></span>
+            <br>
             <span>IndexedDB 용량: ${dbSize}</span>
             <br>
             <span>LocalStorage 용량: ${lsSize}</span>
