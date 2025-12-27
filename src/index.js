@@ -457,22 +457,35 @@ const switchObject = (objectId) => {
     if (!objectId || objectId === projectState.activeObjectId) return;
     saveProject();
     projectState.activeObjectId = objectId;
-    Blockly.Events.disable();
+    
+    // 이벤트를 완전히 끄면 변수 맵 업데이트 등이 누락될 수 있으므로 Undo 기록만 중지
+    const originalRecordUndo = Blockly.Events.recordUndo;
+    Blockly.Events.recordUndo = false;
     try {
         ws.clear();
-        const newWorkspaceData = projectState.workspaces[objectId] || getInitialWorkspace();
+        const obj = projectState.objects.find(o => o.id === objectId);
+        const newWorkspaceData = projectState.workspaces[objectId] || getInitialWorkspace(obj ? obj.type : undefined, undefined, objectId);
         Blockly.serialization.workspaces.load(newWorkspaceData, ws);
+    } catch (e) {
+        console.error(e);
+    } finally {
+        Blockly.Events.recordUndo = originalRecordUndo;
+        ws.clearUndo(); // 로드 과정의 이벤트를 Undo 스택에서 제거
+    }
 
+    try {
         const code = enslGenerator.workspaceToCode(ws);
         const result = generate_shader_from_json(code);
         if (result.success) {
             CONVERTED_CODE = result.glsl_code;
-        }else{
-            CONVERTED_CODE = "//오류발생! 코드를 생성할수 없습니다."
+        } else {
+            CONVERTED_CODE = `//오류발생! 코드를 생성할수 없습니다.\n/*\n${result.error || "알 수 없는 오류"}\n*/`;
         }
-    } finally {
-        Blockly.Events.enable();
+    } catch (e) {
+        console.error(e);
+        CONVERTED_CODE = `//오류발생! \n/*\n${e.message}\n*/`;
     }
+
     renderObjectList();
     saveProject();
 };
