@@ -955,7 +955,7 @@ if (bigPictureBtn) {
         const popupContent = document.createElement('div');
         popupContent.style.cssText = `
             width: 85vw;
-            height: 75vh; /* 헤더 여백 고려하여 80vh로 설정 */
+            height: 75vh;
             background-color: #282828;
             display: flex;
             justify-content: center;
