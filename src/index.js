@@ -1146,7 +1146,14 @@ if (infoBtn) {
             overlay.classList.remove('hide');
             let versionEl = document.getElementById('renderVersion');
 
-            const lsSize = formatBytes(getLocalStorageSize());
+            let totalLsSize = 0;
+            for (let key in localStorage) {
+                if (localStorage.hasOwnProperty(key)) {
+                    totalLsSize += (localStorage[key].length + key.length) * 2;
+                }
+            }
+            const lsSize = formatBytes(totalLsSize);
+
             const updateInfo = (dbSize) => {
                 if (versionEl) versionEl.innerHTML = `
             <span>버전: ${ENSL_VERSION}</span>
@@ -1162,15 +1169,22 @@ if (infoBtn) {
             };
 
             updateInfo("계산 중...");
-            getAllimageFromIndexedDB().then((images) => {
-                let size = 0;
-                if (images) {
-                    // 배열이나 객체 값들을 Blob으로 변환하여 크기 계산
-                    const values = Array.isArray(images) ? images : Object.values(images);
-                    size = new Blob(values).size;
-                }
-                updateInfo((size / 1024).toFixed(2) + " KB");
-            });
+
+            if (navigator.storage && navigator.storage.estimate) {
+                navigator.storage.estimate().then((estimate) => {
+                    updateInfo(formatBytes(estimate.usage));
+                });
+            } else {
+                getAllimageFromIndexedDB().then((images) => {
+                    let size = 0;
+                    if (images) {
+                        // 배열이나 객체 값들을 Blob으로 변환하여 크기 계산
+                        const values = Array.isArray(images) ? images : Object.values(images);
+                        size = new Blob([JSON.stringify(values)]).size;
+                    }
+                    updateInfo(formatBytes(size));
+                });
+            }
 
             const closeBtn = document.getElementById('closeBtn');
             if (closeBtn) {
