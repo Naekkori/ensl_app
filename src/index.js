@@ -817,9 +817,9 @@ const AboutPopupTemplate = `
         <div class="ensl-about-flex-right">
           <img src="images/close.svg" alt="close" id="closeBtn" title="닫기">
         </div>
-        <div class="ensl-about-hbox">
-          <img src="images/fechan_painter.png" width="50%" style="height: auto;" alt="fechan_painter" title="둣교쨩 화가">
-          <div class="ensl-about-vbox">
+        <div class="ensl-about-hbox" style="flex: 1; min-height: 0;">
+          <img src="images/fechan_painter.png" alt="fechan_painter" title="둣교쨩 화가" style="width: 300px; object-fit: contain;">
+          <div class="ensl-about-vbox" style="padding-left: 1em; overflow-y: auto;">
             <h1>ENSL</h1>
             <h2>Entry Shader Language</h2>
             <p id="renderVersion">1.0.0</p>
@@ -1154,8 +1154,10 @@ if (infoBtn) {
             <span>작성자:${ENSL_AUTHOR}</span>
             <br>
             <p><a href="https://codeberg.org/Naekkori/ensl_app" target="_blank">소스코드</a></p>
-            <p>IndexedDB 용량: ${dbSize}</p>
-            <p>LocalStorage 용량: ${lsSize}</p>
+            <span>Powered by <a href="https://codeberg.org/Naekkori/Codekagami" target="_blank">CodeKagamiEngine</a></span>
+            <span>IndexedDB 용량: ${dbSize}</span>
+            <br>
+            <span>LocalStorage 용량: ${lsSize}</span>
             `;
             };
 
