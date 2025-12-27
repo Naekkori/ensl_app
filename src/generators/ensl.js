@@ -194,8 +194,17 @@ function function_definition(block, generator) {
     };
     return JSON.stringify(func);
 }
-
-
+function single_vecs_constructor(block, generator) {
+    let vec = block.getFieldValue('VEC');
+    let VEC_INPUT = generator.valueToCode(block, 'VEC_INPUT', 0) || DEFAULT_FLOAT_JSON;
+    vec = stripParens(vec);
+    const code = {
+        type: "FunctionCall",
+        function_name: vec.toLowerCase(),
+        arguments: [JSON.parse(VEC_INPUT)]
+    };
+    return [JSON.stringify(code), 0];
+}
 function vec2_const(block, generator) {
     let x = generator.valueToCode(block, 'X', 0) || DEFAULT_FLOAT_JSON;
     let y = generator.valueToCode(block, 'Y', 0) || DEFAULT_FLOAT_JSON;
@@ -981,6 +990,7 @@ Object.assign(enslGenerator.forBlock, {
     'vec3_constructor': vec3_const,
     'vec4_constructor': vec4_const,
     'color2vec4_constructor': color2vec4_constructor,
+    'single_vecs_constructor': single_vecs_constructor,
     'math_common1': math_common1,
     'math_common2': math_common2,
     'math_common3': math_common3,

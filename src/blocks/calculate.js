@@ -114,7 +114,38 @@ const vec2Constrcutor = {
   "tooltip": "백터를 생성합니다.",
   "helpUrl": ""
 }
-
+const singleVecsConstructor = {
+  "type": "single_vecs_constructor",
+  "message0": "%1 %2 (%3)",
+  "args0": [
+    {
+      "type": "field_image",
+      "src": "images/calc_icon.svg",
+      "width": 24,
+      "height": 24,
+      "alt": "*",
+    },
+    {
+      "type": "field_dropdown",
+      "name": "VEC",
+      "options": [
+        ["백터2 생성", "Vec2"],
+        ["백터3 생성", "Vec3"],
+        ["백터4 생성", "Vec4"]
+      ]
+    },
+    {
+      "type": "input_value",
+      "name": "VEC_INPUT",
+      "check": "Expression"
+    }
+  ],
+  "inputsInline": true,
+  "colour": ENTRY_COLORS.CALC,
+  "output": "Expression",
+  "tooltip": "백터를 생성합니다.",
+  "helpUrl": ""
+};
 const vec3Constructor = {
   "type": "vec3_constructor",
   "message0": "%1 백터3 생성 (%2, %3, %4)",
@@ -437,6 +468,7 @@ export const blocks = Blockly.common.createBlockDefinitionsFromJsonArray([
   vec3Constructor,
   vec4Constructor,
   Color2vec4Constructor,
+  singleVecsConstructor,
   math_common1,
   math_common2,
   math_common3,

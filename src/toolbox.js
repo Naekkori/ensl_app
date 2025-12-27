@@ -92,6 +92,10 @@ export const toolbox = {
                 },
                 {
                     kind: 'block',
+                    type: 'single_vecs_constructor',
+                },
+                {
+                    kind: 'block',
                     type: 'vec2_constructor',
                 },
                 {
