@@ -57,8 +57,8 @@ const LogicOperation = {
       "type":"field_dropdown",
       "name":"OP",
       "options":[
-        ["그리고 (And)", "And"],
-        ["또는 (Or)", "Or"]
+        ["그리고 (And)", "LogicalAnd"],
+        ["또는 (Or)", "LogicalOr"]
       ]
     },
     {
