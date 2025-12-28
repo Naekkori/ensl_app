@@ -25,7 +25,8 @@ import {
     openFileManager,
     getAllimageFromIndexedDB,
     deleteImageFromIndexedDB,
-    showLoadingFechan
+    showLoadingFechan,
+    hideLoadingFechan
 } from './extern/file_browser.js';
 import { KabanSave, KabanLoad } from './extern/kaban.js';
 import hljs from 'highlight.js/lib/core';
@@ -858,8 +859,10 @@ const newProjectBtn = document.getElementById('newProjectBtn');
 const infoBtn = document.getElementById('infoBtn');
 if (saveProjectBtn) {
     saveProjectBtn.addEventListener('click', async () => {
+        showLoadingFechan("프로젝트를 저장하고 있어요...");
         saveProject(); // 블록스페이스의 현재 상태를 projectState에 저장
         await KabanSave(projectState, `${projectState.projectName || 'project'}.kaban`);
+        hideLoadingFechan();
     });
 }
 
@@ -867,6 +870,7 @@ if (loadProjectBtn) {
     loadProjectBtn.addEventListener('click', async () => {
         const loadedData = await KabanLoad();
         if (loadedData) {
+            showLoadingFechan("프로젝트를 로드하고 있어요...");
             // 불러온 데이터로 localStorage 덮어쓰기
             localStorage.setItem(projectStorageKey, JSON.stringify(loadedData));
 
@@ -880,6 +884,7 @@ if (loadProjectBtn) {
             runCode();
             await restoreTexture();
             updateUndoRedoButtons();
+            hideLoadingFechan();
         }
     });
 }
@@ -1210,6 +1215,34 @@ if (infoBtn) {
         }
     });
 }
+// =========================================================
+// 5-1. 단축키
+// =========================================================
+// 세이브
+window.addEventListener('keydown', async (e) => {
+    if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) {
+        e.preventDefault();
+        showLoadingFechan("프로젝트를 저장하고 있어요...");
+        await KabanSave(projectState, `${projectState.projectName || 'project'}.kaban`);
+        hideLoadingFechan();
+    }
+});
+// 로드
+window.addEventListener('keydown', async (e) => {
+    if ((e.ctrlKey || e.metaKey) && (e.key === 'o' || e.key === 'O')) {
+        e.preventDefault();
+        showLoadingFechan("프로젝트를 불러오고 있어요...");
+        const loadedData = await KabanLoad();
+        if (loadedData) {
+            localStorage.setItem(projectStorageKey, JSON.stringify(loadedData));
+            loadProject();
+            runCode();
+            await restoreTexture();
+            updateUndoRedoButtons();
+        }
+        hideLoadingFechan();
+    }
+});
 // =========================================================
 // 6. 코드 생성 및 실행
 // =========================================================
