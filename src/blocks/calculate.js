@@ -640,6 +640,22 @@ const vector_component_access= {
   "tooltip": "벡터의 성분에 접근합니다 (예: .x, .y).",
   "helpUrl": ""
 }
+const mathNegate = {
+  "type": "math_negate",
+  "message0": "- %1 (부호 반전)",
+  "args0": [
+    {
+      "type": "input_value",
+      "name": "NUM",
+      "check": "Expression" // 숫자, 벡터 등 모든 타입 가능
+    }
+  ],
+  "output": "Expression",
+  "colour": ENTRY_COLORS.CALC,
+  "tooltip": "입력된 값의 부호를 반대로 바꿉니다. (예: 5 -> -5)",
+  "helpUrl": ""
+};
+
 export const blocks = Blockly.common.createBlockDefinitionsFromJsonArray([
   literalFloat,
   literalInt,
@@ -660,6 +676,7 @@ export const blocks = Blockly.common.createBlockDefinitionsFromJsonArray([
   math_common2,
   math_common3,
   mathRefract,
+  mathNegate,
   bitwiseNot,
   TypeCast,
   vector_component_access

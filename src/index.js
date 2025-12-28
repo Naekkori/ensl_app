@@ -1,39 +1,39 @@
 import * as Blockly from 'blockly';
-import { blocks as functionBlocks } from './blocks/functions';
-import { blocks as variableBlocks } from './blocks/variable';
-import { blocks as calculateBlocks } from './blocks/calculate';
-import { blocks as builtinBlocks } from './blocks/builtins.js';
-import { blocks as flowBlocks } from './blocks/flow.js';
-import { blocks as judgeBlocks } from './blocks/judgements.js';
-import { blocks as drawingBlocks } from './blocks/drawing.js'
-import { blocks as textureBlocks } from './blocks/textures.js'; // Added this line
-import init, { generate_shader_from_json, output_info } from './extern/pkg/code_kagami.js';
-import { PopupMsg } from './extern/popup.js';
-import Nijiiro from './extern/niji_iro';
-import './blocks/getters.js'; // Import for side effects
-import { enslGenerator, setDefaultPrecision, standardPrecision } from './generators/ensl';
-import { toolbox } from './toolbox';
-import './index.css';
-import { entryTheme } from './theme/entry_theme';
-import { entryDarkTheme } from './theme/entry_dark_theme.js';
-import FieldPersistentDropdown from './fields/field_persistent_dropdown';
-import * as KoMessages from './msg/ko.js'; // Blockly 한국어 로케일 로드
-import {
-    saveImageToIndexedDB,
-    openImageFileDialog,
-    loadImageFromIndexedDB,
-    openFileManager,
-    getAllimageFromIndexedDB,
-    deleteImageFromIndexedDB,
-    showLoadingFechan,
-    hideLoadingFechan
-} from './extern/file_browser.js';
-import { KabanSave, KabanLoad } from './extern/kaban.js';
 import hljs from 'highlight.js/lib/core';
 import glsl from 'highlight.js/lib/languages/glsl';
 import 'highlight.js/styles/atom-one-dark.css';
+import { blocks as builtinBlocks } from './blocks/builtins.js';
+import { blocks as calculateBlocks } from './blocks/calculate';
+import { blocks as drawingBlocks } from './blocks/drawing.js';
+import { blocks as flowBlocks } from './blocks/flow.js';
+import { blocks as functionBlocks } from './blocks/functions';
+import './blocks/getters.js'; // Import for side effects
+import { blocks as judgeBlocks } from './blocks/judgements.js';
+import { blocks as textureBlocks } from './blocks/textures.js'; // Added this line
+import { blocks as variableBlocks } from './blocks/variable';
+import { formatBytes } from './extern/caculate_localstorage.js';
+import {
+    deleteImageFromIndexedDB,
+    getAllimageFromIndexedDB,
+    hideLoadingFechan,
+    loadImageFromIndexedDB,
+    openFileManager,
+    openImageFileDialog,
+    saveImageToIndexedDB,
+    showLoadingFechan
+} from './extern/file_browser.js';
+import { KabanLoad, KabanSave } from './extern/kaban.js';
+import Nijiiro from './extern/niji_iro';
+import init, { generate_shader_from_json, output_info } from './extern/pkg/code_kagami.js';
+import { PopupMsg } from './extern/popup.js';
+import FieldPersistentDropdown from './fields/field_persistent_dropdown';
+import { enslGenerator, setDefaultPrecision, standardPrecision } from './generators/ensl';
+import './index.css';
+import * as KoMessages from './msg/ko.js'; // Blockly 한국어 로케일 로드
+import { entryDarkTheme } from './theme/entry_dark_theme.js';
+import { entryTheme } from './theme/entry_theme';
+import { toolbox } from './toolbox';
 import { ENSL_AUTHOR, ENSL_VERSION } from './version.js';
-import { formatBytes, getLocalStorageSize } from './extern/caculate_localstorage.js';
 
 // --- 전역 변수 및 상수 ---
 const projectStorageKey = 'ensl_project';

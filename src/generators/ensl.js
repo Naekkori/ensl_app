@@ -977,6 +977,17 @@ function math_refract(block, generator) {
     };
     return [JSON.stringify(code), 0];
 }
+function math_negate(block, generator) {
+    let num = generator.valueToCode(block, 'NUM', 0) || DEFAULT_FLOAT_JSON;
+    num = stripParens(num);
+
+    const expression = {
+        type: "UnaryOperation",
+        op: "Negate", // Rust: UnaryOperator::Negate (-)
+        operand: JSON.parse(num)
+    };
+    return [JSON.stringify(expression), 0];
+}
 // --- EnslGenerator Class ---
 class EnslGenerator extends Blockly.Generator {
     constructor() {
@@ -1102,6 +1113,7 @@ Object.assign(enslGenerator.forBlock, {
     'math_common1': math_common1,
     'math_common2': math_common2,
     'math_common3': math_common3,
+    'math_negate': math_negate,
     'function_definition': function_definition,
     'time_getter': time_getter,
     'gl_fragcoord_getter': gl_fragcoord_getter,
