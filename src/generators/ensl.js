@@ -768,8 +768,8 @@ function do_while_repeat(block, generator) {
 }
 function logic_compare(block, generator) {
     const operator = block.getFieldValue('OP');
-    const left = generator.valueToCode(block, 'LEFT', 0) || 0;
-    const right = generator.valueToCode(block, 'RIGHT', 0) || 0;
+    const left = generator.valueToCode(block, 'LEFT', 0) || DEFAULT_FLOAT_JSON;
+    const right = generator.valueToCode(block, 'RIGHT', 0) || DEFAULT_FLOAT_JSON;
 
     const expression = {
         type: "BinaryOperation",
@@ -780,7 +780,7 @@ function logic_compare(block, generator) {
     return [JSON.stringify(expression), 0];
 };
 function logic_negate(block, generator) {
-    const operand = generator.valueToCode(block, 'BOOL', 0) || 0;
+    const operand = generator.valueToCode(block, 'BOOL', 0) || DEFAULT_FALSE_JSON;
 
     const expression = {
         type: "UnaryOperation",
@@ -791,8 +791,8 @@ function logic_negate(block, generator) {
 };
 function logic_operation(block, generator) {
     const operator = block.getFieldValue('OP');
-    const left = generator.valueToCode(block, 'LEFT', 0) || 0;
-    const right = generator.valueToCode(block, 'RIGHT', 0) || 0;
+    const left = generator.valueToCode(block, 'LEFT', 0) || DEFAULT_FALSE_JSON;
+    const right = generator.valueToCode(block, 'RIGHT', 0) || DEFAULT_FALSE_JSON;
 
     const expression = {
         type: "BinaryOperation",
