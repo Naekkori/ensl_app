@@ -278,7 +278,7 @@ export default class Nijiiro {
                 this.gl.uniform2f(uMouseLoc,this.mouseX,this.mouseY);
             }
             // u_deltaTime
-            const uDeltaLoc = this.gl.getUniformLocation(obj.program, "u_deltaTime");
+            const uDeltaLoc = this.gl.getUniformLocation(obj.program, "u_delta_time");
             if (uDeltaLoc){
                 this.gl.uniform1f(uDeltaLoc,deltaTime);
             }
@@ -580,7 +580,6 @@ export default class Nijiiro {
         };
 
         let vertexShaderSource;
-        let positionAttribLocation = 0; // Default position attribute location
 
         switch (objectType) {
             case 'fragment_shader':
