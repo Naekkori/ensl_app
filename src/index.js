@@ -683,6 +683,7 @@ const deleteObject = (objectId) => {
             }
             renderObjectList();
             saveProject();
+            runCode();
         }
     });
 };
