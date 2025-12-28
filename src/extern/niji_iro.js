@@ -31,7 +31,11 @@ export default class Nijiiro {
         this.BINDING_POINT_SCENE = 0; // Uniform block binding point for SceneData
         this.onObjectMoved = null; // 오브젝트 이동 시 호출될 콜백 함수
         this.onObjectScaled = null; // 오브젝트 크기 조절 시 호출될 콜백 함수
-
+        //마우스
+        this.mouseX = 0;
+        this.mouseY = 0;
+        this.frame = 0;
+        this.last_frame = performance.now();
         this.draggingObject = null;
         this.dragOffset = { x: 0, y: 0 };
         this.initInputEvents();
@@ -101,6 +105,89 @@ export default class Nijiiro {
                 }
             }
         });
+        //터치 지원
+        this.canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            const touches = e.touches;
+            switch (touches.length) {
+                case 1:
+                    const rect = this.canvas.getBoundingClientRect();
+                    const mouseX = touches[0].clientX - rect.left;
+                    const mouseY = touches[0].clientY - rect.top;
+
+                    //렌더링 역순
+                    for (let index = this.renderableObjects.length - 1; index >= 0; index--) {
+                        const obj = this.renderableObjects[index];
+                        if (obj.type === "2d_sprite" && obj.visible !== false) {
+                            if (this._isPointInObject(obj, mouseX, mouseY)) {
+                                this.draggingObject = obj;
+                                this.dragOffset = {
+                                    x: mouseX - obj.x,
+                                    y: mouseY - obj.y
+                                };
+                                break;
+                            }
+                        }
+                    }
+                    break;
+                case 2:
+                    // 핀치 줌
+                    if (this.draggingObject) {
+                        const dx = touches[0].clientX - touches[1].clientX;
+                        const dy = touches[0].clientY - touches[1].clientY;
+                        this.lastPinchDistance = Math.hypot(dx, dy);
+                    }
+                    break;
+                default:
+                    break;
+            }
+        }, { passive: false });
+
+        this.canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            if (!this.draggingObject) return;
+
+            const touches = e.touches;
+            if (touches.length === 1) {
+                const rect = this.canvas.getBoundingClientRect();
+                const mouseX = touches[0].clientX - rect.left;
+                const mouseY = touches[0].clientY - rect.top;
+
+                this.draggingObject.x = mouseX - this.dragOffset.x;
+                this.draggingObject.y = mouseY - this.dragOffset.y;
+
+                this._updateSpriteMvpMatrix(this.draggingObject);
+            } else if (touches.length === 2) {
+                const dx = touches[0].clientX - touches[1].clientX;
+                const dy = touches[0].clientY - touches[1].clientY;
+                const dist = Math.hypot(dx, dy);
+
+                if (this.lastPinchDistance) {
+                    const scale = dist / this.lastPinchDistance;
+                    this.draggingObject.scaleX *= scale;
+                    this.draggingObject.scaleY *= scale;
+                    this._updateSpriteMvpMatrix(this.draggingObject);
+
+                    if (this.onObjectScaled) {
+                        this.onObjectScaled(this.draggingObject.id, this.draggingObject.scaleX, this.draggingObject.scaleY);
+                    }
+                }
+                this.lastPinchDistance = dist;
+            }
+        }, { passive: false });
+
+        this.canvas.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            if (e.touches.length === 0 && this.draggingObject) {
+                if (this.onObjectMoved) {
+                    this.onObjectMoved(this.draggingObject.id, this.draggingObject.x, this.draggingObject.y);
+                }
+                this.draggingObject = null;
+            }
+            if (e.touches.length < 2) {
+                this.lastPinchDistance = null;
+            }
+        });
 
         this.canvas.addEventListener('wheel', (e) => {
             if (this.draggingObject) {
@@ -138,7 +225,7 @@ export default class Nijiiro {
             }
             this.draggingObject = null;
         });
-        
+
     }
 
     renderLoop(currentTime) {
@@ -636,7 +723,7 @@ void main() {
             if (existingObjIndex !== -1) {
                 // Replace existing object
                 const oldObj = this.renderableObjects[existingObjIndex];
-                
+
                 // 기존 오브젝트의 위치 정보 유지
                 renderableObj.x = oldObj.x;
                 renderableObj.y = oldObj.y;
@@ -746,7 +833,7 @@ void main() {
         ctx.font = fontStr;
         ctx.textBaseline = 'middle';
         ctx.textAlign = 'center';
-        
+
         const centerX = width / 2;
         const centerY = height / 2;
 
@@ -756,7 +843,7 @@ void main() {
             ctx.lineWidth = strokeWidth;
             ctx.strokeText(text, centerX, centerY);
         }
-        
+
         ctx.fillStyle = color;
         ctx.fillText(text, centerX, centerY);
 
@@ -766,7 +853,7 @@ void main() {
             const texture = this.gl.createTexture();
             this.gl.bindTexture(this.gl.TEXTURE_2D, texture);
             this.gl.texImage2D(this.gl.TEXTURE_2D, 0, this.gl.RGBA, this.gl.RGBA, this.gl.UNSIGNED_BYTE, canvas);
-            
+
             this.gl.texParameteri(this.gl.TEXTURE_2D, this.gl.TEXTURE_WRAP_S, this.gl.CLAMP_TO_EDGE);
             this.gl.texParameteri(this.gl.TEXTURE_2D, this.gl.TEXTURE_WRAP_T, this.gl.CLAMP_TO_EDGE);
             this.gl.texParameteri(this.gl.TEXTURE_2D, this.gl.TEXTURE_MIN_FILTER, this.gl.LINEAR);
@@ -775,11 +862,11 @@ void main() {
             obj.texture = texture;
             obj.width = width;
             obj.height = height;
-            
+
             // 셰이더가 로드된 상태라면 바로 크기 업데이트
             this._updateSpriteMvpMatrix(obj);
         }
-        
+
         // 저장용으로 Data URL 반환
         return canvas.toDataURL();
     }
@@ -832,7 +919,7 @@ void main() {
         }
 
         obj.texture = texture; // 오브젝트에 텍스처 할당
-        
+
         // 이미지 크기에 맞춰 오브젝트 크기 업데이트
         obj.width = image.width;
         obj.height = image.height;
@@ -862,7 +949,7 @@ void main() {
         const halfHeight = Math.abs(obj.height * obj.scaleY) / 2;
 
         return rotatedX >= -halfWidth && rotatedX <= halfWidth &&
-               rotatedY >= -halfHeight && rotatedY <= halfHeight;
+            rotatedY >= -halfHeight && rotatedY <= halfHeight;
     }
     // 2D 스프라이트의 MVP 매트릭스를 계산하고 업데이트하는 헬퍼 함수
     _updateSpriteMvpMatrix(obj) {
@@ -891,7 +978,7 @@ void main() {
         // 3. 스케일 (스프라이트 크기에 맞게)
         // 기본 쿼드는 -1에서 1까지의 범위이므로, obj.width / 2, obj.height / 2를 곱해야 합니다.
         mat4.scale(modelMatrix, modelMatrix, vec3.fromValues(obj.width * obj.scaleX / 2, obj.height * obj.scaleY / 2, 1));
-        
+
         // 투영 * 모델 행렬 (View 행렬은 2D에서 보통 항등 행렬을 사용하거나 Projection에 통합)
         mat4.multiply(obj.mvpMatrix, projectionMatrix, modelMatrix);
     }
