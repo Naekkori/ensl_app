@@ -185,7 +185,11 @@ export default class Nijiiro {
                 this.lastPinchDistance = dist;
             }
         }, { passive: false });
-
+        this.canvas.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            this.mouseX = this.canvas.width / 2;
+            this.mouseY = this.canvas.height / 2;
+        });
         this.canvas.addEventListener('touchend', (e) => {
             e.preventDefault();
             if (e.touches.length === 0 && this.draggingObject) {
@@ -217,14 +221,12 @@ export default class Nijiiro {
             }
         }, { passive: false });
 
-        window.addEventListener('mousemove', (e) => {
+        this.canvas.addEventListener('mousemove', (e) => {
             if (!this.draggingObject) {
                 //u_mouse 전달
                 const rect = this.canvas.getBoundingClientRect();
-                const mouseX = e.clientX - rect.left;
-                const mouseY = e.clientY - rect.top;
-                this.mouseX = mouseX - rect.left;
-                this.mouseY = this.canvas.height - (mouseY - rect.top);
+                this.mouseX = e.clientX - rect.left;
+                this.mouseY = this.canvas.height - (e.clientY - rect.top);
                 return;
             }
             const rect = this.canvas.getBoundingClientRect();
@@ -236,7 +238,13 @@ export default class Nijiiro {
 
             this._updateSpriteMvpMatrix(this.draggingObject);
         });
-
+        this.canvas.addEventListener('mouseleave', (e) => {
+            if (!this.draggingObject) {
+                // 중앙으로 초기화
+                this.mouseX = e.clientX - this.canvas.getBoundingClientRect().left;
+                this.mouseY = e.clientY - this.canvas.getBoundingClientRect().top;
+            }
+        });
         window.addEventListener('mouseup', (e) => {
             if (this.draggingObject && this.onObjectMoved) {
                 this.onObjectMoved(this.draggingObject.id, this.draggingObject.x, this.draggingObject.y);
@@ -271,21 +279,21 @@ export default class Nijiiro {
             if (obj.uTimeLoc) this.gl.uniform1f(obj.uTimeLoc, timeInSeconds);
             if (obj.uResolutionLoc) this.gl.uniform2f(obj.uResolutionLoc, this.canvas.width, this.canvas.height);
             // interactive uniforms
-            
+
             // u_mouse
             const uMouseLoc = this.gl.getUniformLocation(obj.program, "u_mouse");
-            if (uMouseLoc){
-                this.gl.uniform2f(uMouseLoc,this.mouseX,this.mouseY);
+            if (uMouseLoc) {
+                this.gl.uniform2f(uMouseLoc, this.mouseX, this.mouseY);
             }
             // u_deltaTime
             const uDeltaLoc = this.gl.getUniformLocation(obj.program, "u_delta_time");
-            if (uDeltaLoc){
-                this.gl.uniform1f(uDeltaLoc,deltaTime);
+            if (uDeltaLoc) {
+                this.gl.uniform1f(uDeltaLoc, deltaTime);
             }
             // u_frame
             const uFramLoc = this.gl.getUniformLocation(obj.program, "u_frame");
-            if (uFramLoc){
-                this.gl.uniform1f(uFramLoc,this.frame);
+            if (uFramLoc) {
+                this.gl.uniform1f(uFramLoc, this.frame);
             }
             // Update UBO (if present for this object)
             if (obj.sceneUBO) {
