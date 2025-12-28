@@ -537,6 +537,26 @@ const math_common3 = {
   "tooltip": "두 값에 대해 연산을 수행합니다 (산술 및 비트 연산).",
   "helpUrl": ""
 }
+const mathRefract = {
+  "type": "math_refract",
+  "message0": "%1 굴절 벡터 (입사: %2 법선: %3 비율: %4)",
+  "args0": [
+    {
+      "type": "field_image",
+      "src": "images/calc_icon.svg",
+      "width": 24,
+      "height": 24,
+      "alt": "*",
+    },
+    { "type": "input_value", "name": "I", "check": "Expression" },   // 입사 벡터 (Ray Dir)
+    { "type": "input_value", "name": "N", "check": "Expression" },   // 법선 벡터 (Normal)
+    { "type": "input_value", "name": "ETA", "check": "Expression" }  // 비율 (float)
+  ],
+  "output": "Expression", // vec2 or vec3
+  "colour": ENTRY_COLORS.CALC,
+  "inputsInline": true,
+  "tooltip": "refract(I, N, eta) : 굴절된 방향 벡터를 계산합니다.",
+};
 const bitwiseNot = {
   "type": "bitwise_not",
   "message0": "%1 ~ (비트 반전) %2",
@@ -639,6 +659,7 @@ export const blocks = Blockly.common.createBlockDefinitionsFromJsonArray([
   math_common1,
   math_common2,
   math_common3,
+  mathRefract,
   bitwiseNot,
   TypeCast,
   vector_component_access

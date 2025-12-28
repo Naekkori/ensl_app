@@ -154,6 +154,10 @@ export const toolbox = {
                 },
                 {
                     kind: 'block',
+                    type: 'math_refract',
+                },
+                {
+                    kind: 'block',
                     type: 'bitwise_not',
 
                 },

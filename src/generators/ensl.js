@@ -961,7 +961,22 @@ function random_noise(block, generator) {
     }
     return [JSON.stringify(code), 0];
 }
+function math_refract(block, generator) {
+    let i = generator.valueToCode(block, 'I', 0) || DEFAULT_FLOAT_JSON;
+    let n = generator.valueToCode(block, 'N', 0) || DEFAULT_FLOAT_JSON;
+    let eta = generator.valueToCode(block, 'ETA', 0) || DEFAULT_FLOAT_JSON;
 
+    i = stripParens(i);
+    n = stripParens(n);
+    eta = stripParens(eta);
+
+    const code = {
+        type: "BuiltInCall",
+        function: "Refract",
+        arguments: [JSON.parse(i), JSON.parse(n), JSON.parse(eta)]
+    };
+    return [JSON.stringify(code), 0];
+}
 // --- EnslGenerator Class ---
 class EnslGenerator extends Blockly.Generator {
     constructor() {
@@ -1112,6 +1127,7 @@ Object.assign(enslGenerator.forBlock, {
     'custom_function_def': custom_function_def,
     'custom_function_call': custom_function_call,
     'custom_function_call_void': custom_function_call_void,
+    'math_refract': math_refract,
     'func_param_getter': func_param_getter,
     'function_return': function_return,
     'texture_sampler': texture_sampler,
