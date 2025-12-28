@@ -142,7 +142,14 @@ export default class Nijiiro {
                     break;
             }
         }, { passive: false });
-
+        // 터치 이벤트 지원
+        this.canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault(); // 스크롤 방지
+            const rect = this.canvas.getBoundingClientRect();
+            const touch = e.touches[0];
+            this.mouseX = touch.clientX - rect.left;
+            this.mouseY = this.canvas.height - (touch.clientY - rect.top);
+        }, { passive: false });
         this.canvas.addEventListener('touchmove', (e) => {
             e.preventDefault();
             if (!this.draggingObject) return;
@@ -208,7 +215,15 @@ export default class Nijiiro {
         }, { passive: false });
 
         window.addEventListener('mousemove', (e) => {
-            if (!this.draggingObject) return;
+            if (!this.draggingObject) {
+                //u_mouse 전달
+                const rect = this.canvas.getBoundingClientRect();
+                const mouseX = e.clientX - rect.left;
+                const mouseY = e.clientY - rect.top;
+                this.mouseX = mouseX - rect.left;
+                this.mouseY = this.canvas.height - (mouseY - rect.top);
+                return;
+            }
             const rect = this.canvas.getBoundingClientRect();
             const mouseX = e.clientX - rect.left;
             const mouseY = e.clientY - rect.top;
@@ -233,6 +248,9 @@ export default class Nijiiro {
         this.clear(0.1, 0.2, 0.3, 1.0); // Clear the canvas
 
         const timeInSeconds = currentTime * 0.001;
+        const deltaTime = (currentTime - this.last_frame) * 0.001 || 0.016;
+        this.lastTime = currentTime;
+        this.frame++;
         const aspectRatio = this.canvas.clientWidth / this.canvas.clientHeight;
         this.camera.update(aspectRatio);
 
@@ -249,7 +267,23 @@ export default class Nijiiro {
             // Update common uniforms
             if (obj.uTimeLoc) this.gl.uniform1f(obj.uTimeLoc, timeInSeconds);
             if (obj.uResolutionLoc) this.gl.uniform2f(obj.uResolutionLoc, this.canvas.width, this.canvas.height);
-
+            // interactive uniforms
+            
+            // u_mouse
+            const uMouseLoc = this.gl.getUniformLocation(obj.program, "u_mouse");
+            if (uMouseLoc){
+                this.gl.uniform2f(uMouseLoc,this.mouseX,this.mouseY);
+            }
+            // u_deltaTime
+            const uDeltaLoc = this.gl.getUniformLocation(obj.program, "u_deltaTime");
+            if (uDeltaLoc){
+                this.gl.uniform1f(uDeltaLoc,deltaTime);
+            }
+            // u_frame
+            const uFramLoc = this.gl.getUniformLocation(obj.program, "u_frame");
+            if (uFramLoc){
+                this.gl.uniform1f(uFramLoc,this.frame);
+            }
             // Update UBO (if present for this object)
             if (obj.sceneUBO) {
                 this.gl.bindBuffer(this.gl.UNIFORM_BUFFER, obj.sceneUBO);
