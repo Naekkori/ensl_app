@@ -5,6 +5,9 @@ import { mat4, vec3 } from 'gl-matrix'; // For 3D/2D transforms
 /**
  * 니지이로 그래픽엔진 (WEBGL)
  */
+/**
+ * @type {WebGLRenderingContext}
+ */
 const TEXTLOGO = "NIJIIRO";
 const VERSION = "1.0.0";
 var SYSTEM_METRICS = {
