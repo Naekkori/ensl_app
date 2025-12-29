@@ -1,6 +1,6 @@
 {
   "name": "ensl_app",
-  "version": "1.4.0",
+  "version": "2.0.0",
   "description": "Entry(Scratch) Style Block Coding for Shader Language",
   "main": "index.js",
   "private": true,
