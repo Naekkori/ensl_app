@@ -173,6 +173,46 @@ const getInitialWorkspace = (type, creationType = 'empty', objectId) => {
         };
     }
 
+    // 3D 모델인 경우 처리
+    if (type === OBJECT_TYPE_3D_MODEL) {
+        return {
+            "blocks": {
+                "languageVersion": 0,
+                "blocks": [
+                    {
+                        "type": "global_variable", "x": 10, "y": 10,
+                        "fields": { "QUALIFIER": "Out", "DATA_TYPE": "Vec4", "NAME": "_k_out_color" }
+                    },
+                    {
+                        "type": "main_function", "x": 10, "y": 90,
+                        "fields": { "SHADER_TYPE": "Fragment" },
+                        "inputs": {
+                            "BODY": {
+                                "block": {
+                                    "type": "assignment",
+                                    "inputs": {
+                                        "TARGET": { "block": { "type": "variable_getter", "fields": { "VAR_NAME": "_k_out_color" } } },
+                                        "VALUE": {
+                                            "block": {
+                                                "type": "vec4_constructor",
+                                                "inputs": {
+                                                    "X": { "block": { "type": "literal_float", "fields": { "NUM": "0.2" } } },
+                                                    "Y": { "block": { "type": "literal_float", "fields": { "NUM": "0.6" } } },
+                                                    "Z": { "block": { "type": "literal_float", "fields": { "NUM": "1.0" } } },
+                                                    "W": { "block": { "type": "literal_float", "fields": { "NUM": "1" } } }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                ]
+            }
+        };
+    }
+
     // 3. 기본값: 빈 메인 함수 (Fragment Shader 등)
     return {
         "blocks": { "languageVersion": 0, "blocks": [{ "type": "main_function", "x": 10, "y": 10, "fields": { "SHADER_TYPE": "Fragment" } }] }
@@ -522,23 +562,32 @@ const addObject = async () => {
     const objectType = await showObjectTypeSelectionPopup();
     if (!objectType) return; // User cancelled type selection
 
-    let spriteCreationType = 'empty';
+    let creationType = 'empty';
     if (objectType === OBJECT_TYPE_2D_SPRITE) {
-        spriteCreationType = await spaMenuView("2D스프라이트 생성", { subTitle: "스프라이트 생성 방식 선택" }, [
+        creationType = await spaMenuView("2D스프라이트 생성", { subTitle: "스프라이트 생성 방식 선택" }, [
             { text: "하얀색 100x100 사각형 생성", value: "white_square" },
             { text: "텍스트 생성", value: "text_sprite" },
             { text: "사용자 이미지 불러오기", value: "user_image" },
             { text: "파일 매니저에서 불러오기", value: "load_from_file_manager" },
             { text: "취소", value: "cancel" } // 메뉴에 취소 버튼 추가
         ]);
-        if (!spriteCreationType || spriteCreationType === "cancel") return; // 사용자가 메뉴에서 취소했을 경우
+        if (!creationType || creationType === "cancel") return; // 사용자가 메뉴에서 취소했을 경우
+    } else if (objectType === OBJECT_TYPE_3D_MODEL) {
+        creationType = await spaMenuView("3D 모델 생성", { subTitle: "모델 형태 선택" }, [
+            { text: "큐브 (Cube)", value: "cube" },
+            { text: "구 (Sphere)", value: "sphere" },
+            { text: "평면 (Plane)", value: "plane" },
+            { text: "도넛 (Torus)", value: "torus" },
+            { text: "취소", value: "cancel" }
+        ]);
+        if (!creationType || creationType === "cancel") return;
     }
 
     const name = await showInputPopup("새 오브젝트 이름", `Object${projectState.objects.length + 1}`);
     if (!name) return; // 사용자가 이름 입력에서 취소했을 경우
 
     const newId = `obj_${new Date().getTime()}`;
-    const workspaceData = getInitialWorkspace(objectType, spriteCreationType, newId);
+    const workspaceData = getInitialWorkspace(objectType, creationType, newId);
 
     let samplerBlockId = null;
     try {
@@ -553,18 +602,19 @@ const addObject = async () => {
         name: name,
         type: objectType,
         visible: true,
-        samplerBlockId: samplerBlockId // 오브젝트 정보에 블록 ID를 함께 저장
+        samplerBlockId: samplerBlockId, // 오브젝트 정보에 블록 ID를 함께 저장
+        modelType: creationType // 3D 모델의 형태 (cube, sphere 등) 저장
     });
 
     projectState.workspaces[newId] = workspaceData;
 
     switchObject(newId);
     runCode();
-    // spriteCreationType에 따른 추가 로직
+    // creationType에 따른 추가 로직
     if (objectType === OBJECT_TYPE_2D_SPRITE) {
-        if (spriteCreationType === "white_square") {
+        if (creationType === "white_square") {
             nijiApp.createWhiteSquareSprite(newId); // Added this line
-        } else if (spriteCreationType === "text_sprite") {
+        } else if (creationType === "text_sprite") {
             const text = await showInputPopup("텍스트 입력", "Hello World");
             if (text) {
                 const dataUrl = nijiApp.createTextSprite(newId, text);
@@ -572,7 +622,7 @@ const addObject = async () => {
                     await saveImageToIndexedDB(newId, dataUrl);
                 }
             }
-        } else if (spriteCreationType === "user_image") {
+        } else if (creationType === "user_image") {
             // 사용자 이미지 불러오기 로직
             const files = await openImageFileDialog();
             if (files && files.length > 0) {
@@ -592,7 +642,7 @@ const addObject = async () => {
                 saveProject();
                 return;
             }
-        } else if (spriteCreationType === "load_from_file_manager") {
+        } else if (creationType === "load_from_file_manager") {
             const selectedImageId = await openFileManager({ returnMode: true });
             if (selectedImageId && selectedImageId !== 'close') {
                 try {
@@ -611,6 +661,10 @@ const addObject = async () => {
                 saveProject();
                 return;
             }
+        }
+    } else if (objectType === OBJECT_TYPE_3D_MODEL) {
+        if (nijiApp && nijiApp.create3DObject) {
+            nijiApp.create3DObject(newId, creationType);
         }
     }
 };
@@ -1115,13 +1169,14 @@ if (bigPictureBtn) {
 
             // 오브젝트 상태(위치, 크기) 복구
             projectState.objects.forEach(obj => {
-                if (obj.type === OBJECT_TYPE_2D_SPRITE) {
-                    if (obj.x !== undefined && obj.y !== undefined) {
-                        nijiApp.setObjectTransform(obj.id, obj.x, obj.y);
-                    }
-                    if (obj.scaleX !== undefined && obj.scaleY !== undefined) {
-                        nijiApp.setObjectScale(obj.id, obj.scaleX, obj.scaleY);
-                    }
+                if (obj.x !== undefined && obj.y !== undefined) {
+                    nijiApp.setObjectTransform(obj.id, obj.x, obj.y);
+                }
+                if (obj.scaleX !== undefined && obj.scaleY !== undefined) {
+                    nijiApp.setObjectScale(obj.id, obj.scaleX, obj.scaleY, obj.scaleZ);
+                }
+                if (obj.rotationX !== undefined) {
+                    nijiApp.setObjectRotation(obj.id, obj.rotationX, obj.rotationY, obj.rotationZ);
                 }
             });
 
@@ -1318,11 +1373,21 @@ function setupNijiAppCallbacks(app) {
             saveProject();
         }
     };
-    app.onObjectScaled = (id, scaleX, scaleY) => {
+    app.onObjectScaled = (id, scaleX, scaleY, scaleZ) => {
         const obj = projectState.objects.find(o => o.id === id);
         if (obj) {
             obj.scaleX = scaleX;
             obj.scaleY = scaleY;
+            if (scaleZ !== undefined) obj.scaleZ = scaleZ;
+            saveProject();
+        }
+    };
+    app.onObjectRotated = (id, rotationX, rotationY, rotationZ) => {
+        const obj = projectState.objects.find(o => o.id === id);
+        if (obj) {
+            obj.rotationX = rotationX;
+            obj.rotationY = rotationY;
+            obj.rotationZ = rotationZ;
             saveProject();
         }
     };
@@ -1350,7 +1415,7 @@ const runCode = () => {
                 //추후 조절할수 있는 슬라이더 추가예정.
 
                 // nijiApp에 해당 오브젝트의 셰이더를 로드합니다.
-                nijiApp.loadShader(glslCode, obj.type, obj.id);
+                nijiApp.loadShader(glslCode, obj.type, obj.id, obj.modelType);
                 // 오브젝트의 visible 상태를 Nijiiro 앱에 설정
                 nijiApp.setObjectVisibility(obj.id, obj.visible); // Added this line
                 // 저장된 위치가 있다면 복구
@@ -1358,7 +1423,10 @@ const runCode = () => {
                     nijiApp.setObjectTransform(obj.id, obj.x, obj.y);
                 }
                 if (obj.scaleX !== undefined && obj.scaleY !== undefined) {
-                    nijiApp.setObjectScale(obj.id, obj.scaleX, obj.scaleY);
+                    nijiApp.setObjectScale(obj.id, obj.scaleX, obj.scaleY, obj.scaleZ);
+                }
+                if (obj.rotationX !== undefined) {
+                    nijiApp.setObjectRotation(obj.id, obj.rotationX, obj.rotationY, obj.rotationZ);
                 }
             } catch (error) {
                 new PopupMsg("오류", error.message, {
@@ -1370,6 +1438,10 @@ const runCode = () => {
             }
         }
     });
+
+    // 유효하지 않은 오브젝트 정리 (삭제된 오브젝트 제거)
+    const validIds = projectState.objects.map(o => o.id);
+    nijiApp.cleanupUnusedObjects(validIds);
 
     // 렌더링 순서 동기화
     nijiApp.setObjectOrder(projectState.objects.map(o => o.id));

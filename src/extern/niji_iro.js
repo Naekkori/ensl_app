@@ -34,6 +34,7 @@ export default class Nijiiro {
         this.BINDING_POINT_SCENE = 0; // Uniform block binding point for SceneData
         this.onObjectMoved = null; // 오브젝트 이동 시 호출될 콜백 함수
         this.onObjectScaled = null; // 오브젝트 크기 조절 시 호출될 콜백 함수
+        this.onObjectRotated = null; // 오브젝트 회전 시 호출될 콜백 함수
         //마우스
         this.mouseX = 0;
         this.mouseY = 0;
@@ -43,6 +44,7 @@ export default class Nijiiro {
         this.dragOffset = { x: 0, y: 0 };
         this.initInputEvents();
         this.renderLoop = this.renderLoop.bind(this);
+        this.tooltip = null; // 툴팁 엘리먼트
         this.init();
     }
 
@@ -82,11 +84,32 @@ export default class Nijiiro {
             }
         };
 
+        // 툴팁 생성
+        this.tooltip = document.createElement('div');
+        this.tooltip.className = 'niji-tooltip';
+        this.tooltip.style.cssText = `
+            position: absolute;
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            pointer-events: none;
+            display: none;
+            z-index: 9999;
+            white-space: pre-line;
+            font-family: sans-serif;
+        `;
+        document.body.appendChild(this.tooltip);
+
         this.resize();
         this.renderLoop();
     }
 
     initInputEvents() {
+        this.canvas.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+        });
         this.canvas.addEventListener('mousedown', (e) => {
             const rect = this.canvas.getBoundingClientRect();
             const mouseX = e.clientX - rect.left;
@@ -95,14 +118,22 @@ export default class Nijiiro {
             //렌더링 역순
             for (let i = this.renderableObjects.length - 1; i >= 0; i--) {
                 const obj = this.renderableObjects[i];
-                // 2D 스프라이트이고 보일 때만 체크
-                if (obj.type === '2d_sprite' && obj.visible !== false) {
+                // 2D 스프라이트 또는 3D 모델이고 보일 때만 체크
+                if ((obj.type === '2d_sprite' || obj.type === '3d_model') && obj.visible !== false) {
                     if (this._isPointInObject(obj, mouseX, mouseY)) {
                         this.draggingObject = obj;
-                        this.dragOffset = {
-                            x: mouseX - obj.x,
-                            y: mouseY - obj.y
-                        };
+                        if (obj.type === '3d_model') {
+                            this.dragStartMouse = { x: mouseX, y: mouseY };
+                            this.dragStartObj = {
+                                x: obj.x, y: obj.y,
+                                rotationX: obj.rotationX, rotationY: obj.rotationY
+                            };
+                        } else {
+                            this.dragOffset = {
+                                x: mouseX - obj.x,
+                                y: mouseY - obj.y
+                            };
+                        }
                         break;
                     }
                 }
@@ -179,7 +210,7 @@ export default class Nijiiro {
                     this._updateSpriteMvpMatrix(this.draggingObject);
 
                     if (this.onObjectScaled) {
-                        this.onObjectScaled(this.draggingObject.id, this.draggingObject.scaleX, this.draggingObject.scaleY);
+                        this.onObjectScaled(this.draggingObject.id, this.draggingObject.scaleX, this.draggingObject.scaleY, this.draggingObject.scaleZ);
                     }
                 }
                 this.lastPinchDistance = dist;
@@ -210,44 +241,97 @@ export default class Nijiiro {
                 // 휠을 위로 굴리면(음수) 확대, 아래로 굴리면(양수) 축소
                 const scaleFactor = e.deltaY < 0 ? 1.1 : 0.9;
 
-                this.draggingObject.scaleX *= scaleFactor;
-                this.draggingObject.scaleY *= scaleFactor;
-
-                this._updateSpriteMvpMatrix(this.draggingObject);
+                if (this.draggingObject.type === '3d_model') {
+                    this.draggingObject.scaleX *= scaleFactor;
+                    this.draggingObject.scaleY *= scaleFactor;
+                    this.draggingObject.scaleZ *= scaleFactor;
+                } else {
+                    this.draggingObject.scaleX *= scaleFactor;
+                    this.draggingObject.scaleY *= scaleFactor;
+                    this._updateSpriteMvpMatrix(this.draggingObject);
+                }
 
                 if (this.onObjectScaled) {
-                    this.onObjectScaled(this.draggingObject.id, this.draggingObject.scaleX, this.draggingObject.scaleY);
+                    this.onObjectScaled(this.draggingObject.id, this.draggingObject.scaleX, this.draggingObject.scaleY, this.draggingObject.scaleZ);
                 }
             }
         }, { passive: false });
 
         this.canvas.addEventListener('mousemove', (e) => {
-            if (!this.draggingObject) {
-                //u_mouse 전달
-                const rect = this.canvas.getBoundingClientRect();
-                this.mouseX = e.clientX - rect.left;
-                this.mouseY = this.canvas.height - (e.clientY - rect.top);
-                return;
-            }
             const rect = this.canvas.getBoundingClientRect();
             const mouseX = e.clientX - rect.left;
             const mouseY = e.clientY - rect.top;
 
-            this.draggingObject.x = mouseX - this.dragOffset.x;
-            this.draggingObject.y = mouseY - this.dragOffset.y;
+            if (!this.draggingObject) {
+                //u_mouse 전달
+                this.mouseX = mouseX;
+                this.mouseY = this.canvas.height - mouseY;
 
-            this._updateSpriteMvpMatrix(this.draggingObject);
+                // 마우스 오버 체크 및 툴팁 표시
+                let hoveredObj = null;
+                for (let i = this.renderableObjects.length - 1; i >= 0; i--) {
+                    const obj = this.renderableObjects[i];
+                    if ((obj.type === '2d_sprite' || obj.type === '3d_model') && obj.visible !== false) {
+                        if (this._isPointInObject(obj, mouseX, mouseY)) {
+                            hoveredObj = obj;
+                            break;
+                        }
+                    }
+                }
+
+                if (hoveredObj) {
+                    this.tooltip.style.display = 'block';
+                    this.tooltip.style.left = (e.clientX + 15) + 'px';
+                    this.tooltip.style.top = (e.clientY + 15) + 'px';
+                    if (hoveredObj.type === '3d_model') {
+                        this.tooltip.innerText = "좌클릭: 이동\n우클릭: 회전\n휠: 크기조절";
+                    } else {
+                        this.tooltip.innerText = "좌클릭: 이동\n휠: 크기조절";
+                    }
+                } else {
+                    this.tooltip.style.display = 'none';
+                }
+                return;
+            }
+            
+            this.tooltip.style.display = 'none'; // 드래그 중에는 툴팁 숨김
+
+            if (this.draggingObject.type === '3d_model') {
+                const dx = mouseX - this.dragStartMouse.x;
+                const dy = mouseY - this.dragStartMouse.y;
+
+                if (e.buttons === 2) { // 우클릭: 회전
+                    const sensitivity = 0.01;
+                    this.draggingObject.rotationY = this.dragStartObj.rotationY + dx * sensitivity;
+                    this.draggingObject.rotationX = this.dragStartObj.rotationX + dy * sensitivity;
+                } else { // 좌클릭: 이동
+                    // 화면 픽셀 이동을 월드 좌표 이동으로 근사 변환
+                    // 카메라 거리와 FOV를 기반으로 스케일 계산
+                    const dist = Math.abs(this.camera.position[2] - this.draggingObject.z);
+                    const viewHeight = 2 * Math.tan(this.camera.fov / 2) * dist;
+                    const scale = viewHeight / this.canvas.height;
+
+                    this.draggingObject.x = this.dragStartObj.x + dx * scale;
+                    this.draggingObject.y = this.dragStartObj.y - dy * scale; // Y축 반전
+                }
+            } else {
+                this.draggingObject.x = mouseX - this.dragOffset.x;
+                this.draggingObject.y = mouseY - this.dragOffset.y;
+                this._updateSpriteMvpMatrix(this.draggingObject);
+            }
         });
         this.canvas.addEventListener('mouseleave', (e) => {
             if (!this.draggingObject) {
                 // 중앙으로 초기화
                 this.mouseX = e.clientX - this.canvas.getBoundingClientRect().left;
                 this.mouseY = e.clientY - this.canvas.getBoundingClientRect().top;
+                if (this.tooltip) this.tooltip.style.display = 'none';
             }
         });
         window.addEventListener('mouseup', (e) => {
-            if (this.draggingObject && this.onObjectMoved) {
-                this.onObjectMoved(this.draggingObject.id, this.draggingObject.x, this.draggingObject.y);
+            if (this.draggingObject) {
+                if (this.onObjectMoved) this.onObjectMoved(this.draggingObject.id, this.draggingObject.x, this.draggingObject.y);
+                if (this.onObjectRotated) this.onObjectRotated(this.draggingObject.id, this.draggingObject.rotationX, this.draggingObject.rotationY, this.draggingObject.rotationZ);
             }
             this.draggingObject = null;
         });
@@ -317,9 +401,12 @@ export default class Nijiiro {
                 case '3d_model':
                     // Reset model matrix to identity
                     mat4.identity(obj.modelMatrix);
-                    // Example: Rotate the model over time
-                    mat4.rotateY(obj.modelMatrix, obj.modelMatrix, timeInSeconds * 0.5);
-                    mat4.rotateX(obj.modelMatrix, obj.modelMatrix, timeInSeconds * 0.3);
+                    // Apply transforms from object properties
+                    mat4.translate(obj.modelMatrix, obj.modelMatrix, vec3.fromValues(obj.x, obj.y, obj.z));
+                    mat4.rotateX(obj.modelMatrix, obj.modelMatrix, obj.rotationX);
+                    mat4.rotateY(obj.modelMatrix, obj.modelMatrix, obj.rotationY);
+                    mat4.rotateZ(obj.modelMatrix, obj.modelMatrix, obj.rotationZ);
+                    mat4.scale(obj.modelMatrix, obj.modelMatrix, vec3.fromValues(obj.scaleX, obj.scaleY, obj.scaleZ));
 
                     if (obj.uModelMatrixLoc) this.gl.uniformMatrix4fv(obj.uModelMatrixLoc, false, obj.modelMatrix);
                     if (obj.uViewProjectionMatrixLoc) this.gl.uniformMatrix4fv(obj.uViewProjectionMatrixLoc, false, this.camera.viewProjectionMatrix);
@@ -372,6 +459,9 @@ export default class Nijiiro {
             // TODO: Delete textures, framebuffers for obj.type 'framebuffer' or '2d_sprite'
         });
         this.renderableObjects = [];
+        if (this.tooltip && this.tooltip.parentNode) {
+            this.tooltip.parentNode.removeChild(this.tooltip);
+        }
         this.gl = null;
     }
 
@@ -550,8 +640,143 @@ export default class Nijiiro {
         return { vao, positionVbo, normalVbo, texCoordVbo, vertexCount: positions.length / 3 };
     }
 
+    // Helper to setup geometry from arrays
+    _setupGeometryFromArrays(positions, normals, texCoords) {
+        if (!this.gl) return { vao: null, positionVbo: null, normalVbo: null, texCoordVbo: null, vertexCount: 0 };
+
+        const vao = this.gl.createVertexArray();
+        this.gl.bindVertexArray(vao);
+
+        const positionVbo = this.gl.createBuffer();
+        this.gl.bindBuffer(this.gl.ARRAY_BUFFER, positionVbo);
+        this.gl.bufferData(this.gl.ARRAY_BUFFER, new Float32Array(positions), this.gl.STATIC_DRAW);
+        this.gl.enableVertexAttribArray(0);
+        this.gl.vertexAttribPointer(0, 3, this.gl.FLOAT, false, 0, 0);
+
+        const normalVbo = this.gl.createBuffer();
+        this.gl.bindBuffer(this.gl.ARRAY_BUFFER, normalVbo);
+        this.gl.bufferData(this.gl.ARRAY_BUFFER, new Float32Array(normals), this.gl.STATIC_DRAW);
+        this.gl.enableVertexAttribArray(1);
+        this.gl.vertexAttribPointer(1, 3, this.gl.FLOAT, false, 0, 0);
+
+        const texCoordVbo = this.gl.createBuffer();
+        this.gl.bindBuffer(this.gl.ARRAY_BUFFER, texCoordVbo);
+        this.gl.bufferData(this.gl.ARRAY_BUFFER, new Float32Array(texCoords), this.gl.STATIC_DRAW);
+        this.gl.enableVertexAttribArray(2);
+        this.gl.vertexAttribPointer(2, 2, this.gl.FLOAT, false, 0, 0);
+
+        this.gl.bindVertexArray(null);
+        this.gl.bindBuffer(this.gl.ARRAY_BUFFER, null);
+
+        return { vao, positionVbo, normalVbo, texCoordVbo, vertexCount: positions.length / 3 };
+    }
+
+    _setupSphereGeometry(radius = 1, latBands = 30, longBands = 30) {
+        const positions = [];
+        const normals = [];
+        const texCoords = [];
+
+        for (let lat = 0; lat < latBands; lat++) {
+            const theta1 = (lat * Math.PI) / latBands;
+            const theta2 = ((lat + 1) * Math.PI) / latBands;
+
+            for (let long = 0; long < longBands; long++) {
+                const phi1 = (long * 2 * Math.PI) / longBands;
+                const phi2 = ((long + 1) * 2 * Math.PI) / longBands;
+
+                const pushVert = (theta, phi) => {
+                    const sinTheta = Math.sin(theta);
+                    const cosTheta = Math.cos(theta);
+                    const sinPhi = Math.sin(phi);
+                    const cosPhi = Math.cos(phi);
+
+                    const x = cosPhi * sinTheta;
+                    const y = cosTheta;
+                    const z = sinPhi * sinTheta;
+                    const u = 1 - (phi / (2 * Math.PI));
+                    const v = 1 - (theta / Math.PI);
+
+                    positions.push(radius * x, radius * y, radius * z);
+                    normals.push(x, y, z);
+                    texCoords.push(u, v);
+                };
+
+                pushVert(theta1, phi1);
+                pushVert(theta2, phi1);
+                pushVert(theta2, phi2);
+
+                pushVert(theta1, phi1);
+                pushVert(theta2, phi2);
+                pushVert(theta1, phi2);
+            }
+        }
+        return this._setupGeometryFromArrays(positions, normals, texCoords);
+    }
+
+    _setupPlaneGeometry(width = 2, height = 2) {
+        const hw = width / 2;
+        const hh = height / 2;
+        // XY Plane
+        const positions = [
+            -hw, -hh, 0,  hw, -hh, 0,  hw,  hh, 0,
+            -hw, -hh, 0,  hw,  hh, 0, -hw,  hh, 0
+        ];
+        const normals = [
+            0, 0, 1,  0, 0, 1,  0, 0, 1,
+            0, 0, 1,  0, 0, 1,  0, 0, 1
+        ];
+        const texCoords = [
+            0, 0,  1, 0,  1, 1,
+            0, 0,  1, 1,  0, 1
+        ];
+        return this._setupGeometryFromArrays(positions, normals, texCoords);
+    }
+
+    _setupTorusGeometry(radius = 0.7, tube = 0.3, radialSegments = 30, tubularSegments = 30) {
+        const positions = [];
+        const normals = [];
+        const texCoords = [];
+
+        for (let j = 0; j < radialSegments; j++) {
+            for (let i = 0; i < tubularSegments; i++) {
+                const u1 = (i / tubularSegments) * Math.PI * 2;
+                const u2 = ((i + 1) / tubularSegments) * Math.PI * 2;
+                const v1 = (j / radialSegments) * Math.PI * 2;
+                const v2 = ((j + 1) / radialSegments) * Math.PI * 2;
+
+                const pushVert = (u, v) => {
+                    const cu = Math.cos(u);
+                    const su = Math.sin(u);
+                    const cv = Math.cos(v);
+                    const sv = Math.sin(v);
+
+                    const x = (radius + tube * cv) * cu;
+                    const y = (radius + tube * cv) * su;
+                    const z = tube * sv;
+
+                    const nx = cv * cu;
+                    const ny = cv * su;
+                    const nz = sv;
+
+                    positions.push(x, y, z);
+                    normals.push(nx, ny, nz);
+                    texCoords.push(i / tubularSegments, j / radialSegments);
+                };
+
+                pushVert(u1, v1);
+                pushVert(u2, v1);
+                pushVert(u2, v2);
+
+                pushVert(u1, v1);
+                pushVert(u2, v2);
+                pushVert(u1, v2);
+            }
+        }
+        return this._setupGeometryFromArrays(positions, normals, texCoords);
+    }
+
     // New helper to create and configure a renderable object
-    _createRenderableObject(id, objectType, glslCode) {
+    _createRenderableObject(id, objectType, glslCode, modelType) {
         if (!this.gl) return null;
 
         const obj = {
@@ -584,6 +809,11 @@ export default class Nijiiro {
             height: 100, // 기본 크기
             scaleX: 1,
             scaleY: 1,
+            scaleZ: 1, // 3D 스케일
+            z: 0, // 3D Z 위치
+            rotationX: 0,
+            rotationY: 0,
+            rotationZ: 0,
             rotation: 0, // 회전 각도 (라디안)
         };
 
@@ -648,7 +878,22 @@ void main() {
     v_normal = mat3(u_modelMatrix) * a_normal; // Transform normal
     v_texCoord = a_texCoord;
 }`;
-                const cubeData = this._setupCubeGeometry();
+                let cubeData;
+                switch (modelType) {
+                    case 'sphere':
+                        cubeData = this._setupSphereGeometry();
+                        break;
+                    case 'plane':
+                        cubeData = this._setupPlaneGeometry();
+                        break;
+                    case 'torus':
+                        cubeData = this._setupTorusGeometry();
+                        break;
+                    case 'cube':
+                    default:
+                        cubeData = this._setupCubeGeometry();
+                        break;
+                }
                 obj.vao = cubeData.vao;
                 obj.vbo = cubeData.positionVbo; // Renamed from vbo to positionVbo
                 obj.normalVbo = cubeData.normalVbo;
@@ -757,11 +1002,11 @@ void main() {
     }
 
     // `loadShader` is now a wrapper that creates/updates an object in the scene
-    loadShader(glslCode, objectType, objectId) { // objectId is now required
+    loadShader(glslCode, objectType, objectId, modelType) { // objectId is now required
 
         // Find existing object by ID
         const existingObjIndex = this.renderableObjects.findIndex(o => o.id === objectId);
-        let renderableObj = this._createRenderableObject(objectId, objectType, glslCode);
+        let renderableObj = this._createRenderableObject(objectId, objectType, glslCode, modelType);
 
         if (renderableObj) {
             if (existingObjIndex !== -1) {
@@ -793,6 +1038,39 @@ void main() {
         // TODO: This should probably also trigger a scene sort/re-render logic
     }
 
+    // 3D 오브젝트 생성 (index.js 호환용)
+    create3DObject(id, type) {
+        // loadShader가 호출될 때 modelType이 전달되므로 여기서는 특별한 작업을 하지 않아도 됩니다.
+        // 필요하다면 여기서 강제로 지오메트리를 업데이트하는 로직을 추가할 수 있습니다.
+    }
+
+    // 오브젝트 제거 및 리소스 해제
+    removeObject(objectId) {
+        const index = this.renderableObjects.findIndex(o => o.id === objectId);
+        if (index !== -1) {
+            const obj = this.renderableObjects[index];
+            if (obj.program) this.gl.deleteProgram(obj.program);
+            if (obj.vao) this.gl.deleteVertexArray(obj.vao);
+            if (obj.vbo) this.gl.deleteBuffer(obj.vbo);
+            if (obj.normalVbo) this.gl.deleteBuffer(obj.normalVbo);
+            if (obj.texCoordVbo) this.gl.deleteBuffer(obj.texCoordVbo);
+            if (obj.sceneUBO) this.gl.deleteBuffer(obj.sceneUBO);
+            if (obj.framebuffer) this.gl.deleteFramebuffer(obj.framebuffer);
+            if (obj.framebufferTexture) this.gl.deleteTexture(obj.framebufferTexture);
+            if (obj.texture) this.gl.deleteTexture(obj.texture);
+            this.renderableObjects.splice(index, 1);
+        }
+    }
+
+    // 유효하지 않은 오브젝트 정리 (삭제된 오브젝트 제거)
+    cleanupUnusedObjects(validIds) {
+        for (let i = this.renderableObjects.length - 1; i >= 0; i--) {
+            if (!validIds.includes(this.renderableObjects[i].id)) {
+                this.removeObject(this.renderableObjects[i].id);
+            }
+        }
+    }
+
     setObjectVisibility(objectId, visible) {
         const obj = this.renderableObjects.find(o => o.id === objectId);
         if (obj) {
@@ -810,11 +1088,22 @@ void main() {
         }
     }
 
-    setObjectScale(id, scaleX, scaleY) {
+    setObjectScale(id, scaleX, scaleY, scaleZ) {
         const obj = this.renderableObjects.find(o => o.id === id);
         if (obj) {
             obj.scaleX = scaleX;
             obj.scaleY = scaleY;
+            if (scaleZ !== undefined) obj.scaleZ = scaleZ;
+            this._updateSpriteMvpMatrix(obj);
+        }
+    }
+
+    setObjectRotation(id, rotationX, rotationY, rotationZ) {
+        const obj = this.renderableObjects.find(o => o.id === id);
+        if (obj) {
+            obj.rotationX = rotationX || 0;
+            obj.rotationY = rotationY || 0;
+            obj.rotationZ = rotationZ || 0;
             this._updateSpriteMvpMatrix(obj);
         }
     }
@@ -974,27 +1263,68 @@ void main() {
         return (value & (value - 1)) === 0;
     }
     _isPointInObject(obj, x, y) {
-        if (obj.type !== '2d_sprite') return false;
+        if (obj.type === '2d_sprite') {
+            // 1. 오브젝트 중심점 기준 상대 좌표 계산
+            const centerX = obj.x + obj.width / 2;
+            const centerY = obj.y + obj.height / 2;
+            const localX = x - centerX;
+            const localY = y - centerY;
 
-        // 1. 오브젝트 중심점 기준 상대 좌표 계산
-        const centerX = obj.x + obj.width / 2;
-        const centerY = obj.y + obj.height / 2;
-        const localX = x - centerX;
-        const localY = y - centerY;
+            // 2. 회전 역변환 (클릭 좌표를 오브젝트의 로컬 좌표계로 회전)
+            const cos = Math.cos(-obj.rotation);
+            const sin = Math.sin(-obj.rotation);
+            const rotatedX = localX * cos - localY * sin;
+            const rotatedY = localX * sin + localY * cos;
 
-        // 2. 회전 역변환 (클릭 좌표를 오브젝트의 로컬 좌표계로 회전)
-        const cos = Math.cos(-obj.rotation);
-        const sin = Math.sin(-obj.rotation);
-        const rotatedX = localX * cos - localY * sin;
-        const rotatedY = localX * sin + localY * cos;
+            // 3. 스케일이 적용된 로컬 크기 내에 있는지 확인
+            const halfWidth = Math.abs(obj.width * obj.scaleX) / 2;
+            const halfHeight = Math.abs(obj.height * obj.scaleY) / 2;
 
-        // 3. 스케일이 적용된 로컬 크기 내에 있는지 확인
-        const halfWidth = Math.abs(obj.width * obj.scaleX) / 2;
-        const halfHeight = Math.abs(obj.height * obj.scaleY) / 2;
+            return rotatedX >= -halfWidth && rotatedX <= halfWidth &&
+                rotatedY >= -halfHeight && rotatedY <= halfHeight;
+        } else if (obj.type === '3d_model') {
+            // 3D 모델 레이캐스팅 (구 충돌 근사)
+            const ray = this._getRayFromMouse(x, y);
+            const center = vec3.fromValues(obj.x, obj.y, obj.z);
+            // 스케일 중 가장 큰 값을 기준으로 반지름 설정 (기본 반지름 1)
+            const maxScale = Math.max(obj.scaleX, Math.max(obj.scaleY, obj.scaleZ));
+            const radius = 1.0 * maxScale;
 
-        return rotatedX >= -halfWidth && rotatedX <= halfWidth &&
-            rotatedY >= -halfHeight && rotatedY <= halfHeight;
+            return this._raySphereIntersect(ray.origin, ray.direction, center, radius);
+        }
+        return false;
     }
+
+    _getRayFromMouse(mouseX, mouseY) {
+        const x = (mouseX / this.canvas.width) * 2 - 1;
+        const y = -((mouseY / this.canvas.height) * 2 - 1); // Y축 반전
+
+        const invVP = mat4.create();
+        mat4.invert(invVP, this.camera.viewProjectionMatrix);
+
+        const near = vec3.fromValues(x, y, -1);
+        const far = vec3.fromValues(x, y, 1);
+
+        vec3.transformMat4(near, near, invVP);
+        vec3.transformMat4(far, far, invVP);
+
+        const dir = vec3.create();
+        vec3.subtract(dir, far, near);
+        vec3.normalize(dir, dir);
+
+        return { origin: near, direction: dir };
+    }
+
+    _raySphereIntersect(rayOrigin, rayDir, sphereCenter, radius) {
+        const oc = vec3.create();
+        vec3.subtract(oc, rayOrigin, sphereCenter);
+        const b = vec3.dot(oc, rayDir);
+        const c = vec3.dot(oc, oc) - radius * radius;
+        const h = b * b - c;
+        if (h < 0.0) return false; // 교차하지 않음
+        return true;
+    }
+
     // 2D 스프라이트의 MVP 매트릭스를 계산하고 업데이트하는 헬퍼 함수
     _updateSpriteMvpMatrix(obj) {
         if (!this.gl || obj.type !== '2d_sprite') return;

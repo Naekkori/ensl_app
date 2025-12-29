@@ -1,66 +1,41 @@
 import { PopupMsg } from './popup.js';
-// IndexedDB 관련 상수 및 헬퍼 함수
-const DB_NAME = 'EnslImageDB';
-const STORE_NAME = 'images';
+
+// 웹 워커 초기화
+const worker = new Worker(new URL('./file_browser.worker.js', import.meta.url), { type: 'module' });
+
 var Selected = [];
 var IsSelected = false;
 
-async function openIndexedDB() {
+function runWorkerTask(type, data) {
     return new Promise((resolve, reject) => {
-        const request = indexedDB.open(DB_NAME, 1);
+        const id = Date.now().toString() + Math.random().toString();
 
-        request.onupgradeneeded = (event) => {
-            const db = event.target.result;
-            if (!db.objectStoreNames.contains(STORE_NAME)) {
-                db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+        const handleMessage = (e) => {
+            if (e.data.id !== id) return;
+
+            const msg = e.data;
+            if (msg.type === 'PROGRESS') {
+                showLoadingFechan(msg.message);
+            } else if (msg.type === 'COMPLETE') {
+                worker.removeEventListener('message', handleMessage);
+                resolve(msg.result);
+            } else if (msg.type === 'ERROR') {
+                worker.removeEventListener('message', handleMessage);
+                reject(new Error(msg.error));
             }
         };
 
-        request.onsuccess = (event) => {
-            resolve(event.target.result);
-        };
-
-        request.onerror = (event) => {
-            console.error("IndexedDB error:", event.target.errorCode);
-            reject("IndexedDB 열기 실패");
-        };
+        worker.addEventListener('message', handleMessage);
+        worker.postMessage({ id, type, data });
     });
 }
 
 export async function saveImageToIndexedDB(id, dataUrl) {
-    const db = await openIndexedDB();
-    return new Promise((resolve, reject) => {
-        const transaction = db.transaction([STORE_NAME], 'readwrite');
-        const store = transaction.objectStore(STORE_NAME);
-        const request = store.put({ id: id, dataUrl: dataUrl });
-
-        request.onsuccess = () => {
-            resolve();
-        };
-
-        request.onerror = (event) => {
-            console.error("IndexedDB 저장 실패:", event.target.errorCode);
-            reject("이미지 저장 실패");
-        };
-    });
+    return runWorkerTask('SAVE_IMAGE', { imageId: id, dataUrl: dataUrl });
 }
 
 export async function loadImageFromIndexedDB(id) {
-    const db = await openIndexedDB();
-    return new Promise((resolve, reject) => {
-        const transaction = db.transaction([STORE_NAME], 'readonly');
-        const store = transaction.objectStore(STORE_NAME);
-        const request = store.get(id);
-
-        request.onsuccess = (event) => {
-            resolve(event.target.result ? event.target.result.dataUrl : null);
-        };
-
-        request.onerror = (event) => {
-            console.error("IndexedDB 로드 실패:", event.target.errorCode);
-            reject("이미지 로드 실패");
-        };
-    });
+    return runWorkerTask('LOAD_IMAGE', id);
 }
 
 // 파일 선택 다이얼로그를 띄우고 이미지 Data URL을 반환하는 함수
@@ -85,18 +60,8 @@ export async function openImageFileDialog() {
             }
             showLoadingFechan(`파일을 읽어오는 중... (0/${files.length})`);
             try {
-                let loadedCount = 0;
-                const promises = files.map(file => new Promise((res, rej) => {
-                    const reader = new FileReader();
-                    reader.onload = (e) => {
-                        loadedCount++;
-                        showLoadingFechan(`파일을 읽어오는 중... (${loadedCount}/${files.length})`);
-                        res(e.target.result);
-                    };
-                    reader.onerror = () => rej("파일 읽기 실패");
-                    reader.readAsDataURL(file);
-                }));
-                const results = await Promise.all(promises);
+                // 워커에게 파일 읽기 위임
+                const results = await runWorkerTask('READ_FILES', files);
                 resolve(results);
             } catch (e) {
                 reject(e);
@@ -116,37 +81,10 @@ export async function openImageFileDialog() {
 }
 
 export async function getAllimageFromIndexedDB() {
-    const db = await openIndexedDB();
-    return new Promise((resolve, reject) => {
-        const transaction = db.transaction([STORE_NAME], 'readonly');
-        const store = transaction.objectStore(STORE_NAME);
-        const request = store.getAll();
-
-        request.onsuccess = (event) => {
-            resolve(event.target.result);
-        };
-        request.onerror = (event) => {
-            console.error("IndexedDB 로드 실패:", event.target.errorCode);
-            reject("이미지 로드 실패");
-        }
-    });
+    return runWorkerTask('GET_ALL_IMAGES');
 }
 export async function deleteImageFromIndexedDB(id) {
-    const db = await openIndexedDB();
-    return new Promise((resolve, reject) => {
-        const transaction = db.transaction([STORE_NAME], 'readwrite');
-        const store = transaction.objectStore(STORE_NAME);
-        const request = store.delete(id);
-
-        request.onsuccess = () => {
-            resolve();
-        };
-
-        request.onerror = (event) => {
-            console.error("IndexedDB 삭제 실패:", event.target.errorCode);
-            reject("이미지 삭제 실패");
-        };
-    });
+    return runWorkerTask('DELETE_IMAGE', id);
 }
 export async function openFileManager(options = {}) {
     let defaultOption = {

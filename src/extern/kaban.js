@@ -3,10 +3,34 @@
  * ZIP 아카이브 기반 프로젝트 패키징/로드
  */
 import { PopupMsg } from './popup.js';
-import JSZip from 'jszip';
-import { hideLoadingFechan, loadImageFromIndexedDB, saveImageToIndexedDB, showLoadingFechan } from './file_browser.js';
+import { hideLoadingFechan, showLoadingFechan } from './file_browser.js';
 
-const OBJECT_TYPE_2D_SPRITE = '2d_sprite';
+// 웹 워커 초기화
+const worker = new Worker(new URL('./kaban.worker.js', import.meta.url), { type: 'module' });
+
+function runWorkerTask(type, data) {
+    return new Promise((resolve, reject) => {
+        const id = Date.now().toString() + Math.random().toString();
+
+        const handleMessage = (e) => {
+            if (e.data.id !== id) return;
+
+            const msg = e.data;
+            if (msg.type === 'PROGRESS') {
+                showLoadingFechan(msg.message);
+            } else if (msg.type === 'COMPLETE') {
+                worker.removeEventListener('message', handleMessage);
+                resolve(msg.result);
+            } else if (msg.type === 'ERROR') {
+                worker.removeEventListener('message', handleMessage);
+                reject(new Error(msg.error));
+            }
+        };
+
+        worker.addEventListener('message', handleMessage);
+        worker.postMessage({ id, type, data });
+    });
+}
 
 /**
  * 프로젝트 데이터를 .kaban (zip) 파일로 저장합니다.
@@ -21,35 +45,9 @@ export async function KabanSave(projectData, fileName = 'project.kaban') {
         }
         showLoadingFechan("프로젝트 를 저장하고 있어요...");
 
-        const zip = new JSZip();
+        // 워커를 통해 ZIP 생성 (Blob 반환)
+        const blob = await runWorkerTask('SAVE', projectData);
 
-        // 1. project.json 파일을 zip에 추가
-        zip.file("project.json", JSON.stringify(projectData, null, 2));
-
-        // 2. 이미지 데이터를 수집하여 zip에 추가
-        for (const obj of projectData.objects) {
-            if (obj.type === OBJECT_TYPE_2D_SPRITE) {
-                try {
-                    const imageDataUrl = await loadImageFromIndexedDB(obj.id);
-                    if (imageDataUrl) {
-                        const parts = imageDataUrl.split(',');
-                        const mimeType = parts[0].match(/:(.*?);/)[1];
-                        let extension = mimeType.split('/')[1];
-                        if (extension === 'jpeg') extension = 'jpg'; // 확장자 정규화
-
-                        const base64Data = parts[1];
-                        const imageName = `${obj.id}.${extension}`;
-
-                        zip.file(imageName, base64Data, { base64: true });
-                    }
-                } catch (e) {
-                    console.warn(`'${obj.name}'(${obj.id})의 이미지 데이터를 불러오는 데 실패했습니다:`, e);
-                }
-            }
-        }
-
-        // 3. Zip 파일 생성
-        const blob = await zip.generateAsync({ type: "blob", compression: "DEFLATE" });
         // 4. File System Access API를 사용하여 저장
         if (window.showSaveFilePicker) {
             const handle = await window.showSaveFilePicker({
@@ -150,41 +148,11 @@ export async function KabanLoad() {
 
 async function processKabanFile(file) {
     try {
-        const zip = await JSZip.loadAsync(file);
-        const projectJsonFile = zip.file("project.json");
-
-        if (!projectJsonFile) {
-            throw new Error("project.json 파일을 찾을 수 없습니다.");
-        }
-        showLoadingFechan("프로젝트 를 로드하고 있어요... (프로젝트 구조 읽는중...)");
-        const projectJson = await projectJsonFile.async("string");
-        const projectData = JSON.parse(projectJson);
-        // 이미지 파일들을 IndexedDB에 저장
-        const imagePromises = [];
-        zip.forEach((relativePath, zipEntry) => {
-            if (!zipEntry.dir && zipEntry.name !== "project.json") {
-                const promise = (async () => {
-                    try {
-                        const base64Data = await zipEntry.async("base64");
-                        const nameParts = zipEntry.name.split('.');
-                        const objectId = nameParts.slice(0, -1).join('.');
-                        const extension = nameParts.pop();
-                        const mimeType = `image/${extension === 'jpg' ? 'jpeg' : extension}`;
-                        const dataUrl = `data:${mimeType};base64,${base64Data}`;
-                        showLoadingFechan(`프로젝트 를 로드하고 있어요... (${objectId}.${extension} 이미지 로딩중...)`);
-                        await saveImageToIndexedDB(objectId, dataUrl);
-                    } catch (e) {
-                        console.warn(`'${zipEntry.name}' 이미지를 IndexedDB에 저장하는 데 실패했습니다:`, e);
-                    }
-                })();
-                imagePromises.push(promise);
-            }
-        });
-
-        await Promise.all(imagePromises);
+        showLoadingFechan("프로젝트 파일을 분석하고 있어요...");
+        // 워커를 통해 ZIP 해제 및 데이터 로드
+        const projectData = await runWorkerTask('LOAD', file);
         hideLoadingFechan();
         return projectData;
-
     } catch (error) {
         console.error("KabanLoad Error:", error);
         new PopupMsg("로드 실패", `프로젝트 파일을 여는 중 오류가 발생했습니다. 파일이 손상되었거나 유효하지 않은 형식입니다.`).show();
@@ -209,8 +177,12 @@ export async function KabanInitPayload() {
     if (payload) {
         try {
             showLoadingFechan("공유링크 를 받았습니다, 로드중...");
-            // URLSearchParams가 '+'를 공백으로 변환했을 수 있으므로 복구
-            const fixedPayload = payload.replace(/ /g, '+');
+            // URLSearchParams가 '+'를 공백으로 변환했을 수 있으므로 복구 및 URL Safe 문자 처리
+            let fixedPayload = payload.replace(/ /g, '+').replace(/-/g, '+').replace(/_/g, '/');
+            // 패딩 보정
+            while (fixedPayload.length % 4) {
+                fixedPayload += '=';
+            }
             const bytechar = atob(fixedPayload);
             const byteArray = new Uint8Array(bytechar.length);
             for (let i = 0; i < bytechar.length; i++) {
@@ -218,6 +190,8 @@ export async function KabanInitPayload() {
             }
             let blob = new Blob([byteArray], { type: 'application/zip' });
             const data = await processKabanFile(blob);
+            const cleanUrl = window.location.origin + window.location.pathname;
+            window.history.replaceState({}, '', cleanUrl);
             return data;
         } catch (error) {
             console.error("Payloading Failed:", error);
@@ -235,43 +209,10 @@ export async function KabanGenerateB64(projectData) {
             throw new Error("저장할 데이터가 없습니다.");
         }
 
-        const zip = new JSZip();
-
-        // 1. project.json 파일을 zip에 추가
-        zip.file("project.json", JSON.stringify(projectData, null, 2));
-
-        // 2. 이미지 데이터를 수집하여 zip에 추가
-        for (const obj of projectData.objects) {
-            if (obj.type === OBJECT_TYPE_2D_SPRITE) {
-                try {
-                    const imageDataUrl = await loadImageFromIndexedDB(obj.id);
-                    if (imageDataUrl) {
-                        const parts = imageDataUrl.split(',');
-                        const mimeType = parts[0].match(/:(.*?);/)[1];
-                        let extension = mimeType.split('/')[1];
-                        if (extension === 'jpeg') extension = 'jpg'; // 확장자 정규화
-
-                        const base64Data = parts[1];
-                        const imageName = `${obj.id}.${extension}`;
-
-                        zip.file(imageName, base64Data, { base64: true });
-                    }
-                } catch (e) {
-                    console.warn(`'${obj.name}'(${obj.id})의 이미지 데이터를 불러오는 데 실패했습니다:`, e);
-                }
-            }
-        }
-
-        // 3. Zip 파일 생성
-        const blob = await zip.generateAsync({ type: "blob", compression: "DEFLATE" });
-
-        //4. b64 로 인코딩
-        return new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onloadend = () => resolve(reader.result.split(',')[1]);
-            reader.onerror = reject;
-            reader.readAsDataURL(blob);
-        });
+        showLoadingFechan("데이터를 인코딩하고 있어요...");
+        // 워커를 통해 Base64 생성
+        const base64 = await runWorkerTask('GENERATE_B64', projectData);
+        return base64;
     } catch (error) {
         console.error("KabanGenerateB64 Error:", error);
         new PopupMsg("인코딩 오류", `파일 을 인코딩 하는 중 오류가 발생했습니다. ${error.message}`).show();
