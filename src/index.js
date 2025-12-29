@@ -22,7 +22,7 @@ import {
     saveImageToIndexedDB,
     showLoadingFechan
 } from './extern/file_browser.js';
-import { KabanLoad, KabanSave } from './extern/kaban.js';
+import { KabanGenerateB64, KabanInitPayload, KabanLoad, KabanSave } from './extern/kaban.js';
 import Nijiiro from './extern/niji_iro';
 import init, { generate_shader_from_json, output_info } from './extern/pkg/code_kagami.js';
 import { PopupMsg } from './extern/popup.js';
@@ -847,6 +847,20 @@ const AboutPopupTemplate = `
       </div>
     </div>
 `;
+const SharePopupTemplate = `
+    <div style="padding: 1em;">
+        <div class="sp-select-method-title">
+            <span>공유방식:</span>
+            <select id="shareMethodSelect">
+            </select>
+            <button id="shareCopyBtn" class="popup-btn popup-btn-secondary" style="margin-left: 5px; padding: 5px 10px; font-size: 12px;">복사</button>
+        </div>
+        <div class="sp-select-content">
+            <pre id="shareLinkCode">
+            </pre>
+        </div>
+    </div
+`;
 const viewCode = document.getElementById("view_code");
 const refreshBtn = document.getElementById("refreshBtn");
 const themeToggleBtn = document.getElementById('themeToggleBtn');
@@ -857,6 +871,7 @@ const saveProjectBtn = document.getElementById('saveProjectBtn');
 const loadProjectBtn = document.getElementById('loadProjectBtn');
 const newProjectBtn = document.getElementById('newProjectBtn');
 const infoBtn = document.getElementById('infoBtn');
+const shareBtn = document.getElementById('shareBtn');
 if (saveProjectBtn) {
     saveProjectBtn.addEventListener('click', async () => {
         showLoadingFechan("프로젝트를 저장하고 있어요...");
@@ -870,7 +885,6 @@ if (loadProjectBtn) {
     loadProjectBtn.addEventListener('click', async () => {
         const loadedData = await KabanLoad();
         if (loadedData) {
-            showLoadingFechan("프로젝트를 로드하고 있어요...");
             // 불러온 데이터로 localStorage 덮어쓰기
             localStorage.setItem(projectStorageKey, JSON.stringify(loadedData));
 
@@ -884,8 +898,59 @@ if (loadProjectBtn) {
             runCode();
             await restoreTexture();
             updateUndoRedoButtons();
-            hideLoadingFechan();
         }
+    });
+}
+if (shareBtn) {
+    shareBtn.addEventListener('click', async () => {
+        showLoadingFechan("잠시만 기다려 주세요, 공유링크 를 만들고 있어요.");
+        let makeFile = await KabanGenerateB64(projectState);
+        if (!makeFile) {
+            hideLoadingFechan();
+            return;
+        }
+        hideLoadingFechan();
+
+        const content = document.createElement('div');
+        content.innerHTML = SharePopupTemplate;
+
+        const select = content.querySelector('#shareMethodSelect');
+        const pre = content.querySelector('#shareLinkCode');
+        const copyBtn = content.querySelector('#shareCopyBtn');
+        const options = [
+            { text: 'URL 링크', value: 'url' },
+            { text: 'Discord 마크다운', value: 'discord' }
+        ];
+        options.forEach(opt => {
+            const option = document.createElement('option');
+            option.value = opt.value;
+            option.textContent = opt.text;
+            select.appendChild(option);
+        });
+
+        const baseUrl = window.location.origin + window.location.pathname;
+        const shareUrl = `${baseUrl}#payload=${encodeURIComponent(makeFile)}`;
+        const updateView = () => {
+            if (select.value === 'url') pre.textContent = shareUrl;
+            else pre.textContent = `[${projectState.projectName}](${shareUrl})`;
+        };
+        select.addEventListener('change', updateView);
+        updateView();
+
+        copyBtn.addEventListener('click', () => {
+            navigator.clipboard.writeText(pre.textContent).then(() => {
+                const originalText = copyBtn.textContent;
+                copyBtn.textContent = "완료!";
+                setTimeout(() => {
+                    copyBtn.textContent = originalText;
+                }, 1000);
+            });
+        });
+
+        new PopupMsg("공유하기", content, {
+            showCloseButton: true,
+            buttons: []
+        }).show();
     });
 }
 if (newProjectBtn) {
@@ -1231,7 +1296,6 @@ window.addEventListener('keydown', async (e) => {
 window.addEventListener('keydown', async (e) => {
     if ((e.ctrlKey || e.metaKey) && (e.key === 'o' || e.key === 'O')) {
         e.preventDefault();
-        showLoadingFechan("프로젝트를 불러오고 있어요...");
         const loadedData = await KabanLoad();
         if (loadedData) {
             localStorage.setItem(projectStorageKey, JSON.stringify(loadedData));
@@ -1240,7 +1304,6 @@ window.addEventListener('keydown', async (e) => {
             await restoreTexture();
             updateUndoRedoButtons();
         }
-        hideLoadingFechan();
     }
 });
 // =========================================================
@@ -1334,90 +1397,6 @@ const runCode = () => {
 // =========================================================
 // 7. 초기화 순서 및 스타일 주입
 // =========================================================
-const style = document.createElement('style');
-style.innerHTML = `
-    .object-list li { 
-        position: relative; 
-        cursor: pointer;
-        display: flex; /* 자식 요소들을 가로로 배열 */
-        align-items: center; /* 세로 중앙 정렬 */
-        padding-right: 5px; /* more-icon이 겹치지 않도록 여백 추가 */
-    }
-    .object-list li span {
-        flex-grow: 1; /* 이름이 가능한 많은 공간을 차지하도록 */
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-    .objec-list img{
-        width: 1em;
-        height: 1em;
-        margin-right: 5px
-    }
-    .object-actions {
-        display: flex;
-        align-items: center;
-        gap: 2px; /* 이미지 버튼과의 간격을 조절 */
-    }
-    .action-icon {
-        width: 24px;
-        height: 24px;
-        cursor: pointer;
-        vertical-align: middle;
-        filter: invert(1); /* Light mode: white -> black */
-    }
-    body.dark-mode .action-icon {
-        filter: none; /* Dark mode: white -> white */
-    }
-    .object-list .more-icon {
-        position: static; /* absolute 대신 static */
-        transform: none; /* 변환 제거 */
-        /* display: none; */ /* 이 부분을 제거합니다 */
-        display: block; /* 항상 보이도록 설정 */
-        width: 24px;
-        height: 24px;
-        cursor: pointer;
-        border-radius: 4px;
-        flex-shrink: 0; /* 공간을 줄이지 않도록 */
-    }
-    .object-list li:hover .more-icon, .object-list li.active .more-icon {
-        /* display: block; */ /* 이 부분을 제거합니다 */
-    }
-    .more-icon:hover { background-color: rgba(0,0,0,0.1); }
-    .more-icon svg { 
-        display: block; 
-        fill: #555; 
-        pointer-events: none; /* svg가 click이벤트 방해하지 않도록 */
-    }
-    body.dark-mode .more-icon svg { fill: #eee; }
-    #object-context-menu {
-        position: fixed;
-        background: white;
-        border: 1px solid #ccc;
-        box-shadow: 2px 2px 5px rgba(0,0,0,0.1);
-        z-index: 1001;
-        border-radius: 4px;
-        padding: 5px 0;
-        font-size: 14px;
-    }
-    body.dark-mode #object-context-menu {
-        background: #2e2e2e;
-        border-color: #555;
-        color: #eee;
-    }
-    .context-menu-item {
-        padding: 8px 15px;
-        cursor: pointer;
-    }
-    .context-menu-item:hover { background-color: #eee; }
-    body.dark-mode .context-menu-item:hover { background-color: #444; }
-    .object-list li.dragging { 
-        opacity: 0.5; 
-        background: #a2c3ff;
-        cursor: grabbing;
-    }
-`;
-document.head.appendChild(style);
 
 init().then(async () => {
     output_info();
@@ -1426,7 +1405,15 @@ init().then(async () => {
 
     setupNijiAppCallbacks(nijiApp);
 
-    loadProject();
+    // URL 페이로드 또는 로컬 스토리지에서 프로젝트 로드
+    const payloadData = await KabanInitPayload();
+    if (payloadData) {
+        // 페이로드 데이터가 있으면 localStorage에 저장
+        localStorage.setItem(projectStorageKey, JSON.stringify(payloadData));
+    }
+
+    // 프로젝트 로드 및 초기 렌더링 실행
+    loadProject(); // 이제 페이로드 또는 기존 데이터를 로드
     runCode();
     await restoreTexture();
     updateUndoRedoButtons();

@@ -3,7 +3,7 @@
 import * as Blockly from 'blockly';
 
 // glsl_set_fragcolor_texture 블록 정의
-Blockly.Blocks['glsl_set_fragcolor_texture'] = {
+const glsl_set_fragcolor_texture = {
     init: function() {
         this.appendValueInput('TEXTURE_SAMPLER')
             .setCheck('Expression')
@@ -17,7 +17,7 @@ Blockly.Blocks['glsl_set_fragcolor_texture'] = {
 };
 
 // glsl_texture_sampler_2d 블록 정의
-Blockly.Blocks['glsl_texture_sampler_2d'] = {
+const glsl_texture_sampler_2d = {
     init: function() {
         this.appendDummyInput()
             .appendField('Sample texture')
@@ -32,6 +32,6 @@ Blockly.Blocks['glsl_texture_sampler_2d'] = {
 };
 
 export const blocks = {
-    glsl_set_fragcolor_texture: Blockly.Blocks['glsl_set_fragcolor_texture'],
-    glsl_texture_sampler_2d: Blockly.Blocks['glsl_texture_sampler_2d'],
+    glsl_set_fragcolor_texture,
+    glsl_texture_sampler_2d,
 };

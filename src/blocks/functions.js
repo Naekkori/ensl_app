@@ -157,9 +157,6 @@ export const blocks = Blockly.common.createBlockDefinitionsFromJsonArray([
     functionReturn
 ]);
 
-// 3. 즉시 등록 (JSON 블록들)
-Blockly.common.defineBlocks(blocks);
-
 
 // =========================================================
 // 2. 동적 드롭다운 블록 직접 정의 (JavaScript 방식)

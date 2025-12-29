@@ -719,3 +719,127 @@ code {
 .dark-mode *::-webkit-scrollbar-thumb {
   background-color: #555;
 }
+
+.object-list li { 
+  position: relative; 
+  cursor: pointer;
+  display: flex; /* 자식 요소들을 가로로 배열 */
+  align-items: center; /* 세로 중앙 정렬 */
+  padding-right: 5px; /* more-icon이 겹치지 않도록 여백 추가 */
+}
+.object-list li span {
+  flex-grow: 1; /* 이름이 가능한 많은 공간을 차지하도록 */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.object-list img{
+  width: 1em;
+  height: 1em;
+  margin-right: 5px
+}
+.object-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px; /* 이미지 버튼과의 간격을 조절 */
+}
+.action-icon {
+  width: 24px;
+  height: 24px;
+  cursor: pointer;
+  vertical-align: middle;
+  filter: invert(1); /* Light mode: white -> black */
+}
+body.dark-mode .action-icon {
+  filter: none; /* Dark mode: white -> white */
+}
+.object-list .more-icon {
+  position: static; /* absolute 대신 static */
+  transform: none; /* 변환 제거 */
+  display: block; /* 항상 보이도록 설정 */
+  width: 24px;
+  height: 24px;
+  cursor: pointer;
+  border-radius: 4px;
+  flex-shrink: 0; /* 공간을 줄이지 않도록 */
+}
+.more-icon:hover { background-color: rgba(0,0,0,0.1); }
+.more-icon svg { 
+  display: block; 
+  fill: #555; 
+  pointer-events: none; /* svg가 click이벤트 방해하지 않도록 */
+}
+body.dark-mode .more-icon svg { fill: #eee; }
+#object-context-menu {
+  position: fixed;
+  background: white;
+  border: 1px solid #ccc;
+  box-shadow: 2px 2px 5px rgba(0,0,0,0.1);
+  z-index: 1001;
+  border-radius: 4px;
+  padding: 5px 0;
+  font-size: 14px;
+}
+body.dark-mode #object-context-menu {
+  background: #2e2e2e;
+  border-color: #555;
+  color: #eee;
+}
+.context-menu-item {
+  padding: 8px 15px;
+  cursor: pointer;
+}
+.context-menu-item:hover { background-color: #eee; }
+body.dark-mode .context-menu-item:hover { background-color: #444; }
+.object-list li.dragging { 
+  opacity: 0.5; 
+  background: #a2c3ff;
+  cursor: grabbing;
+}
+/* Share Popup Styles */
+.sp-select-method-title {
+  display: flex;
+  align-items: center;
+  margin-bottom: 10px;
+  font-size: 14px;
+}
+.sp-select-method-title span {
+  margin-right: 10px;
+  font-weight: bold;
+}
+#shareMethodSelect {
+  flex-grow: 1;
+  padding: 6px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-size: 14px;
+  outline: none;
+}
+body.dark-mode #shareMethodSelect {
+  background-color: #333;
+  color: #eee;
+  border-color: #555;
+}
+.sp-select-content {
+  background-color: #f9f9f9;
+  padding: 10px;
+  border-radius: 4px;
+  border: 1px solid #ddd;
+  height: 150px;
+  overflow-y: auto;
+}
+body.dark-mode .sp-select-content {
+  background-color: #222;
+  border-color: #444;
+}
+#shareLinkCode {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-all;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 12px;
+  color: #333;
+}
+body.dark-mode #shareLinkCode {
+  color: #ccc;
+}
