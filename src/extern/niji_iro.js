@@ -286,9 +286,9 @@ export default class Nijiiro {
                     this.tooltip.style.left = (e.clientX + 15) + 'px';
                     this.tooltip.style.top = (e.clientY + 15) + 'px';
                     if (hoveredObj.type === '3d_model') {
-                        this.tooltip.innerText = "좌클릭: 이동\n우클릭: 회전\n휠: 크기조절";
+                        this.tooltip.innerText = "좌클릭: 이동\n우클릭: 회전\n누른상태에서 휠: 크기조절";
                     } else {
-                        this.tooltip.innerText = "좌클릭: 이동\n휠: 크기조절";
+                        this.tooltip.innerText = "좌클릭: 이동\n누른상태에서 휠: 크기조절";
                     }
                 } else {
                     this.tooltip.style.display = 'none';
