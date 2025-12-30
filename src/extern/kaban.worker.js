@@ -3,6 +3,7 @@ import JSZip from 'jszip';
 const DB_NAME = 'EnslImageDB';
 const STORE_NAME = 'images';
 const OBJECT_TYPE_2D_SPRITE = '2d_sprite';
+const OBJECT_TYPE_3D_MODEL = '3d_model';
 
 // IndexedDB 헬퍼 함수 (DOM 의존성 제거됨)
 function openIndexedDB() {
@@ -54,7 +55,7 @@ self.onmessage = async (e) => {
             let processedCount = 0;
 
             for (const obj of objects) {
-                if (obj.type === OBJECT_TYPE_2D_SPRITE) {
+                if (obj.type === OBJECT_TYPE_2D_SPRITE || obj.type === OBJECT_TYPE_3D_MODEL) {
                     try {
                         const imageDataUrl = await loadImageFromIndexedDB(obj.id);
                         if (imageDataUrl) {

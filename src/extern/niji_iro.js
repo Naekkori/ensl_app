@@ -60,6 +60,8 @@ export default class Nijiiro {
             return;
         }
 
+        this.gl.enable(this.gl.DEPTH_TEST);
+
         const debugInfo = this.gl.getExtension('WEBGL_debug_renderer_info');
         if (debugInfo) {
             SYSTEM_METRICS.GPUVENDOR = this.gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL);
@@ -410,6 +412,13 @@ export default class Nijiiro {
 
                     if (obj.uModelMatrixLoc) this.gl.uniformMatrix4fv(obj.uModelMatrixLoc, false, obj.modelMatrix);
                     if (obj.uViewProjectionMatrixLoc) this.gl.uniformMatrix4fv(obj.uViewProjectionMatrixLoc, false, this.camera.viewProjectionMatrix);
+
+                    if (obj.texture && obj.uTextureSamplerLoc) {
+                        this.gl.activeTexture(this.gl.TEXTURE0);
+                        this.gl.bindTexture(this.gl.TEXTURE_2D, obj.texture);
+                        this.gl.uniform1i(obj.uTextureSamplerLoc, 0);
+                    }
+
                     this.gl.drawArrays(this.gl.TRIANGLES, 0, obj.vertexCount); // Assuming obj has vertexCount
                     break;
                 case '2d_sprite':
@@ -430,6 +439,7 @@ export default class Nijiiro {
         });
 
         this.updateFPS(currentTime);
+        this.last_frame = currentTime;
         this.animationFrameId = requestAnimationFrame(this.renderLoop);
     }
 
@@ -593,16 +603,16 @@ export default class Nijiiro {
             1.0, 1.0, 0.0, 1.0, 0.0, 0.0,
 
             // Back
-            1.0, 0.0, 1.0, 1.0, 0.0, 1.0,
-            0.0, 1.0, 0.0, 0.0, 1.0, 0.0,
+            0.0, 0.0, 0.0, 1.0, 1.0, 1.0,
+            1.0, 1.0, 1.0, 0.0, 0.0, 0.0,
 
             // Top
             0.0, 1.0, 0.0, 0.0, 1.0, 0.0,
             1.0, 0.0, 1.0, 1.0, 0.0, 1.0,
 
             // Bottom
-            1.0, 1.0, 0.0, 1.0, 0.0, 0.0,
             0.0, 0.0, 1.0, 0.0, 1.0, 1.0,
+            1.0, 1.0, 0.0, 1.0, 0.0, 0.0,
 
             // Right
             1.0, 0.0, 1.0, 1.0, 0.0, 1.0,
@@ -899,6 +909,7 @@ void main() {
                 obj.normalVbo = cubeData.normalVbo;
                 obj.texCoordVbo = cubeData.texCoordVbo;
                 obj.vertexCount = cubeData.vertexCount;
+                this._assignDefaultTexture(obj);
                 break;
             case '2d_sprite':
                 // Default 2D sprite vertex shader
@@ -949,6 +960,7 @@ void main() {
             if (objectType === '3d_model') {
                 obj.uModelMatrixLoc = this.gl.getUniformLocation(obj.program, "u_modelMatrix");
                 obj.uViewProjectionMatrixLoc = this.gl.getUniformLocation(obj.program, "u_viewProjectionMatrix");
+                obj.uTextureSamplerLoc = this.gl.getUniformLocation(obj.program, "u_textureSampler");
             } else if (objectType === '2d_sprite') {
                 obj.uMvpMatrixLoc = this.gl.getUniformLocation(obj.program, "u_mvpMatrix");
                 obj.uTextureSamplerLoc = this.gl.getUniformLocation(obj.program, "u_textureSampler");
@@ -1185,6 +1197,7 @@ void main() {
         if (obj) {
             const texture = this.gl.createTexture();
             this.gl.bindTexture(this.gl.TEXTURE_2D, texture);
+            this.gl.pixelStorei(this.gl.UNPACK_FLIP_Y_WEBGL, true);
             this.gl.texImage2D(this.gl.TEXTURE_2D, 0, this.gl.RGBA, this.gl.RGBA, this.gl.UNSIGNED_BYTE, canvas);
 
             this.gl.texParameteri(this.gl.TEXTURE_2D, this.gl.TEXTURE_WRAP_S, this.gl.CLAMP_TO_EDGE);
@@ -1230,9 +1243,14 @@ void main() {
             return;
         }
 
+        if (obj.texture) {
+            this.gl.deleteTexture(obj.texture);
+        }
+
         const texture = this.gl.createTexture();
         this.gl.bindTexture(this.gl.TEXTURE_2D, texture);
 
+        this.gl.pixelStorei(this.gl.UNPACK_FLIP_Y_WEBGL, true);
         // 이미지를 텍스처로 업로드합니다.
         this.gl.texImage2D(this.gl.TEXTURE_2D, 0, this.gl.RGBA, this.gl.RGBA, this.gl.UNSIGNED_BYTE, image);
 
@@ -1257,6 +1275,19 @@ void main() {
         obj.width = image.width;
         obj.height = image.height;
         this._updateSpriteMvpMatrix(obj);
+    }
+
+    _assignDefaultTexture(obj) {
+        if (!this.gl) return;
+        const texture = this.gl.createTexture();
+        this.gl.bindTexture(this.gl.TEXTURE_2D, texture);
+        const whitePixel = new Uint8Array([255, 255, 255, 255]);
+        this.gl.texImage2D(this.gl.TEXTURE_2D, 0, this.gl.RGBA, 1, 1, 0, this.gl.RGBA, this.gl.UNSIGNED_BYTE, whitePixel);
+        this.gl.texParameteri(this.gl.TEXTURE_2D, this.gl.TEXTURE_WRAP_S, this.gl.CLAMP_TO_EDGE);
+        this.gl.texParameteri(this.gl.TEXTURE_2D, this.gl.TEXTURE_WRAP_T, this.gl.CLAMP_TO_EDGE);
+        this.gl.texParameteri(this.gl.TEXTURE_2D, this.gl.TEXTURE_MIN_FILTER, this.gl.NEAREST);
+        this.gl.texParameteri(this.gl.TEXTURE_2D, this.gl.TEXTURE_MAG_FILTER, this.gl.NEAREST);
+        obj.texture = texture;
     }
 
     _isPowerOf2(value) {

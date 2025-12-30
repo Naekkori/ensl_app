@@ -179,12 +179,11 @@ const getInitialWorkspace = (type, creationType = 'empty', objectId) => {
             "blocks": {
                 "languageVersion": 0,
                 "blocks": [
+                    { "type": "global_variable", "x": 10, "y": 10, "fields": { "QUALIFIER": "Out", "DATA_TYPE": "Vec4", "NAME": "_k_out_color" } },
+                    { "type": "global_variable", "x": 10, "y": 80, "fields": { "QUALIFIER": "Uniform", "DATA_TYPE": "Sampler2D", "NAME": "u_textureSampler" } },
+                    { "type": "global_variable", "x": 10, "y": 150, "fields": { "QUALIFIER": "In", "DATA_TYPE": "Vec2", "NAME": "v_texCoord" } },
                     {
-                        "type": "global_variable", "x": 10, "y": 10,
-                        "fields": { "QUALIFIER": "Out", "DATA_TYPE": "Vec4", "NAME": "_k_out_color" }
-                    },
-                    {
-                        "type": "main_function", "x": 10, "y": 90,
+                        "type": "main_function", "x": 10, "y": 220,
                         "fields": { "SHADER_TYPE": "Fragment" },
                         "inputs": {
                             "BODY": {
@@ -194,13 +193,8 @@ const getInitialWorkspace = (type, creationType = 'empty', objectId) => {
                                         "TARGET": { "block": { "type": "variable_getter", "fields": { "VAR_NAME": "_k_out_color" } } },
                                         "VALUE": {
                                             "block": {
-                                                "type": "vec4_constructor",
-                                                "inputs": {
-                                                    "X": { "block": { "type": "literal_float", "fields": { "NUM": "0.2" } } },
-                                                    "Y": { "block": { "type": "literal_float", "fields": { "NUM": "0.6" } } },
-                                                    "Z": { "block": { "type": "literal_float", "fields": { "NUM": "1.0" } } },
-                                                    "W": { "block": { "type": "literal_float", "fields": { "NUM": "1" } } }
-                                                }
+                                                "type": "glsl_texture_sampler_2d",
+                                                "fields": { "SAMPLER_NAME": "u_textureSampler", "TEX_COORD": "v_texCoord" }
                                             }
                                         }
                                     }
@@ -456,7 +450,7 @@ const renderObjectList = () => {
 
         li.appendChild(objectActions);
 
-        if (obj.type === OBJECT_TYPE_2D_SPRITE) {
+        if (obj.type === OBJECT_TYPE_2D_SPRITE || obj.type === OBJECT_TYPE_3D_MODEL) {
             changeImageBtn.style.display = 'inline'; // 버튼 보이기
             changeImageBtn.addEventListener('click', async (e) => {
                 e.stopPropagation();
@@ -498,7 +492,7 @@ const switchObject = (objectId) => {
     if (!objectId || objectId === projectState.activeObjectId) return;
     saveProject();
     projectState.activeObjectId = objectId;
-    
+
     // 이벤트를 완전히 끄면 변수 맵 업데이트 등이 누락될 수 있으므로 Undo 기록만 중지
     const originalRecordUndo = Blockly.Events.recordUndo;
     Blockly.Events.recordUndo = false;
@@ -546,7 +540,7 @@ async function showObjectTypeSelectionPopup() {
 }
 async function restoreTexture() {
     for (const obj of projectState.objects) {
-        if (obj.type === OBJECT_TYPE_2D_SPRITE) {
+        if (obj.type === OBJECT_TYPE_2D_SPRITE || obj.type === OBJECT_TYPE_3D_MODEL) {
             try {
                 const dataUrl = await loadImageFromIndexedDB(obj.id);
                 if (dataUrl) {
